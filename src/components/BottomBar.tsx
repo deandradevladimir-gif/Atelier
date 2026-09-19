@@ -1,0 +1,52 @@
+import React from 'react';
+import { TransferStats } from '../types/game';
+
+interface BottomBarProps {
+  transfers: Map<string, { stats: TransferStats; history: number[] }>;
+}
+
+export const BottomBar: React.FC<BottomBarProps> = ({ transfers }) => {
+  if (transfers.size === 0) return null;
+
+  // Just show the first active transfer for simplicity, or aggregate them
+  const activeTransfers = Array.from(transfers.values());
+  const currentTransfer = activeTransfers[0].stats;
+  
+  return (
+    <div className="h-12 bg-slate-900 border-t border-slate-800 flex items-center px-4 justify-between flex-shrink-0 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+      <div className="flex items-center gap-4 text-sm flex-1">
+        <div className="text-gvault-accent font-medium flex items-center gap-2">
+          {currentTransfer.is_upload ? (
+            <svg className="w-4 h-4 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" style={{transform: "rotate(180deg)", transformOrigin: "center"}} />
+            </svg>
+          ) : (
+            <svg className="w-4 h-4 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+          )}
+          {currentTransfer.is_upload ? 'Subiendo' : 'Descargando'}
+        </div>
+        <div className="text-slate-300 font-medium truncate max-w-[200px]">
+          {currentTransfer.game_id}
+        </div>
+        <div className="flex-1 max-w-md bg-slate-800 h-2 rounded-full overflow-hidden">
+          <div 
+            className="bg-gvault-accent h-full transition-all duration-300 ease-out"
+            style={{ width: `${currentTransfer.progress}%` }}
+          />
+        </div>
+        <div className="text-slate-400 font-mono text-xs w-32">
+          {currentTransfer.speed_mbps.toFixed(1)} MB/s
+        </div>
+      </div>
+      
+      <div className="text-slate-500 text-xs">
+        {activeTransfers.length} {activeTransfers.length === 1 
+          ? (currentTransfer.is_upload ? 'subida activa' : 'descarga activa') 
+          : (currentTransfer.is_upload ? 'subidas activas' : 'descargas activas')}
+      </div>
+    </div>
+  );
+};
+

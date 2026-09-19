@@ -1,0 +1,434 @@
+// @ts-nocheck
+import React, { useState, useEffect } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+
+export enum GameState {
+  CLOUD = "CLOUD",
+  QUEUED = "QUEUED",
+  LOCAL = "LOCAL",
+  DOWNLOADING = "DOWNLOADING",
+  UPLOADING = "UPLOADING",
+  MOUNTING = "MOUNTING",
+  RUNNING = "RUNNING",
+  MOUNTED = "MOUNTED",
+  SYNCING = "SYNCING"
+}
+
+interface GameDetailsPageProps {
+  game: any;
+  onBack: () => void;
+  onAction: (action: string, game: any) => void;
+  onUpdateGame?: (game: any) => void;
+  ownerPhoto?: string;
+  ownerName?: string;
+}
+
+const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onAction, onUpdateGame, ownerPhoto, ownerName }) => {
+  const [steamData, setSteamData] = useState<any>(null);
+  const [currentMedia, setCurrentMedia] = useState<any>(null);
+  const [failedMedia, setFailedMedia] = useState<Set<string>>(new Set());
+  const [isLoadingSteam, setIsLoadingSteam] = useState(false);
+  const [showExtras, setShowExtras] = useState(false); // Used for EditGameModal (cg) in original code
+
+  useEffect(() => {
+    const appid = game.metadata?.steam_appid;
+    if (appid) {
+      setIsLoadingSteam(true);
+      invoke("fetch_steam_app_details", { appid: appid.toString() })
+        .then((res: any) => {
+          const parsed = JSON.parse(res);
+          const data = parsed[appid]?.data;
+          if (data) {
+            setSteamData(data);
+            if (data.movies && data.movies.length > 0) {
+              const movie = data.movies[0];
+              const url = movie.webm?.max || movie.mp4?.max || `https://video.akamai.steamstatic.com/store_trailers/${movie.id}/movie_max.mp4`;
+              setCurrentMedia({ type: "video", url: url.replace("http://", "https://") });
+            } else if (data.screenshots && data.screenshots.length > 0 && data.screenshots[0].path_full) {
+              setCurrentMedia({ type: "image", url: data.screenshots[0].path_full.replace("http://", "https://") });
+            }
+          }
+        })
+        .catch(console.error)
+        .finally(() => setIsLoadingSteam(false));
+    }
+  }, [game]);
+
+  const isLocalOrMounted = game.currentState === GameState.LOCAL || game.currentState === GameState.MOUNTED;
+  const isCloud = game.currentState === GameState.CLOUD;
+  const isDownloading = game.currentState === GameState.DOWNLOADING;
+  const isQueued = game.currentState === GameState.QUEUED;
+  const isRunning = game.currentState === GameState.RUNNING;
+
+  const handleMainAction = () => {
+    if (isRunning) {
+      onAction("stop", game);
+    } else if (isLocalOrMounted) {
+      onAction("play", game);
+    } else if (isCloud) {
+      onAction("download", game);
+    }
+  };
+
+  const syncLutrisConfig = async () => {
+    try {
+      await invoke("sync_lutris_config", {
+        installDir: game._installedDir || "",
+        gameId: game.id,
+        lutrisSlug: game.lutris_slug
+      });
+      alert("¡Configuración de Lutris (YAML) subida exitosamente a la nube!");
+    } catch (e) {
+      console.error(e);
+      alert(`Error al subir la configuración de Lutris: ${e}`);
+    }
+  };
+
+  const formatPlaytime = (seconds: number) => `${(seconds / 3600).toFixed(1)} hrs`;
+
+  const mediaList: any[] = [];
+  if (steamData?.movies) {
+    steamData.movies.forEach((m: any) => {
+      const url = m.webm?.max || m.mp4?.max || `https://video.akamai.steamstatic.com/store_trailers/${m.id}/movie_max.mp4`;
+      mediaList.push({
+        type: "video",
+        url: url.replace("http://", "https://"),
+        thumb: m.thumbnail?.replace("http://", "https://")
+      });
+    });
+  }
+  if (steamData?.screenshots) {
+    steamData.screenshots.forEach((s: any) => {
+      if (s.path_full) {
+        mediaList.push({
+          type: "image",
+          url: s.path_full.replace("http://", "https://"),
+          thumb: s.path_thumbnail?.replace("http://", "https://") || s.path_full.replace("http://", "https://")
+        });
+      }
+    });
+  }
+
+  const validMedia = mediaList.filter(m => !failedMedia.has(m.url));
+
+  const prevMedia = () => {
+    if (validMedia.length === 0 || !currentMedia) return;
+    const idx = validMedia.findIndex(m => m.url === currentMedia.url);
+    if (idx > 0) setCurrentMedia({ type: validMedia[idx - 1].type, url: validMedia[idx - 1].url });
+    else setCurrentMedia({ type: validMedia[validMedia.length - 1].type, url: validMedia[validMedia.length - 1].url });
+  };
+
+  const nextMedia = () => {
+    if (validMedia.length === 0 || !currentMedia) return;
+    const idx = validMedia.findIndex(m => m.url === currentMedia.url);
+    if (idx !== -1 && idx < validMedia.length - 1) setCurrentMedia({ type: validMedia[idx + 1].type, url: validMedia[idx + 1].url });
+    else setCurrentMedia({ type: validMedia[0].type, url: validMedia[0].url });
+  };
+
+  const renderMediaCarousel = () => {
+    if (validMedia.length === 0) return null;
+    return (
+      <div className="flex gap-2 mt-4 overflow-x-auto pb-2 custom-scrollbar">
+        {validMedia.map((m, i) => (
+          <button
+            key={i}
+            onClick={() => setCurrentMedia({ type: m.type, url: m.url })}
+            className={`flex-shrink-0 w-32 h-20 rounded border-2 transition-all overflow-hidden relative ${currentMedia?.url === m.url ? "border-sky-400 scale-105" : "border-transparent opacity-60 hover:opacity-100"}`}
+          >
+            {m.type === "video" ? (
+              <div className="w-full h-full relative group/vid">
+                {m.thumb ? (
+                  <img
+                    src={m.thumb}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    onError={() => setFailedMedia(prev => new Set(prev).add(m.url))}
+                  />
+                ) : (
+                  <div className="w-full h-full bg-slate-900" />
+                )}
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover/vid:bg-black/20 transition-colors">
+                  <svg className="w-8 h-8 text-white/90 drop-shadow-lg" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </div>
+              </div>
+            ) : (
+              <img
+                src={m.thumb}
+                alt=""
+                className="w-full h-full object-cover"
+                onError={() => setFailedMedia(prev => new Set(prev).add(m.url))}
+              />
+            )}
+          </button>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className="w-full h-full flex flex-col relative overflow-hidden bg-gvault-dark text-slate-200">
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20 blur-2xl scale-110"
+        style={{ backgroundImage: `url(${game.assets?.banner || game.assets?.cover})` }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-gvault-dark/60 via-black/80 to-black" />
+      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSJ0cmFuc3BhcmVudCIvPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDIpIi8+Cjwvc3ZnPg==')] opacity-50 pointer-events-none" />
+
+      <div className="relative z-10 px-8 py-6 flex items-center justify-between border-b-2 border-gvault-ornate shadow-2xl bg-black/50 backdrop-blur-md">
+        <div className="flex items-center gap-6">
+          <button
+            onClick={onBack}
+            className="w-12 h-12 bg-white text-black hover:bg-gvault-accent hover:text-white transition-all duration-300 flex items-center justify-center [clip-path:polygon(20%_0%,100%_0,80%_100%,0%_100%)] shadow-lg hover:scale-110"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="mr-1">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+          </button>
+          <div className="flex items-center gap-6">
+            {game.assets?.logo ? (
+              <img src={game.assets.logo} alt={game.title} className="h-16 object-contain drop-shadow-[0_2px_15px_rgba(0,0,0,0.8)]" />
+            ) : (
+              <h1 className="text-5xl font-black font-display text-white tracking-widest drop-shadow-[0_2px_5px_rgba(197,160,89,0.5)] uppercase">
+                {game.title}
+              </h1>
+            )}
+          </div>
+        </div>
+
+        {ownerPhoto && (
+          <div className="flex items-center gap-4 bg-gvault-card px-6 py-2 border-[1px] border-gvault-ornate shadow-[0_0_15px_rgba(197,160,89,0.2)] [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+            <span className="text-sm font-bold tracking-widest text-gvault-ornate uppercase">
+              Bóveda de {ownerName}
+            </span>
+            <img src={ownerPhoto} alt="" className="w-10 h-10 border border-gvault-ornate object-cover" />
+          </div>
+        )}
+      </div>
+
+      <div className="relative z-10 flex-1 overflow-y-auto px-4 py-6 w-full">
+        <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row gap-8">
+          <div className="flex-1 min-w-0">
+            <div className="aspect-video bg-black/80 rounded-xl overflow-hidden shadow-2xl border border-white/5 relative">
+              {currentMedia?.type === "video" ? (
+                <video
+                  src={currentMedia.url}
+                  controls
+                  controlsList="nofullscreen nodownload"
+                  disablePictureInPicture
+                  autoPlay
+                  className="w-full h-full object-contain"
+                  onLoadStart={(e) => {
+                    const el = e.currentTarget;
+                    el.dataset.timeoutId = window.setTimeout(() => {
+                      if (el.readyState < 3) {
+                        console.warn("Video timeout (10s), hiding it:", currentMedia.url);
+                        setFailedMedia(prev => new Set(prev).add(currentMedia.url));
+                        if (steamData?.screenshots && steamData.screenshots.length > 0) {
+                          setCurrentMedia({ type: "image", url: steamData.screenshots[0].path_full?.replace("http://", "https://") || "" });
+                        } else {
+                          setCurrentMedia({ type: "image", url: game.assets?.banner || game.assets?.cover || "" });
+                        }
+                      }
+                    }, 10000).toString();
+                  }}
+                  onCanPlay={(e) => {
+                    const tid = e.currentTarget.dataset.timeoutId;
+                    if (tid) clearTimeout(parseInt(tid));
+                  }}
+                  onError={() => {
+                    console.error("Video failed to load, hiding it:", currentMedia.url);
+                    setFailedMedia(prev => new Set(prev).add(currentMedia.url));
+                    if (steamData?.screenshots && steamData.screenshots.length > 0) {
+                      setCurrentMedia({ type: "image", url: steamData.screenshots[0].path_full?.replace("http://", "https://") || "" });
+                    } else {
+                      setCurrentMedia({ type: "image", url: game.assets?.banner || game.assets?.cover || "" });
+                    }
+                  }}
+                />
+              ) : currentMedia?.type === "image" ? (
+                <img src={currentMedia.url} className="w-full h-full object-contain" alt="" />
+              ) : (
+                <img src={game.assets?.banner || game.assets?.cover} className="w-full h-full object-cover" alt="" />
+              )}
+
+              {validMedia.length > 1 && (
+                <>
+                  <button
+                    onClick={prevMedia}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-black/60 hover:bg-black/90 rounded-full flex items-center justify-center text-white opacity-0 hover:opacity-100 transition-opacity"
+                    style={{ opacity: 0.8 }}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={nextMedia}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-black/60 hover:bg-black/90 rounded-full flex items-center justify-center text-white opacity-0 hover:opacity-100 transition-opacity"
+                    style={{ opacity: 0.8 }}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                </>
+              )}
+
+              {isLoadingSteam && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                  <div className="animate-spin w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full" />
+                </div>
+              )}
+            </div>
+
+            {renderMediaCarousel()}
+          </div>
+
+          <div className="w-full lg:w-96 flex-shrink-0 flex flex-col gap-6">
+            <div className="rounded-xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.8)] border-[1px] border-gvault-ornate/40 hidden lg:block relative group">
+              <div className="absolute inset-0 bg-gvault-ornate opacity-0 group-hover:opacity-10 transition-opacity pointer-events-none" />
+              <img src={game.assets?.cover} alt={game.title} className="w-full aspect-[3/4] object-cover grayscale-[20%]" />
+            </div>
+
+            <div className="bg-black/60 p-6 border-[1px] border-gvault-ornate/40 shadow-xl relative">
+              <div className="absolute top-0 left-0 w-2 h-full bg-gvault-ornate/50" />
+              <p className="text-slate-300 text-sm leading-relaxed mb-6 font-medium" dangerouslySetInnerHTML={{ __html: steamData?.short_description || "Juego en tu bóveda." }} />
+              
+              <div className="space-y-3 text-xs">
+                {steamData?.release_date?.date && (
+                  <div className="flex">
+                    <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">Lanzamiento:</span>
+                    <span className="text-white font-semibold">{steamData.release_date.date}</span>
+                  </div>
+                )}
+                <div className="flex">
+                  <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">Desarrollador:</span>
+                  <span className="text-white font-semibold">{steamData?.developers?.join(", ") || game.developer}</span>
+                </div>
+                {steamData?.publishers && (
+                  <div className="flex">
+                    <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">Editor:</span>
+                    <span className="text-white font-semibold">{steamData.publishers.join(", ")}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-2">
+                {game.metadata?.genres?.map((g: string) => (
+                  <span key={g} className="px-3 py-1 bg-gvault-card border border-gvault-ornate/30 text-[10px] font-bold text-slate-300 uppercase tracking-widest [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+                    {g}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-2">
+                <button
+                  className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-xs font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px]"
+                  onClick={() => onAction("config", game)}
+                >
+                  Ajustes
+                </button>
+                {game.category !== "emulator" && (
+                  <button
+                    className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-xs font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px] flex items-center justify-center gap-2"
+                    onClick={syncLutrisConfig}
+                    title="Subir YAML de Lutris actualizado a G-Vault"
+                  >
+                    Sync Lutris Config
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-black p-6 border-[2px] border-gvault-ornate flex flex-col gap-6 shadow-[0_0_30px_rgba(197,160,89,0.15)] relative">
+              <div className="flex items-center justify-between text-sm">
+                <div>
+                  <div className="text-gvault-ornate uppercase tracking-widest text-[10px] font-black mb-1">Tiempo de juego</div>
+                  <div className="text-3xl font-display font-black text-white">{formatPlaytime(game.metadata?.playtime_seconds || 0)}</div>
+                </div>
+                {game.metadata?.last_played && (
+                  <div className="text-right">
+                    <div className="text-gvault-ornate uppercase tracking-widest text-[10px] font-black mb-1">Última sesión</div>
+                    <div className="text-lg font-bold text-slate-300">{new Date(game.metadata.last_played).toLocaleDateString()}</div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={handleMainAction}
+                disabled={isDownloading || isQueued}
+                className={`w-full py-5 font-black text-xl lg:text-3xl uppercase tracking-widest transition-all duration-300 shadow-2xl [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] relative overflow-hidden group
+                  ${isLocalOrMounted && !isRunning ? "bg-gvault-accent text-white shadow-[0_0_20px_rgba(229,26,34,0.5)] hover:scale-105" : ""}
+                  ${isRunning ? "bg-black border-[3px] border-gvault-accent text-gvault-accent animate-pulse" : ""}
+                  ${isCloud && !isDownloading && !isQueued ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:bg-gvault-accent hover:text-white hover:scale-105" : ""}
+                  ${isDownloading || isQueued ? "bg-slate-800 text-slate-500 cursor-not-allowed" : ""}
+                `}
+              >
+                <div className="absolute inset-0 bg-white/20 -translate-x-full group-hover:translate-x-full transition-transform duration-500 skew-x-12" />
+                <span className="relative z-10 drop-shadow-md">
+                  {isRunning ? "DETENER" : isLocalOrMounted ? "JUGAR" : isDownloading ? "DESCARGANDO..." : isQueued ? "EN COLA" : "INSTALAR"}
+                </span>
+              </button>
+
+              {!game.friend_library_id && (
+                <div className="flex flex-col gap-3 mt-2">
+                  {isLocalOrMounted ? (
+                    <div className="flex flex-col gap-3">
+                      <div className="flex justify-between gap-3">
+                        {game.category !== "emulator" && (
+                          <button
+                            onClick={() => onAction("config", game)}
+                            className="flex-1 py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-gvault-ornate hover:bg-black transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                          >
+                            AJUSTES
+                          </button>
+                        )}
+                        {game.category !== "emulator" && (
+                          <button
+                            onClick={() => setShowExtras(true)}
+                            className="flex-1 py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-gvault-ornate hover:bg-black transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                          >
+                            EXTRAS
+                          </button>
+                        )}
+                        <button
+                          onClick={() => onAction("edit", game)}
+                          className="flex-1 py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-white hover:bg-black transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                        >
+                          EDITAR
+                        </button>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <button
+                          onClick={() => onAction("delete", game)}
+                          className="w-full py-2 bg-black border-[1px] border-red-900 text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-600 hover:text-white transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
+                        >
+                          DESINSTALAR
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => onAction("edit", game)}
+                      className="w-full py-2 bg-gvault-card border border-gvault-ornate/50 text-xs font-bold uppercase tracking-widest text-slate-300 hover:text-white hover:bg-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
+                    >
+                      EDITAR INFO
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* El modal cg no lo tenemos completamente, pero sabemos que edita mods de lutris. Lo omitimos o llamamos a EditGameModal si existe. */}
+      {/* {showExtras && <EditGameModal game={game} onClose={() => setShowExtras(false)} />} */}
+    </div>
+  );
+};
+
+export default GameDetailsPage;

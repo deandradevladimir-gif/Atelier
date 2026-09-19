@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gvault-dark: #050505;
+  --color-gvault-card: #0a0a0a;
+  --color-gvault-accent: #e51a22;
+  --color-gvault-ornate: #d4af37;
+  --font-display: "Orbitron", system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--color-gvault-dark);
+  color: white;
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: var(--color-gvault-dark);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-gvault-ornate);
+}
+
+.bg-texture {
+  background-color: var(--color-gvault-dark);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+}

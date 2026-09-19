@@ -1,0 +1,66 @@
+{
+  "last_updated": "2026-07-13T16:00:00Z",
+  "version": "1.0",
+  "games": [
+    {
+      "id": "dbfz_01",
+      "title": "Dragon Ball FighterZ",
+      "lutris_slug": "dragon-ball-fighterz",
+      "developer": "Arc System Works",
+      "assets": {
+        "banner": "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/12345_banner.png",
+        "cover": "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/12345_cover.png",
+        "logo": "https://cdn2.steamgriddb.com/file/sgdb-cdn/logo/12345_logo.png"
+      },
+      "cloud_paths": {
+        "sqfs_file": "GoogleDrive:G-Vault/Games/DBFZ/game.sqfs",
+        "prefix_file": "GoogleDrive:G-Vault/Games/DBFZ/prefix.tar.gz"
+      },
+      "metadata": {
+        "compressed_size_gb": 4.5,
+        "runner": "wine",
+        "executable_path": "RED/Binaries/Win64/RED-Win64-Shipping.exe"
+      }
+    },
+    {
+      "id": "p5r_02",
+      "title": "Persona 5 Royal",
+      "lutris_slug": "persona-5-royal",
+      "developer": "ATLUS",
+      "assets": {
+        "banner": "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/67890_banner.png",
+        "cover": "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/67890_cover.png",
+        "logo": "https://cdn2.steamgriddb.com/file/sgdb-cdn/logo/67890_logo.png"
+      },
+      "cloud_paths": {
+        "sqfs_file": "GoogleDrive:G-Vault/Games/Persona5/game.sqfs",
+        "prefix_file": "GoogleDrive:G-Vault/Games/Persona5/prefix.tar.gz"
+      },
+      "metadata": {
+        "compressed_size_gb": 32.1,
+        "runner": "wine",
+        "executable_path": "P5R.exe"
+      }
+    },
+    {
+      "id": "re_requiem_03",
+      "title": "Resident Evil Requiem",
+      "lutris_slug": "resident-evil-requiem",
+      "developer": "Capcom",
+      "assets": {
+        "banner": "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/11223_banner.png",
+        "cover": "https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/11223_cover.png",
+        "logo": "https://cdn2.steamgriddb.com/file/sgdb-cdn/logo/11223_logo.png"
+      },
+      "cloud_paths": {
+        "sqfs_file": "GoogleDrive:G-Vault/Games/RERequiem/game.sqfs",
+        "prefix_file": "GoogleDrive:G-Vault/Games/RERequiem/prefix.tar.gz"
+      },
+      "metadata": {
+        "compressed_size_gb": 45.8,
+        "runner": "wine",
+        "executable_path": "re_requiem.exe"
+      }
+    }
+  ]
+}
