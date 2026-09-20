@@ -430,11 +430,7 @@ async fn download_game(
 
         // Sustituir el prefijo estático GoogleDrive por nuestro remote real
         let real_cloud_prefix = if let Some(ref cp) = cloud_prefix {
-            if friend_library_id.is_some() {
-                cp.replace("GoogleDrive:G-Vault/", "gvault:")
-            } else {
-                cp.replace("GoogleDrive:", "gvault:")
-            }
+            cp.replace("GoogleDrive:", "gvault:")
         } else {
             String::new()
         };
@@ -550,7 +546,7 @@ async fn download_game(
         // 1. Download SQFS (90% of the progress bar)
         if let Some(chunks_url) = cloud_sqfs_chunks {
             let real_chunks = if friend_library_id.is_some() {
-                chunks_url.replace("GoogleDrive:G-Vault/", "gvault:")
+                chunks_url.replace("GoogleDrive:", "gvault:")
             } else {
                 chunks_url.replace("GoogleDrive:", "gvault:")
             };
@@ -615,11 +611,7 @@ async fn download_game(
                 return Err(format!("Falló el ensamblado de fragmentos: {}", e));
             }
         } else {
-            let real_cloud_sqfs = if friend_library_id.is_some() {
-                cloud_sqfs.replace("GoogleDrive:G-Vault/", "gvault:")
-            } else {
-                cloud_sqfs.replace("GoogleDrive:", "gvault:")
-            };
+            let real_cloud_sqfs = cloud_sqfs.replace("GoogleDrive:", "gvault:");
             run_download(
                 &real_cloud_sqfs,
                 &sqfs_dest,
@@ -656,11 +648,7 @@ async fn download_game(
         }
 
         if let Some(cloud_lutris_url) = cloud_lutris {
-            let real_cloud_lutris = if friend_library_id.is_some() {
-                cloud_lutris_url.replace("GoogleDrive:G-Vault/", "gvault:")
-            } else {
-                cloud_lutris_url.replace("GoogleDrive:", "gvault:")
-            };
+            let real_cloud_lutris = cloud_lutris_url.replace("GoogleDrive:", "gvault:");
             let lutris_dest = format!("{}/archives/{}.yml", install_dir, game_id);
             let _ = run_download(
                 &real_cloud_lutris,
@@ -674,11 +662,7 @@ async fn download_game(
 
         if let Some(cloud_runner_url) = cloud_runner {
             if !cloud_runner_url.is_empty() {
-                let real_cloud_runner = if friend_library_id.is_some() {
-                    cloud_runner_url.replace("GoogleDrive:G-Vault/", "gvault:")
-                } else {
-                    cloud_runner_url.replace("GoogleDrive:", "gvault:")
-                };
+                let real_cloud_runner = cloud_runner_url.replace("GoogleDrive:", "gvault:");
                 let runner_dest = format!("{}/archives/{}_runner.tar.gz", install_dir, game_id);
                 let _ = run_download(
                     &real_cloud_runner,
@@ -701,6 +685,32 @@ async fn download_game(
                     .output();
             }
         }
+
+        let _ = app.emit(
+            "transfer_progress",
+            TransferStats {
+                game_id: game_id.clone(),
+                text: "Configurando prefix de Wine...".to_string(),
+                progress: 100.0,
+                speed_mbps: 0.0,
+                eta_seconds: 0.0,
+                transferred_bytes: 1.0,
+                total_bytes: 1.0,
+                is_upload: false,
+            },
+        );
+
+        // Extraer y configurar automáticamente el juego si es de PC
+        tokio::runtime::Handle::current().block_on(async {
+            let _ = configure_lutris(
+                install_dir,
+                game_id.clone(),
+                game_id.clone(),
+                game_id.clone(),
+                "wine".to_string(),
+                "".to_string()
+            ).await;
+        });
 
         let _ = app.emit(
             "transfer_progress",
@@ -1251,6 +1261,43 @@ async fn configure_lutris(
         archive.unpack(&prefix_dest).map_err(|e| e.to_string())?;
     }
 
+    let db_path = format!(
+        "{}/.local/share/lutris/pga.db",
+        std::env::var("HOME").unwrap_or_default()
+    );
+
+    if !Path::new(&db_path).exists() {
+        // If Lutris has never been opened, pga.db won't exist.
+        // We run `lutris -l` (list games) which initializes the database schema headlessly.
+        let _ = std::process::Command::new("lutris").arg("-l").output();
+        std::thread::sleep(std::time::Duration::from_secs(2));
+
+        // Just in case it still didn't create the folder:
+        let db_dir = format!(
+            "{}/.local/share/lutris",
+            std::env::var("HOME").unwrap_or_default()
+        );
+        let _ = std::fs::create_dir_all(&db_dir);
+    }
+
+    // Connect and create table if it doesn't exist (in case of empty DB), then insert
+    let conn = Connection::open(&db_path).map_err(|e| e.to_string())?;
+
+    // We don't try to create the schema if we are just inserting/updating,
+    // because Lutris already manages the real schema.
+    // We check if it exists first because slug is not UNIQUE in Lutris db.
+    let existing_id: Result<i64, _> = conn.query_row(
+        "SELECT id FROM games WHERE slug = ?1",
+        params![lutris_slug],
+        |row| row.get(0),
+    );
+
+    if existing_id.is_ok() {
+        // The game is already in Lutris (e.g. added manually by the user, like Dragon Ball).
+        // We MUST NOT overwrite its YAML or DB entry, otherwise we break their custom configuration!
+        return Ok(());
+    }
+
     let mount_path = format!("{}/.local/share/ludus/mounts/{}_overlay", std::env::var("HOME").unwrap_or_default(), game_id);
     let full_exe_path = format!("{}/{}", mount_path, executable_path);
 
@@ -1338,54 +1385,10 @@ runner: {runner}{wine_section}
     let yaml_path = format!("{}/{}.yml", lutris_games_dir, configpath);
     std::fs::write(&yaml_path, yaml_content).map_err(|e| e.to_string())?;
 
-    // Apply XInput overrides globally (DISABLED because it hides controllers completely for some users)
-    // apply_xinput_overrides(&prefix_dest);
-
-    let db_path = format!(
-        "{}/.local/share/lutris/pga.db",
-        std::env::var("HOME").unwrap_or_default()
-    );
-
-    if !Path::new(&db_path).exists() {
-        // If Lutris has never been opened, pga.db won't exist.
-        // We run `lutris -l` (list games) which initializes the database schema headlessly.
-        let _ = std::process::Command::new("lutris").arg("-l").output();
-        std::thread::sleep(std::time::Duration::from_secs(2));
-
-        // Just in case it still didn't create the folder:
-        let db_dir = format!(
-            "{}/.local/share/lutris",
-            std::env::var("HOME").unwrap_or_default()
-        );
-        let _ = std::fs::create_dir_all(&db_dir);
-    }
-
-    // Connect and create table if it doesn't exist (in case of empty DB), then insert
-    let conn = Connection::open(&db_path).map_err(|e| e.to_string())?;
-
-    // We don't try to create the schema if we are just inserting/updating,
-    // because Lutris already manages the real schema.
-    // We check if it exists first because slug is not UNIQUE in Lutris db.
-    let existing_id: Result<i64, _> = conn.query_row(
-        "SELECT id FROM games WHERE slug = ?1",
-        params![lutris_slug],
-        |row| row.get(0),
-    );
-
-    match existing_id {
-        Ok(id) => {
-            conn.execute(
-                "UPDATE games SET name = ?1, runner = ?2, platform = ?3, configpath = ?4, installed = ?5, directory = ?6 WHERE id = ?7",
-                params![title, runner, "Windows", configpath, 1, prefix_dest, id],
-            ).map_err(|e| format!("DB Update Error: {}", e))?;
-        }
-        Err(_) => {
-            conn.execute(
-                "INSERT INTO games (name, slug, runner, platform, configpath, installed, directory) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![title, lutris_slug, runner, "Windows", configpath, 1, prefix_dest],
-            ).map_err(|e| format!("DB Insert Error: {}", e))?;
-        }
-    }
+    conn.execute(
+        "INSERT INTO games (name, slug, runner, platform, configpath, installed, directory) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![title, lutris_slug, runner, "Windows", configpath, 1, prefix_dest],
+    ).map_err(|e| format!("DB Insert Error: {}", e))?;
 
     Ok(())
 }
@@ -1771,6 +1774,43 @@ async fn run_emulator_game(
     Ok(())
 }
 
+fn get_wineserver_pids(prefix: &str) -> Vec<u32> {
+    let mut pids = Vec::new();
+    if let Ok(entries) = std::fs::read_dir("/proc") {
+        for entry in entries.filter_map(Result::ok) {
+            if let Ok(file_type) = entry.file_type() {
+                if file_type.is_dir() {
+                    let dir_name = entry.file_name().to_string_lossy().to_string();
+                    if let Ok(pid) = dir_name.parse::<u32>() {
+                        let comm_path = entry.path().join("comm");
+                        if let Ok(comm) = std::fs::read_to_string(&comm_path) {
+                            if comm.trim() == "wineserver" {
+                                let env_path = entry.path().join("environ");
+                                if let Ok(env) = std::fs::read(&env_path) {
+                                    let env_str = String::from_utf8_lossy(&env);
+                                    let prefix_env = format!("WINEPREFIX={}", prefix);
+                                    if env_str.contains(&prefix_env) {
+                                        pids.push(pid);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    pids
+}
+
+#[tauri::command]
+fn is_game_mounted(game_id: String) -> bool {
+    let game_id = match crate::sanitize_id(&game_id) { Ok(id) => id, Err(_) => return false };
+    let home_dir = std::env::var("HOME").unwrap_or_default();
+    let mount_ro = format!("{}/.local/share/ludus/mounts/{}_ro", home_dir, game_id);
+    std::path::Path::new(&mount_ro).exists()
+}
+
 #[tauri::command]
 async fn run_lutris_game(
     app_handle: tauri::AppHandle,
@@ -1800,8 +1840,17 @@ async fn run_lutris_game(
     }
 
     if let (Some(dir), Some(id)) = (&install_dir, &game_id) {
+        // --- 1. DOWNLOAD SAVE ---
+        let _ = download_save(dir.clone(), id.clone()).await;
+
+        // --- 2. MOUNT SQFS IF EXISTS ---
+        let sqfs_path = format!("{}/sqfs/{}.sqfs", dir, id);
+        if Path::new(&sqfs_path).exists() {
+            let _ = mount_game(dir.clone(), id.clone(), vec![]).await;
+        }
+
         if root_path.as_os_str().is_empty() {
-            let game_mount = format!("{}/mounts/{}", dir, id);
+            let game_mount = format!("{}/.local/share/ludus/mounts/{}_overlay", _home, id);
             root_path = PathBuf::from(game_mount);
         }
 
@@ -1809,7 +1858,8 @@ async fn run_lutris_game(
             // Modo INYECCIÓN Goldberg
             let appid = steam_appid.unwrap_or_else(|| "480".to_string());
             let p_name = player_name.unwrap_or_else(|| "LudusPlayer".to_string());
-            let gbe_dir = format!("{}/.local/share/ludus/goldberg", get_app_dir());
+            let home_dir = std::env::var("HOME").unwrap_or_default();
+            let gbe_dir = format!("{}/.local/share/ludus/goldberg", home_dir);
 
             for dll_name in &["steam_api64.dll", "steam_api.dll"] {
                 if let Some(target) = find_file_recursive(&root_path, dll_name) {
@@ -1921,11 +1971,53 @@ async fn run_lutris_game(
     }
     
     let gid = game_id.clone();
+    let gid_clone = game_id.clone();
+    let idir_clone = install_dir.clone();
     std::thread::spawn(move || {
         let _ = lutris_child.wait();
+
+        let prefix_dest = format!(
+            "{}/.local/share/ludus/prefixes/{}",
+            std::env::var("HOME").unwrap_or_default(),
+            gid_clone.as_deref().unwrap_or("")
+        );
+
+        let mut started = false;
+        for _ in 0..15 {
+            let pids = get_wineserver_pids(&prefix_dest);
+            if !pids.is_empty() {
+                started = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+
+        if started {
+            loop {
+                let pids = get_wineserver_pids(&prefix_dest);
+                if pids.is_empty() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_secs(2));
+            }
+        } else {
+            std::thread::sleep(std::time::Duration::from_secs(3));
+        }
+
         if let Some(mut amx) = antimicrox_child {
             let _ = amx.kill();
         }
+        
+        // --- 3. UPLOAD SAVE AFTER PLAYING ---
+        if let (Some(dir), Some(id)) = (idir_clone, gid_clone) {
+            if let Ok(rt) = tokio::runtime::Runtime::new() {
+                rt.block_on(async {
+                    let _ = upload_save(dir.clone(), id.clone()).await;
+                    let _ = unmount_game(dir, id).await;
+                });
+            }
+        }
+
         if let Some(id) = gid {
             use tauri::Emitter;
             let _ = app_handle.emit("game-stopped", id);
@@ -2752,6 +2844,18 @@ async fn upload_new_game(
                 95.0
             );
         }
+
+        // Registrar juego en la base de datos de Lutris local para que se pueda iniciar al instante
+        let db_path = format!("{}/.local/share/lutris/pga.db", std::env::var("HOME").unwrap_or_default());
+        if let Ok(conn) = rusqlite::Connection::open(&db_path) {
+            let existing_id: Result<i64, _> = conn.query_row("SELECT id FROM games WHERE slug = ?1", rusqlite::params![slug], |row| row.get(0));
+            if existing_id.is_err() {
+                let _ = conn.execute(
+                    "INSERT INTO games (name, slug, runner, platform, configpath, installed, directory) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    rusqlite::params![title, slug, "wine", "Windows", configpath, 1, prefix_path],
+                );
+            }
+        }
     }
 
     // 4. Modificar catalogo.json
@@ -2859,6 +2963,7 @@ async fn edit_game_metadata(
                 if let Some(meta) = obj.get_mut("metadata").and_then(|m| m.as_object_mut()) {
                     meta.insert("genres".to_string(), serde_json::json!(genres));
                     meta.insert("steam_appid".to_string(), serde_json::json!(steam_appid));
+                    meta.insert("use_goldberg".to_string(), serde_json::json!(use_goldberg));
                     meta.insert(
                         "unlocked_achievements".to_string(),
                         serde_json::json!(unlocked_achievements),
@@ -3129,6 +3234,7 @@ async fn download_easytier() -> Result<(), String> {
     let easytier_path = format!("{}/easytier-core", bin_dir);
 
     if Path::new(&easytier_path).exists() {
+        let _ = Command::new("chmod").arg("+x").arg(&easytier_path).output();
         return Ok(());
     }
 
@@ -3169,9 +3275,11 @@ async fn download_easytier() -> Result<(), String> {
 }
 
 #[tauri::command]
-fn start_easytier(network_name: String, network_secret: String, ip: String) -> Result<(), String> {
+fn start_easytier(network_name: String, network_secret: String, ip: String, custom_peer: Option<String>) -> Result<(), String> {
     let _home = std::env::var("HOME").unwrap_or_default();
     let easytier_path = format!("{}/.local/bin/easytier-core", get_app_dir());
+
+    let peer = custom_peer.unwrap_or_else(|| "tcp://us01.225284.xyz:11010".to_string());
 
     let mut child = Command::new(&easytier_path)
         .arg("--network-name")
@@ -3181,7 +3289,7 @@ fn start_easytier(network_name: String, network_secret: String, ip: String) -> R
         .arg("--ipv4")
         .arg(&ip)
         .arg("--peers")
-        .arg("tcp://us01.225284.xyz:11010")
+        .arg(&peer)
         .spawn()
         .map_err(|e| e.to_string())?;
 
@@ -3193,19 +3301,26 @@ fn start_easytier(network_name: String, network_secret: String, ip: String) -> R
 }
 
 #[tauri::command]
-fn stop_easytier() -> Result<(), String> {
-    let _ = Command::new("pkill")
-        .args(["-9", "-f", "easytier-core"])
-        .output()
-        .map_err(|e| e.to_string())?;
+fn stop_easytier(network_name: Option<String>) -> Result<(), String> {
+    if let Some(name) = network_name {
+        let pattern = format!("easytier-core.*{}", name);
+        let _ = Command::new("pkill")
+            .args(["-9", "-f", &pattern])
+            .output()
+            .map_err(|e| e.to_string())?;
+    } else {
+        let _ = Command::new("pkill")
+            .args(["-9", "-f", "easytier-core"])
+            .output()
+            .map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
 #[tauri::command]
 fn check_easytier_status() -> Result<bool, String> {
-    let output = Command::new("pgrep")
-        .arg("-x")
-        .arg("easytier-core")
+    let output = Command::new("sh")
+        .args(["-c", "ps -eo args | grep easytier-core | grep 10.43.0. | grep -v grep"])
         .output()
         .map_err(|e| e.to_string())?;
 
@@ -3863,7 +3978,7 @@ async fn download_sunshine() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
 
     if !output.status.success() {
-        let install_cmd = "flatpak install -y flathub dev.lizardbyte.app.Sunshine";
+        let install_cmd = "flatpak install --user -y flathub dev.lizardbyte.app.Sunshine || flatpak install --system -y flathub dev.lizardbyte.app.Sunshine";
         let install_output = Command::new("sh")
             .args(["-c", install_cmd])
             .output()
@@ -4025,10 +4140,16 @@ fn restore_displays() -> Result<(), String> {
 #[tauri::command]
 fn get_displays() -> Result<Vec<String>, String> {
     let output = std::process::Command::new("sh")
-        .args(["-c", "kscreen-doctor -o | awk '/^Output:/ {print $3}'"])
+        .args(["-c", "
+            if command -v kscreen-doctor >/dev/null 2>&1; then
+                kscreen-doctor -o | awk '/^Output:/ {print $3}'
+            elif command -v xrandr >/dev/null 2>&1; then
+                xrandr | grep ' connected' | awk '{print $1}'
+            fi
+        "])
         .output()
         .map_err(|e| e.to_string())?;
-    
+
     let displays_str = String::from_utf8_lossy(&output.stdout);
     let mut displays = Vec::new();
     for line in displays_str.lines() {
@@ -4037,11 +4158,11 @@ fn get_displays() -> Result<Vec<String>, String> {
             displays.push(name.to_string());
         }
     }
-    
+
     if displays.is_empty() {
         displays.push("eDP-1".to_string());
     }
-    
+
     Ok(displays)
 }
 
@@ -4228,6 +4349,7 @@ async fn download_moonlight() -> Result<(), String> {
     let app_path = format!("{}/moonlight.AppImage", bin_dir);
 
     if Path::new(&app_path).exists() {
+        let _ = Command::new("chmod").arg("+x").arg(&app_path).output();
         return Ok(());
     }
 
@@ -4565,12 +4687,57 @@ fn is_autostart_enabled() -> bool {
 
 #[tauri::command]
 fn turn_off_hdmi() -> Result<(), String> {
-    std::process::Command::new("sh")
-        .arg("-c")
-        .arg("xrandr | grep ' connected' | grep -i 'hdmi' | awk '{print $1}' | xargs -I {} xrandr --output {} --off")
+    let wayland = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".to_string());
+    let _ = std::process::Command::new("sh")
+        .env("WAYLAND_DISPLAY", wayland)
+        .args(["-c", "
+            if command -v kscreen-doctor >/dev/null 2>&1; then
+                args=\"\"
+                for out in $(kscreen-doctor -o | awk '/Output:/ {print $3}'); do
+                    if echo \"$out\" | grep -qi \"hdmi\"; then
+                        args=\"$args output.$out.disable\"
+                    fi
+                done
+                if [ -n \"$args\" ]; then
+                    kscreen-doctor $args
+                fi
+            elif command -v xrandr >/dev/null 2>&1; then
+                xrandr | grep ' connected' | grep -i 'hdmi' | awk '{print $1}' | xargs -I {} xrandr --output {} --off
+            fi
+        "])
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+fn turn_on_hdmi() -> Result<(), String> {
+    let wayland = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".to_string());
+    let _ = std::process::Command::new("sh")
+        .env("WAYLAND_DISPLAY", wayland)
+        .args(["-c", "
+            if command -v kscreen-doctor >/dev/null 2>&1; then
+                args=\"\"
+                for out in $(kscreen-doctor -o | awk '/Output:/ {print $3}'); do
+                    if echo \"$out\" | grep -qi \"hdmi\"; then
+                        args=\"$args output.$out.enable\"
+                    fi
+                done
+                if [ -n \"$args\" ]; then
+                    kscreen-doctor $args
+                fi
+            elif command -v xrandr >/dev/null 2>&1; then
+                xrandr | grep ' connected' | grep -i 'hdmi' | awk '{print $1}' | xargs -I {} xrandr --output {} --auto
+            fi
+        "])
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn check_path_exists(path: String) -> bool {
+    std::path::Path::new(&path).exists()
 }
 
 pub fn run() {
@@ -4584,8 +4751,12 @@ pub fn run() {
             }
         }))
         .setup(|app| {
+            let app_handle_for_sunshine = app.handle().clone();
+            let _ = start_sunshine(app_handle_for_sunshine, None);
+
             let master_key = get_master_key();
             std::thread::spawn(move || {
+                let _ = std::process::Command::new("pkill").arg("-9").arg("-f").arg("easytier-core").output();
                 let easytier_path = format!("{}/.local/bin/easytier-core", get_app_dir());
                 let log_file = std::fs::File::create(format!("{}/easytier_debug.log", get_app_dir())).unwrap();
                 let _ = std::process::Command::new(&easytier_path)
@@ -4711,8 +4882,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             check_local_file,
+            check_path_exists,
             download_game,
             mount_game,
+            is_game_mounted,
             unmount_game,
             stop_lutris_game,
             delete_local_game,
@@ -4787,8 +4960,43 @@ pub fn run() {
             power_off_pc,
             toggle_autostart,
             is_autostart_enabled,
-            get_local_ip, get_displays, disable_external_displays, restore_displays])
+            get_local_ip, get_displays, disable_external_displays, restore_displays, turn_off_hdmi, turn_on_hdmi,
+            force_reinstall_network, start_background_easytier, check_path_exists])
 
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[tauri::command]
+fn force_reinstall_network() -> Result<(), String> {
+    let bin_dir = format!("{}/.local/bin", get_app_dir());
+    let easytier = format!("{}/easytier-core", bin_dir);
+    let moonlight = format!("{}/moonlight.AppImage", bin_dir);
+    
+    let _ = std::fs::remove_file(easytier);
+    let _ = std::fs::remove_file(moonlight);
+    
+    // Sunshine se maneja vía flatpak, así que forzamos un update/repair
+    let _ = Command::new("sh").args(["-c", "flatpak repair --user || flatpak repair --system"]).output();
+    let _ = Command::new("sh").args(["-c", "flatpak update --user -y dev.lizardbyte.app.Sunshine || flatpak update --system -y dev.lizardbyte.app.Sunshine"]).output();
+    
+    Ok(())
+}
+
+#[tauri::command]
+fn start_background_easytier() {
+    let master_key = get_master_key();
+    std::thread::spawn(move || {
+        let easytier_path = format!("{}/.local/bin/easytier-core", get_app_dir());
+        let log_file = std::fs::File::create(format!("{}/easytier_debug.log", get_app_dir())).unwrap();
+        let _ = std::process::Command::new(&easytier_path)
+            .arg("--network-name").arg(&master_key)
+            .arg("--network-secret").arg(&master_key)
+            .arg("--ipv4").arg("10.42.0.1")
+            .arg("--peers").arg("tcp://us01.225284.xyz:11010")
+            .arg("--listeners").arg("udp://0.0.0.0:11080")
+            .stdout(std::process::Stdio::from(log_file.try_clone().unwrap()))
+            .stderr(std::process::Stdio::from(log_file))
+            .spawn();
+    });
 }

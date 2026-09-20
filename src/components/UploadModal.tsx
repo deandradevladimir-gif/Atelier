@@ -35,27 +35,40 @@ interface UploadModalProps {
 export const UploadModal: React.FC<UploadModalProps> = ({
   installDir, tempUploadDir, sgdbApiKey, onClose, onStartUpload
 }) => {
-  const [title, setTitle] = useState('');
-  const [developer, setDeveloper] = useState('');
-  const [slug, setSlug] = useState('');
-  const [steamAppId, setSteamAppId] = useState('');
-  const [runner, setRunner] = useState('wine');
-  const [exePath, setExePath] = useState('');
-  const [prefixFolder, setPrefixFolder] = useState('');
-  const [cover, setCover] = useState('');
-  const [logo, setLogo] = useState('');
-  const [banner, setBanner] = useState('');
-    const [category, setCategory] = useState<'pc' | 'emulator'>('pc');
-  const [platform, setPlatform] = useState('Nintendo Switch');
-  const [isFile, setIsFile] = useState(false);
-  const [tempDir, setTempDir] = useState(tempUploadDir || installDir);
+  const [category, setCategory] = useState<'pc' | 'emulator'>('pc');
   const [heroicGames, setHeroicGames] = useState<any[]>([]);
-  const [heroicConfig, setHeroicConfig] = useState('');
-  const [wineBinPath, setWineBinPath] = useState('');
-  const [packRunner, setPackRunner] = useState(false);
   const [showHeroic, setShowHeroic] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [gameFolder, setGameFolder] = useState('');
+
+  const defaultState = {
+    title: '', developer: '', slug: '', steamAppId: '', runner: 'wine',
+    exePath: '', prefixFolder: '', cover: '', logo: '', banner: '',
+    platform: 'Nintendo Switch', isFile: false, tempDir: tempUploadDir || installDir,
+    heroicConfig: '', wineBinPath: '', packRunner: false, gameFolder: ''
+  };
+
+  const [forms, setForms] = useState({ pc: { ...defaultState }, emulator: { ...defaultState } });
+
+  const current = forms[category];
+  const update = (field: string, value: any) => setForms(p => ({ ...p, [category]: { ...p[category], [field]: value } }));
+
+  const title = current.title; const setTitle = (v: string) => update('title', v);
+  const developer = current.developer; const setDeveloper = (v: string) => update('developer', v);
+  const slug = current.slug; const setSlug = (v: string) => update('slug', v);
+  const steamAppId = current.steamAppId; const setSteamAppId = (v: string) => update('steamAppId', v);
+  const runner = current.runner; const setRunner = (v: string) => update('runner', v);
+  const exePath = current.exePath; const setExePath = (v: string) => update('exePath', v);
+  const prefixFolder = current.prefixFolder; const setPrefixFolder = (v: string) => update('prefixFolder', v);
+  const cover = current.cover; const setCover = (v: string) => update('cover', v);
+  const logo = current.logo; const setLogo = (v: string) => update('logo', v);
+  const banner = current.banner; const setBanner = (v: string) => update('banner', v);
+  const platform = current.platform; const setPlatform = (v: string) => update('platform', v);
+  const isFile = current.isFile; const setIsFile = (v: boolean) => update('isFile', v);
+  const tempDir = current.tempDir; const setTempDir = (v: string) => update('tempDir', v);
+  const heroicConfig = current.heroicConfig; const setHeroicConfig = (v: string) => update('heroicConfig', v);
+  const wineBinPath = current.wineBinPath; const setWineBinPath = (v: string) => update('wineBinPath', v);
+  const packRunner = current.packRunner; const setPackRunner = (v: boolean) => update('packRunner', v);
+  const gameFolder = current.gameFolder; const setGameFolder = (v: string) => update('gameFolder', v);
 
   const fetchHeroicGames = async () => {
     try {
@@ -95,7 +108,15 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
   const selectPrefixFolder = async () => {
     const dir = await open({ directory: true, multiple: false, title: 'Carpeta del Prefix' });
-    if (dir && typeof dir === 'string') setPrefixFolder(dir);
+    if (dir && typeof dir === 'string') {
+      const isValid = await invoke<boolean>('check_path_exists', { path: `${dir}/drive_c` });
+      if (!isValid) {
+        alert('Esa no parece ser una carpeta de Prefix válida de Wine. Asegúrate de seleccionar el Prefix correcto (la carpeta que CONTIENE a "drive_c" por dentro), y no la carpeta del juego ni la propia drive_c.');
+        setPrefixFolder('');
+      } else {
+        setPrefixFolder(dir);
+      }
+    }
   };
 
   const selectTempDir = async () => {
@@ -208,20 +229,28 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         </div>
 
         <div className="space-y-6 overflow-y-auto custom-scrollbar px-8 py-6 flex-1">
-          {/* Info */}
+          {/* Info principal: 2 columnas */}
           <div className="grid grid-cols-2 gap-4">
-            {field('Título del Juego *', title, v => { setTitle(v); setSlug(v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')); }, 'Ej: The Witcher 3')}
-            {field('Desarrollador', developer, setDeveloper, 'Ej: CD Projekt Red')}
-            <div className="col-span-2">
-              <div className="flex justify-between items-center mb-2">
-                <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest">Slug (ID único) *</label>
-                <button onClick={autocomplete} className="text-[10px] font-black text-gvault-accent uppercase tracking-widest hover:text-white transition-colors">
-                  ⚡ Autocompletar imágenes
-                </button>
-              </div>
-              <input type="text" value={slug} onChange={e => setSlug(e.target.value)} placeholder="ej: the-witcher-3"
+            {field('Título del Juego *', title, v => { setTitle(v); setSlug(v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')); }, 'Ej: Hades')}
+            {field('Desarrollador', developer, setDeveloper, 'Ej: Supergiant Games')}
+            
+            <div className="col-span-1">
+              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Identificador Único (Slug) *</label>
+              <input type="text" value={slug} onChange={e => setSlug(e.target.value)} placeholder="ej: hades"
                 className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" />
             </div>
+            
+            <div className="col-span-1">
+              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Steam App ID (Tráiler)</label>
+              <input type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)} placeholder="Ej: 1145360"
+                className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" />
+            </div>
+          </div>
+
+          <div className="flex justify-end -mt-4">
+            <button onClick={autocomplete} className="text-[10px] font-black text-gvault-accent uppercase tracking-widest hover:text-white transition-colors">
+              Autocompletar imágenes desde IGDB / Steam
+            </button>
           </div>
 
           {/* Platform (emulator) */}
@@ -229,75 +258,88 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             <div>
               <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Plataforma</label>
               <select value={platform} onChange={e => setPlatform(e.target.value)}
-                className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate">
+                style={{ colorScheme: 'dark' }}
+                className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate cursor-pointer">
                 {['Nintendo Switch', 'PS2', 'PS3', 'PS1', 'GBA', 'NDS', 'Wii'].map(p => (
-                  <option key={p} value={p}>{p}</option>
+                  <option key={p} value={p} className="bg-black text-slate-200">{p}</option>
                 ))}
               </select>
             </div>
           )}
 
-          {/* Game folder/file */}
-          <div>
-            <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">
-              {category === 'emulator' ? 'ROM / Carpeta del Juego *' : 'Carpeta del Juego *'}
-            </label>
-            <div className="flex gap-2">
-              <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-4 py-3 truncate">{gameFolder || 'No seleccionado'}</div>
-              <button onClick={selectGameFolder} className="px-4 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Carpeta</button>
-              {category === 'emulator' && <button onClick={selectRomFile} className="px-4 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Archivo</button>}
+          {/* Carpetas y Archivos en 2 columnas */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="col-span-1">
+              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">
+                {category === 'emulator' ? 'ROM / Carpeta del Juego *' : 'Carpeta del Juego *'}
+              </label>
+              <div className="flex gap-2">
+                <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{gameFolder || 'No seleccionado'}</div>
+                <button onClick={selectGameFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Carpeta</button>
+                {category === 'emulator' && <button onClick={selectRomFile} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Archivo</button>}
+              </div>
+            </div>
+
+            {category === 'pc' && (
+              <div className="col-span-1">
+                <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Carpeta del Prefix Wine *</label>
+                <div className="flex gap-2">
+                  <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{prefixFolder || 'No seleccionado'}</div>
+                  <button onClick={selectPrefixFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Seleccionar</button>
+                </div>
+              </div>
+            )}
+
+            {category === 'pc' && (
+              <>
+                <div className="col-span-1">
+                  {field('Ruta del Ejecutable (Main) *', exePath, setExePath, 'Ej: bin/Game.exe')}
+                </div>
+                <div className="col-span-1">
+                  <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Runner de Lutris *</label>
+                  <select value={runner} onChange={e => setRunner(e.target.value)}
+                    style={{ colorScheme: 'dark' }}
+                    className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate cursor-pointer">
+                    <option value="wine" className="bg-black text-slate-200">WINE (WINDOWS)</option>
+                    <option value="proton" className="bg-black text-slate-200">PROTON</option>
+                  </select>
+                </div>
+                <div className="col-span-2 flex items-center gap-3 p-3 bg-black/60 border border-gvault-ornate/30">
+                  <input type="checkbox" id="packrunner" checked={packRunner} onChange={e => setPackRunner(e.target.checked)} className="w-4 h-4 accent-gvault-accent" />
+                  <label htmlFor="packrunner" className="text-[10px] font-bold text-slate-300 uppercase tracking-widest cursor-pointer">Empaquetar runner de Wine junto al juego</label>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Image URLs (Opcionales / Colapsables o pequeños) */}
+          <div className="space-y-3 pt-4 border-t border-gvault-ornate/10">
+            <h3 className="text-[10px] font-black text-gvault-ornate uppercase tracking-widest opacity-50">Imágenes</h3>
+            <div className="grid grid-cols-3 gap-2 opacity-50 focus-within:opacity-100 transition-opacity">
+              {field('Banner', banner, setBanner, 'URL...')}
+              {field('Cover', cover, setCover, 'URL...')}
+              {field('Logo', logo, setLogo, 'URL...')}
             </div>
           </div>
 
-          {/* PC-specific fields */}
-          {category === 'pc' && (
-            <>
-              {field('Ejecutable (relativo a la carpeta) *', exePath, setExePath, 'Ej: Game.exe o bin/Game.exe')}
-              <div>
-                <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Carpeta del Prefix Wine *</label>
-                <div className="flex gap-2">
-                  <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-4 py-3 truncate">{prefixFolder || 'No seleccionado'}</div>
-                  <button onClick={selectPrefixFolder} className="px-4 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Seleccionar</button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Runner (Wine/Proton)</label>
-                <input type="text" value={runner} onChange={e => setRunner(e.target.value)} placeholder="Ej: wine, proton-9"
-                  className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" />
-              </div>
-              <div className="flex items-center gap-3 p-4 bg-black/60 border border-gvault-ornate/30">
-                <input type="checkbox" id="packrunner" checked={packRunner} onChange={e => setPackRunner(e.target.checked)} className="w-4 h-4 accent-gvault-accent" />
-                <label htmlFor="packrunner" className="text-[10px] font-bold text-slate-300 uppercase tracking-widest cursor-pointer">Empaquetar runner de Wine junto al juego</label>
-              </div>
-            </>
-          )}
-
-          {/* Image URLs */}
-          <div className="space-y-3">
-            <h3 className="text-[10px] font-black text-gvault-ornate uppercase tracking-widest">Imágenes (URLs)</h3>
-            {field('Banner (Hero 1920x1080)', banner, setBanner, 'https://...')}
-            {field('Cover (600x900)', cover, setCover, 'https://...')}
-            {field('Logo', logo, setLogo, 'https://...')}
-          </div>
-
           {/* Temp dir */}
-          <div>
+          <div className="pt-4 border-t border-gvault-ornate/10">
             <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Carpeta Temporal de Compresión</label>
             <div className="flex gap-2">
-              <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-4 py-3 truncate">{tempDir || 'Por defecto'}</div>
-              <button onClick={selectTempDir} className="px-4 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Cambiar</button>
+              <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{tempDir || 'Por defecto'}</div>
+              <button onClick={selectTempDir} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Cambiar</button>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-8 pb-8 pt-4 border-t border-gvault-ornate/30 flex gap-4">
-          <button onClick={onClose} className="flex-1 py-4 bg-black/60 border border-gvault-ornate/30 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors">
+        <div className="px-8 pb-8 pt-4 flex gap-4">
+          <button onClick={onClose} className="flex-1 py-4 bg-transparent border-transparent text-gvault-ornate hover:text-white text-[11px] font-black uppercase tracking-widest transition-colors">
             Cancelar
           </button>
           <button onClick={handleSubmit} disabled={isUploading}
-            className="flex-2 flex-grow-[2] py-4 bg-gvault-ornate hover:bg-gvault-accent text-black font-black uppercase tracking-widest text-[11px] transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_20px_rgba(197,160,89,0.3)] disabled:opacity-50">
-            {isUploading ? 'Procesando...' : '🚀 Comprimir y Subir a Drive'}
+            className="flex-2 flex-grow-[2] py-4 bg-gvault-accent hover:bg-gvault-accent/80 text-white font-black uppercase tracking-widest text-[11px] transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_20px_rgba(229,26,34,0.3)] disabled:opacity-50">
+            {isUploading ? 'Procesando...' : 'Comprimir y Subir'}
           </button>
         </div>
       </div>

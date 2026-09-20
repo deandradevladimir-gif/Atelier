@@ -61,6 +61,10 @@ const App: React.FC = () => {
               updated.delete(stats.game_id);
               return updated;
             });
+            setCompletedTransfers(prev => {
+              if (prev.find(t => t.id === stats.game_id && t.success)) return prev;
+              return [{ id: stats.game_id, type: stats.is_upload ? "upload" : "download", date: new Date(), success: true, payload: true }, ...prev];
+            });
           }, 3000);
         }
         
@@ -185,8 +189,21 @@ const App: React.FC = () => {
       });
     };
 
+    const initBackgroundDependencies = async () => {
+      try {
+        console.log("Checking background dependencies...");
+        await invoke('download_easytier');
+        await invoke('download_sunshine');
+        await invoke('download_moonlight');
+        console.log("Background dependencies check complete.");
+      } catch (e) {
+        console.error("Failed background dependencies check:", e);
+      }
+    };
+
     setupListeners();
     initApp();
+    initBackgroundDependencies();
 
     return () => {
       if (unlistenStart) unlistenStart();
@@ -202,6 +219,12 @@ const App: React.FC = () => {
         await invoke('turn_off_hdmi');
       } catch (e) {
         console.error("Failed to turn off HDMI:", e);
+      }
+    } else if (action === 'turn_on_hdmi') {
+      try {
+        await invoke('turn_on_hdmi');
+      } catch (e) {
+        console.error("Failed to turn on HDMI:", e);
       }
     }
   };
@@ -271,14 +294,34 @@ const App: React.FC = () => {
     if (action === "play") {
       setProcessingGames(prev => new Set(prev).add(game.id));
       try {
-        await invoke("run_lutris_game", {
-          lutrisSlug: game.lutris_slug,
-          installDir: game._installedDir || libraryDirs[0],
-          gameId: game.id,
-          useGoldberg: game.metadata?.use_goldberg || false,
-          steamAppid: game.metadata?.steam_appid || "480",
-          playerName: profile?.name || "Player"
-        });
+        if (game.category === "emulator") {
+          await invoke("run_emulator_game", {
+            installDir: game._installedDir || libraryDirs[0],
+            gameId: game.id,
+            platform: game.platform || "",
+            executablePath: game.executable_path || game.metadata?.executable_path || ""
+          });
+        } else {
+          const actualLutrisSlug = game.lutris_slug || game.metadata?.lutris_slug || game.id;
+          
+          await invoke("configure_lutris", {
+            installDir: game._installedDir || libraryDirs[0],
+            gameId: game.id,
+            title: game.title || game.id,
+            lutrisSlug: actualLutrisSlug,
+            runner: "wine",
+            executablePath: game.executable_path || game.metadata?.executable_path || ""
+          });
+
+          await invoke("run_lutris_game", {
+            lutrisSlug: actualLutrisSlug,
+            installDir: game._installedDir || libraryDirs[0],
+            gameId: game.id,
+            useGoldberg: game.metadata?.use_goldberg || false,
+            steamAppid: game.metadata?.steam_appid || "480",
+            playerName: profile?.name || "Player"
+          });
+        }
       } catch (e) {
         setProcessingGames(prev => { const s = new Set(prev); s.delete(game.id); return s; });
         console.error("Error playing game:", e);
@@ -314,7 +357,7 @@ const App: React.FC = () => {
         cloudLutris: game.cloud_paths?.lutris_config || null,
         cloudRunner: game.cloud_paths?.runner_file || null,
         cloudSqfsChunks: game.cloud_paths?.sqfs_chunks || null,
-        bwLimit: null,
+        bwLimit: bandwidthLimit > 0 ? bandwidthLimit : null,
         friendLibraryId: game.friend_library_id || null
       }).then(() => {
         console.log("Download finished successfully");
@@ -365,6 +408,23 @@ const App: React.FC = () => {
       }
     } else if (action === "cancel_transfer") {
       handleCancelTransfer(game.id);
+    } else if (action === "mount") {
+      setProcessingGames(prev => new Set(prev).add(game.id));
+      try {
+        await invoke("mount_game", {
+          installDir: game._installedDir || libraryDirs[0],
+          gameId: game.id,
+          enabledMods: game._enabledMods || []
+        });
+      } catch (e) {
+        console.error("Error mounting game:", e);
+      } finally {
+        setProcessingGames(prev => {
+          const s = new Set(prev);
+          s.delete(game.id);
+          return s;
+        });
+      }
     }
   };
 
@@ -705,7 +765,18 @@ const App: React.FC = () => {
           tempUploadDir={tempUploadDir}
           sgdbApiKey={sgdbApiKey}
           onClose={() => setShowUploadModal(false)}
-          onStartUpload={() => setShowUploadModal(false)}
+          onStartUpload={async (data) => {
+            setShowUploadModal(false);
+            try {
+              await invoke('upload_new_game', {
+                ...data,
+                steamAppid: data.steamAppId || null,
+                bwLimit: bandwidthLimit > 0 ? bandwidthLimit : null,
+              });
+            } catch (error) {
+              alert(`Error al iniciar la subida: ${error}`);
+            }
+          }}
         />
       )}
 

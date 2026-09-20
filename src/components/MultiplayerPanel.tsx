@@ -1,33 +1,71 @@
 // @ts-nocheck
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { confirm } from '@tauri-apps/plugin-dialog';
 import { QRCodeSVG as QRCode } from 'qrcode.react';
 
 const MultiplayerPanel = () => {
   const [mode, setMode] = useState("select");
-  const [networkName, setNetworkName] = useState("");
-  const [networkSecret, setNetworkSecret] = useState("");
-  const [ip, setIp] = useState("10.42.0.1");
+  const [hostNetworkName, setHostNetworkName] = useState(() => {
+    const gen = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+    return `LUDUS-${gen()}-${gen()}-${gen()}`;
+  });
+  const [hostNetworkSecret, setHostNetworkSecret] = useState(() => {
+    const gen = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+    return `${gen()}-${gen()}-${gen()}`;
+  });
+  const [joinNetworkName, setJoinNetworkName] = useState("");
+  const [joinNetworkSecret, setJoinNetworkSecret] = useState("");
+  const [joinIp, setJoinIp] = useState(() => `10.43.0.${Math.floor(Math.random() * 253) + 2}`);
   const [status, setStatus] = useState("disconnected");
   const [sunshineStatus, setSunshineStatus] = useState("idle");
   const [sunshinePin, setSunshinePin] = useState("");
-  const [moonlightHostIp, setMoonlightHostIp] = useState("");
+  const [moonlightHostIp, setMoonlightHostIp] = useState("10.43.0.1");
   const [moonlightPin, setMoonlightPin] = useState("");
+  const [autoDisableHdmi, setAutoDisableHdmi] = useState(() => {
+    return localStorage.getItem("auto_disable_hdmi") !== "false";
+  });
+  const [isReinstalling, setIsReinstalling] = useState(false);
+
+  const forceReinstall = async () => {
+    const confirmed = await confirm("Esto intentará descargar e instalar nuevamente EasyTier, Sunshine y Moonlight. Puede tardar un par de minutos dependiendo de tu conexión a internet. ¿Deseas continuar?", { title: "Reparar Componentes de Red", kind: "info" });
+    if (!confirmed) return;
+    
+    setIsReinstalling(true);
+    try {
+      await invoke('force_reinstall_network');
+      await invoke('download_easytier');
+      await invoke('download_sunshine');
+      await invoke('download_moonlight');
+      alert("¡Componentes de red verificados e instalados correctamente!");
+    } catch (e) {
+      alert("Hubo un error al intentar instalar los componentes: " + e);
+    } finally {
+      setIsReinstalling(false);
+    }
+  };
 
   useEffect(() => {
-    if (mode === "host" && status === "disconnected") {
-      const gen = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-      const pwd = `${gen()}-${gen()}-${gen()}`;
-      setNetworkName(`LUDUS-${pwd}`);
-      setNetworkSecret(pwd);
-      setIp("10.42.0.1");
-    } else if (mode === "join" && status === "disconnected") {
-      setNetworkName("");
-      setNetworkSecret("");
-      const randIp = `10.42.0.${Math.floor(Math.random() * 253) + 2}`;
-      setIp(randIp);
-    }
-  }, [mode, status]);
+    localStorage.setItem("auto_disable_hdmi", autoDisableHdmi.toString());
+  }, [autoDisableHdmi]);
+
+  useEffect(() => {
+    const checkState = async () => {
+      try {
+        const isUp = await invoke("check_easytier_status");
+        if (isUp) {
+          setStatus("connected");
+          setMode(sessionStorage.getItem("mp_mode") || "join");
+          setJoinNetworkName(sessionStorage.getItem("mp_netName") || "");
+          setJoinNetworkSecret(sessionStorage.getItem("mp_netSecret") || "");
+          setJoinIp(sessionStorage.getItem("mp_ip") || `10.43.0.${Math.floor(Math.random() * 253) + 2}`);
+        }
+      } catch (e) {
+        console.error("Error checking easytier status:", e);
+      }
+    };
+    checkState();
+  }, []);
 
   const downloadEasytier = async () => {
     try {
@@ -43,10 +81,19 @@ const MultiplayerPanel = () => {
     try {
       await downloadEasytier();
       const customPeer = localStorage.getItem("easytier_custom_peer") || null;
-      await invoke("start_easytier", { networkName, networkSecret, ip, customPeer });
+      
+      await invoke("start_easytier", { networkName: joinNetworkName, networkSecret: joinNetworkSecret, ip: joinIp, customPeer });
       setTimeout(async () => {
         const isUp = await invoke("check_easytier_status");
-        setStatus(isUp ? "connected" : "disconnected");
+        if (isUp) {
+          setStatus("connected");
+          sessionStorage.setItem("mp_mode", mode);
+          sessionStorage.setItem("mp_netName", joinNetworkName);
+          sessionStorage.setItem("mp_netSecret", joinNetworkSecret);
+          sessionStorage.setItem("mp_ip", joinIp);
+        } else {
+          setStatus("disconnected");
+        }
       }, 3000);
     } catch (e) {
       console.error(e);
@@ -59,9 +106,17 @@ const MultiplayerPanel = () => {
     try {
       await invoke("stop_sunshine");
       await invoke("stop_moonlight");
-      await invoke("stop_easytier");
+      await invoke("stop_easytier", { networkName: mode === "host" ? hostNetworkName : joinNetworkName });
+      
+      if (autoDisableHdmi) {
+        await invoke("turn_on_hdmi");
+      }
       setStatus("disconnected");
       setSunshineStatus("idle");
+      sessionStorage.removeItem("mp_mode");
+      sessionStorage.removeItem("mp_netName");
+      sessionStorage.removeItem("mp_netSecret");
+      sessionStorage.removeItem("mp_ip");
     } catch (e) {
       console.error(e);
       alert(`Error deteniendo red: ${e}`);
@@ -71,9 +126,29 @@ const MultiplayerPanel = () => {
   const startSunshine = async () => {
     setSunshineStatus("host_starting");
     try {
+      if (autoDisableHdmi) {
+        await invoke("turn_off_hdmi");
+      }
       await invoke("sync_sunshine_apps");
       await invoke("download_sunshine");
+      
       await invoke("start_sunshine", { display: null });
+      
+      const hostIp = await invoke<string>("get_local_ip");
+      setIp(hostIp);
+      
+      const pin = Math.floor(1000 + Math.random() * 9000).toString();
+      setSunshinePin(pin);
+      
+      const customPeer = localStorage.getItem("easytier_custom_peer") || null;
+      await invoke("start_easytier", {
+        networkName: hostNetworkName,
+        networkSecret: hostNetworkSecret,
+        ip: "10.43.0.1",
+        customPeer: customPeer
+      });
+      
+      setStatus("connected");
       setSunshineStatus("host_ready");
     } catch (e) {
       alert(`Error iniciando Sunshine: ${e}`);
@@ -143,7 +218,7 @@ const MultiplayerPanel = () => {
                 <line x1="12" y1="20" x2="12.01" y2="20" />
               </svg>
             </div>
-            <h2 className="text-2xl font-display font-black text-white uppercase tracking-widest mb-2 text-center">Conectado a {networkName}</h2>
+            <h2 className="text-2xl font-display font-black text-white uppercase tracking-widest mb-2 text-center">Conectado a {mode === "host" ? hostNetworkName : joinNetworkName}</h2>
             <p className="text-gvault-ornate mb-8 flex items-center font-bold text-[10px] uppercase tracking-widest">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-green-400">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -152,7 +227,7 @@ const MultiplayerPanel = () => {
             </p>
             <div className="bg-black border-[1px] border-gvault-ornate/30 p-6 w-full mb-8 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner">
               <p className="text-[10px] text-gvault-ornate font-bold uppercase tracking-widest mb-2 text-center">Tu IP Virtual</p>
-              <p className="text-4xl font-mono text-center text-gvault-accent font-black tracking-widest drop-shadow-[0_0_10px_rgba(229,26,34,0.6)]">{ip}</p>
+              <p className="text-4xl font-mono text-center text-gvault-accent font-black tracking-widest drop-shadow-[0_0_10px_rgba(229,26,34,0.6)]">{mode === "host" ? "10.43.0.1" : joinIp}</p>
             </div>
             <button onClick={stopNetwork} className="flex items-center justify-center w-full px-6 py-4 bg-gvault-card hover:bg-gvault-accent text-gvault-ornate hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] border border-gvault-ornate hover:border-transparent shadow-lg">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="mr-3">
@@ -180,19 +255,30 @@ const MultiplayerPanel = () => {
                   <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Transmite tu PC a otros jugadores en la red.</p>
                   
                   {sunshineStatus === "idle" && (
-                    <div className="mt-auto space-y-6">
-                      <div className="bg-black border border-gvault-ornate/50 p-4 flex items-start gap-4 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gvault-ornate shrink-0 mt-0.5">
+                    <div className="mt-auto space-y-4">
+                      <label className="flex items-center gap-3 cursor-pointer group bg-black/50 border border-gvault-ornate/30 p-3 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] hover:bg-black transition-colors">
+                        <div className="relative flex items-center justify-center">
+                          <input type="checkbox" checked={autoDisableHdmi} onChange={(e) => setAutoDisableHdmi(e.target.checked)} className="peer sr-only" />
+                          <div className="w-5 h-5 bg-gvault-dark border-2 border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-all flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="opacity-0 peer-checked:opacity-100 transition-opacity"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest select-none group-hover:text-white transition-colors">Apagar monitor externo automáticamente</span>
+                      </label>
+                      <div className={`bg-black border p-4 flex items-start gap-4 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] transition-colors ${autoDisableHdmi ? "border-gvault-ornate/50" : "border-gvault-accent/50 shadow-[0_0_15px_rgba(229,26,34,0.15)]"}`}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 mt-0.5 ${autoDisableHdmi ? "text-gvault-ornate" : "text-gvault-accent"}`}>
                           <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
                           <line x1="12" y1="9" x2="12" y2="13" />
                           <line x1="12" y1="17" x2="12.01" y2="17" />
                         </svg>
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
-                          <strong className="text-gvault-ornate block mb-1">Nota sobre monitores:</strong>
-                          Para evitar errores, la transmisión forzará temporalmente el apagado de monitores externos.
+                          <strong className={`${autoDisableHdmi ? "text-gvault-ornate" : "text-gvault-accent"} block mb-1`}>Nota sobre monitores:</strong>
+                          {autoDisableHdmi 
+                            ? "El HDMI se apagará automáticamente al iniciar y se restaurará al finalizar para evitar fallos." 
+                            : "Al desactivar esta opción, el juego podría abrirse en la pantalla equivocada. Usa el menú lateral para gestionar tus pantallas."}
                         </p>
                       </div>
-                      <button onClick={startSunshine} className="w-full py-4 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
+                      <button onClick={startSunshine} className="w-full py-4 mt-2 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
                         Iniciar Transmisión
                       </button>
                     </div>
@@ -219,7 +305,7 @@ const MultiplayerPanel = () => {
                       </div>
                       <div className="flex flex-col items-center mb-6">
                         <div className="bg-white p-4 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] mb-4">
-                          <QRCode value={JSON.stringify({ vpn: networkName, sec: networkSecret, ip: "10.42.0.1" })} size={180} level="H" />
+                          <QRCode value={JSON.stringify({ vpn: hostNetworkName, sec: hostNetworkSecret, ip: "10.43.0.1" })} size={180} level="H" />
                         </div>
                         <p className="text-[10px] text-gvault-ornate font-bold uppercase tracking-widest mb-1">Código Manual</p>
                         <p className="text-xl font-mono text-gvault-accent font-black tracking-widest">{networkSecret}</p>
@@ -241,7 +327,7 @@ const MultiplayerPanel = () => {
                   {(sunshineStatus === "idle" || sunshineStatus === "host_ready" || sunshineStatus === "host_starting") && (
                     <div className="mt-auto">
                       <label className="text-[10px] text-gvault-ornate font-bold uppercase tracking-widest mb-2 block">IP Virtual del Anfitrión:</label>
-                      <input type="text" value={moonlightHostIp} onChange={e => setMoonlightHostIp(e.target.value)} placeholder="10.42.0.1" className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono mb-6 text-lg transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
+                      <input type="text" value={moonlightHostIp} onChange={e => setMoonlightHostIp(e.target.value)} placeholder="10.43.0.1" className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono mb-6 text-lg transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                       <button onClick={startMoonlight} className="w-full py-4 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
                         Conectar a Pantalla
                       </button>
@@ -311,8 +397,8 @@ const MultiplayerPanel = () => {
                     e.stopPropagation();
                     const gen = () => Math.random().toString(36).substring(2, 6).toUpperCase();
                     const pwd = `${gen()}-${gen()}-${gen()}`;
-                    setNetworkName(`LUDUS-${pwd}`);
-                    setNetworkSecret(pwd);
+                    setHostNetworkName(`LUDUS-${pwd}`);
+                    setHostNetworkSecret(pwd);
                   }} className="text-[10px] font-black text-gvault-ornate hover:text-white flex items-center bg-black px-4 py-2 border border-gvault-ornate transition-colors w-full justify-center uppercase tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="mr-3">
                       <path d="M21 2v6h-6" />
@@ -325,11 +411,11 @@ const MultiplayerPanel = () => {
                 </div>
                 <div>
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Nombre de la Red</label>
-                  <input type="text" value={networkName} readOnly className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-slate-400 focus:outline-none transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
+                  <input type="text" value={hostNetworkName} readOnly className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-slate-400 focus:outline-none transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                 </div>
                 <div>
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Contraseña</label>
-                  <input type="text" value={networkSecret} readOnly className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-slate-400 focus:outline-none transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
+                  <input type="text" value={hostNetworkSecret} readOnly className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-slate-400 focus:outline-none transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                 </div>
                 <button onClick={e => { e.stopPropagation(); startNetwork(); }} disabled={status === "connecting"} className="w-full mt-6 flex items-center justify-center px-6 py-4 bg-white hover:bg-gvault-accent text-black hover:text-white font-black uppercase tracking-widest text-[11px] transition-all shadow-[0_5px_15px_rgba(255,255,255,0.2)] disabled:opacity-50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
                   {status === "connecting" ? (
@@ -371,13 +457,13 @@ const MultiplayerPanel = () => {
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div>
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Nombre de la Red del Amigo</label>
-                  <input type="text" value={networkName} placeholder="ludus-abcd" onChange={e => setNetworkName(e.target.value)} className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
+                  <input type="text" value={joinNetworkName} placeholder="ludus-abcd" onChange={e => setJoinNetworkName(e.target.value)} className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                 </div>
                 <div>
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Contraseña</label>
-                  <input type="text" value={networkSecret} onChange={e => setNetworkSecret(e.target.value)} className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
+                  <input type="text" value={joinNetworkSecret} placeholder="Contraseña de la red" onChange={e => setJoinNetworkSecret(e.target.value)} className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                 </div>
-                <button onClick={e => { e.stopPropagation(); startNetwork(); }} disabled={status === "connecting" || !networkName || !networkSecret} className="w-full mt-6 flex items-center justify-center px-6 py-4 bg-white hover:bg-gvault-accent text-black hover:text-white font-black uppercase tracking-widest text-[11px] transition-all shadow-[0_5px_15px_rgba(255,255,255,0.2)] disabled:opacity-50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
+                <button onClick={e => { e.stopPropagation(); startNetwork(); }} disabled={status === "connecting" || !joinNetworkName || !joinNetworkSecret} className="w-full mt-6 flex items-center justify-center px-6 py-4 bg-white hover:bg-gvault-accent text-black hover:text-white font-black uppercase tracking-widest text-[11px] transition-all shadow-[0_5px_15px_rgba(255,255,255,0.2)] disabled:opacity-50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
                   {status === "connecting" ? (
                     <svg className="animate-spin mr-3" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="12" y1="2" x2="12" y2="6" />
@@ -404,9 +490,22 @@ const MultiplayerPanel = () => {
           </div>
         </div>
       )}
-      <div className="mt-12 text-center text-[10px] font-bold uppercase tracking-widest text-slate-500 bg-black/60 p-6 border border-gvault-ornate/20 shadow-md">
-        <p>Al iniciar la conexión, Linux te pedirá tu contraseña de administrador para crear la tarjeta de red virtual (TUN).</p>
-      </div>
+        <div className="mt-12 text-center text-[10px] font-bold uppercase tracking-widest text-slate-500 bg-black/60 p-6 border border-gvault-ornate/20 shadow-md flex flex-col items-center justify-center gap-2 relative overflow-hidden">
+          {isReinstalling && (
+            <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center z-10 animate-in fade-in duration-300">
+              <svg className="animate-spin h-6 w-6 text-gvault-accent mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <p className="text-white text-[11px]">Procesando e instalando...</p>
+              <p className="text-gvault-ornate text-[9px] mt-1">Si Linux te pide contraseña, por favor ingrésala.</p>
+            </div>
+          )}
+          <p className={isReinstalling ? "opacity-30" : ""}>Al iniciar la conexión, Linux te pedirá tu contraseña de administrador para crear la tarjeta de red virtual (TUN).</p>
+          <button onClick={forceReinstall} disabled={isReinstalling} className={`mt-2 text-slate-400 hover:text-white transition-colors underline decoration-dashed disabled:opacity-0 disabled:cursor-not-allowed`}>
+            ¿Problemas de conexión? Reparar y Reinstalar Componentes (Sunshine, Moonlight, EasyTier)
+          </button>
+        </div>
     </div>
   );
 };

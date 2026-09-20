@@ -85,13 +85,24 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
           VINCULAR ANDROID
         </button>
-        <button 
-          onClick={() => onSidebarAction('turn_off_hdmi')}
-          className="w-full text-left px-5 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-3 bg-transparent border-[1.5px] border-white/10 hover:border-white/20 text-slate-400 hover:text-white rounded-md"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-          APAGAR HDMI
-        </button>
+        <div className="flex items-center gap-2 w-full">
+          <button 
+            onClick={() => onSidebarAction('turn_off_hdmi')}
+            className="flex-1 justify-center px-1 py-2 text-[8px] font-black uppercase tracking-wider transition-all duration-300 flex items-center gap-1.5 bg-transparent border-[1.5px] border-white/10 hover:border-white/20 text-slate-400 hover:text-white rounded-md"
+            title="Apagar HDMI"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            APAGAR HDMI
+          </button>
+          <button 
+            onClick={() => onSidebarAction('turn_on_hdmi')}
+            className="flex-1 justify-center px-1 py-2 text-[8px] font-black uppercase tracking-wider transition-all duration-300 flex items-center gap-1.5 bg-transparent border-[1.5px] border-white/10 hover:border-white/20 text-gvault-accent hover:text-green-400 rounded-md"
+            title="Restaurar HDMI"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+            REST. HDMI
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto custom-scrollbar px-6 pb-6">

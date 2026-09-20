@@ -29,6 +29,15 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
   const [failedMedia, setFailedMedia] = useState<Set<string>>(new Set());
   const [isLoadingSteam, setIsLoadingSteam] = useState(false);
   const [showExtras, setShowExtras] = useState(false); // Used for EditGameModal (cg) in original code
+  const [isManuallyMounted, setIsManuallyMounted] = useState(false);
+
+  useEffect(() => {
+    if (game && (game.currentState === GameState.LOCAL || game.currentState === GameState.MOUNTED)) {
+      invoke("is_game_mounted", { gameId: game.id })
+        .then((mounted) => setIsManuallyMounted(mounted as boolean))
+        .catch(console.error);
+    }
+  }, [game]);
 
   useEffect(() => {
     const appid = game.metadata?.steam_appid;
@@ -410,8 +419,33 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                       </div>
                       <div className="flex justify-between gap-2">
                         <button
+                          onClick={async () => {
+                            try {
+                              if (isManuallyMounted) {
+                                await invoke("unmount_game", {
+                                  installDir: game._installedDir || "",
+                                  gameId: game.id
+                                });
+                                setIsManuallyMounted(false);
+                              } else {
+                                await invoke("mount_game", {
+                                  installDir: game._installedDir || "",
+                                  gameId: game.id,
+                                  enabledMods: game._enabledMods || []
+                                });
+                                setIsManuallyMounted(true);
+                              }
+                            } catch (e) {
+                              console.error(e);
+                            }
+                          }}
+                          className={`flex-1 py-2 border-[1px] text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${isManuallyMounted ? "bg-gvault-accent text-white border-gvault-accent hover:bg-black hover:text-gvault-accent" : "bg-black border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-ornate hover:text-black"}`}
+                        >
+                          {isManuallyMounted ? "DESMONTAR" : "MONTAR DISCO"}
+                        </button>
+                        <button
                           onClick={() => onAction("delete", game)}
-                          className="w-full py-2 bg-black border-[1px] border-red-900 text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-600 hover:text-white transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
+                          className="flex-1 py-2 bg-black border-[1px] border-red-900 text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-600 hover:text-white transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
                         >
                           DESINSTALAR
                         </button>
