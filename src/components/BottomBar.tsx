@@ -14,7 +14,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({ transfers }) => {
   
   return (
     <div className="h-12 bg-slate-900 border-t border-slate-800 flex items-center px-4 justify-between flex-shrink-0 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
-      <div className="flex items-center gap-4 text-sm flex-1">
+      <div className="flex items-center gap-4 text-[11px] flex-1">
         <div className="text-gvault-accent font-medium flex items-center gap-2">
           {currentTransfer.is_upload ? (
             <svg className="w-4 h-4 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -36,12 +36,12 @@ export const BottomBar: React.FC<BottomBarProps> = ({ transfers }) => {
             style={{ width: `${currentTransfer.progress}%` }}
           />
         </div>
-        <div className="text-slate-400 font-mono text-xs w-32">
+        <div className="text-slate-400 font-mono text-[10px] w-32">
           {currentTransfer.speed_mbps.toFixed(1)} MB/s
         </div>
       </div>
       
-      <div className="text-slate-500 text-xs">
+      <div className="text-slate-500 text-[10px]">
         {activeTransfers.length} {activeTransfers.length === 1 
           ? (currentTransfer.is_upload ? 'subida activa' : 'descarga activa') 
           : (currentTransfer.is_upload ? 'subidas activas' : 'descargas activas')}

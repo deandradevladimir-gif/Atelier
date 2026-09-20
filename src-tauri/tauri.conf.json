@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Ludus",
   "version": "1.0.1",
-  "identifier": "com.ludus.app",
+  "identifier": "com.ludus.dev",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

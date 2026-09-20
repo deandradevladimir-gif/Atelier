@@ -168,7 +168,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 sm:col-span-1">
                 <div className="flex justify-between items-center mb-1">
-                  <label className="block text-sm text-slate-400">Título del Juego *</label>
+                  <label className="block text-[11px] text-slate-400">Título del Juego *</label>
                   <div className="flex gap-3">
                     <button onClick={searchSteamGridDB} className="text-[10px] text-gvault-accent font-black uppercase tracking-widest hover:text-white transition-colors">
                       Autocomplete SGDB
@@ -184,7 +184,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                 />
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <label className="block text-sm text-slate-400 mb-1">Desarrollador</label>
+                <label className="block text-[11px] text-slate-400 mb-1">Desarrollador</label>
                 <input
                   type="text" value={developer} onChange={e => setDeveloper(e.target.value)}
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-gvault-accent"
@@ -194,7 +194,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
             {/* Steam AppID */}
             <div>
-              <label className="block text-sm text-slate-400 mb-1">Steam AppID</label>
+              <label className="block text-[11px] text-slate-400 mb-1">Steam AppID</label>
               <input
                 type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-gvault-accent font-mono"
@@ -208,24 +208,24 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                 type="checkbox" id="goldberg" checked={useGoldberg} onChange={e => setUseGoldberg(e.target.checked)}
                 className="w-4 h-4 accent-gvault-accent"
               />
-              <label htmlFor="goldberg" className="text-sm text-slate-300 cursor-pointer">
+              <label htmlFor="goldberg" className="text-[11px] text-slate-300 cursor-pointer">
                 Usar Goldberg Emulator (Steam multi-local)
               </label>
             </div>
 
             {/* Image URLs */}
             <div className="space-y-3">
-              <h3 className="text-sm font-bold text-slate-300 uppercase tracking-widest">Imágenes</h3>
+              <h3 className="text-[11px] font-bold text-slate-300 uppercase tracking-widest">Imágenes</h3>
               {[
                 { label: 'Banner (Hero)', value: banner, set: setBanner },
                 { label: 'Cover (600x900)', value: cover, set: setCover },
                 { label: 'Logo', value: logo, set: setLogo },
               ].map(({ label, value, set }) => (
                 <div key={label}>
-                  <label className="block text-xs text-slate-500 mb-1">{label}</label>
+                  <label className="block text-[10px] text-slate-500 mb-1">{label}</label>
                   <input
                     type="text" value={value} onChange={e => set(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-sm focus:outline-none focus:border-gvault-accent font-mono"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-[11px] focus:outline-none focus:border-gvault-accent font-mono"
                   />
                 </div>
               ))}
@@ -233,12 +233,12 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
             {/* Genres */}
             <div>
-              <label className="block text-sm text-slate-400 mb-2">Géneros</label>
+              <label className="block text-[11px] text-slate-400 mb-2">Géneros</label>
               <div className="flex flex-wrap gap-2">
                 {GENRE_OPTIONS.map(g => (
                   <button
                     key={g} onClick={() => toggleGenre(g)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${genres.has(g) ? 'bg-gvault-accent text-white border-transparent' : 'border-slate-700 text-slate-400 hover:border-gvault-accent'}`}
+                    className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-colors ${genres.has(g) ? 'bg-gvault-accent text-white border-transparent' : 'border-slate-700 text-slate-400 hover:border-gvault-accent'}`}
                   >
                     {g}
                   </button>
@@ -249,7 +249,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
             {/* Achievements */}
             {availableAchievements.length > 0 && (
               <div>
-                <label className="block text-sm text-slate-400 mb-2">Logros Desbloqueados ({unlockedAchievements.size}/{availableAchievements.length})</label>
+                <label className="block text-[11px] text-slate-400 mb-2">Logros Desbloqueados ({unlockedAchievements.size}/{availableAchievements.length})</label>
                 <div className="max-h-40 overflow-y-auto space-y-1 custom-scrollbar pr-1">
                   {availableAchievements.map((ach: any) => (
                     <div key={ach.name} className="flex items-center gap-2">
@@ -258,7 +258,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                         onChange={() => toggleAchievement(ach.name)}
                         className="accent-gvault-accent"
                       />
-                      <span className="text-xs text-slate-300">{ach.displayName || ach.name}</span>
+                      <span className="text-[10px] text-slate-300">{ach.displayName || ach.name}</span>
                     </div>
                   ))}
                 </div>
@@ -267,16 +267,16 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
             {/* Wine/Prefix actions */}
             <div className="border-t border-slate-700 pt-4 space-y-2">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Acciones Avanzadas (Wine)</h3>
+              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3">Acciones Avanzadas (Wine)</h3>
               <button
                 onClick={syncCloudPrefix} disabled={isSyncingPrefix}
-                className="w-full text-left px-4 py-2 rounded-lg border border-slate-700 text-sm text-slate-300 hover:bg-slate-700 transition-colors disabled:opacity-50"
+                className="w-full text-left px-4 py-2 rounded-lg border border-slate-700 text-[11px] text-slate-300 hover:bg-slate-700 transition-colors disabled:opacity-50"
               >
                 {isSyncingPrefix ? 'Subiendo Prefix...' : '☁️ Subir Prefix de Wine a la nube'}
               </button>
               <button
                 onClick={repackAndUploadBaseGame}
-                className="w-full text-left px-4 py-2 rounded-lg border border-amber-900/50 text-sm text-amber-400 hover:bg-amber-900/20 transition-colors"
+                className="w-full text-left px-4 py-2 rounded-lg border border-amber-900/50 text-[11px] text-amber-400 hover:bg-amber-900/20 transition-colors"
               >
                 📦 Reempaquetar y subir juego base a la nube
               </button>

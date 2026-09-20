@@ -52,14 +52,14 @@ const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, game
         <div className="flex px-6 pt-6 gap-2">
           <button 
             onClick={() => setActiveTab('cloud')}
-            className={`flex-1 flex justify-center items-center gap-2 py-3 text-xs font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'cloud' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.3)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
+            className={`flex-1 flex justify-center items-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'cloud' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.3)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
             GOOGLE DRIVE
           </button>
           <button 
             onClick={() => setActiveTab('local')}
-            className={`flex-1 flex justify-center items-center gap-2 py-3 text-xs font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'local' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.3)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
+            className={`flex-1 flex justify-center items-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'local' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.3)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
             DISCO LOCAL
@@ -73,11 +73,11 @@ const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, game
               ALMACENAMIENTO DE {activeTab === 'cloud' ? 'GOOGLE DRIVE' : 'DISCO LOCAL'}
             </h3>
             {activeTab === 'cloud' ? (
-              <span className="text-gvault-ornate text-xs font-bold tracking-widest">
+              <span className="text-gvault-ornate text-[10px] font-bold tracking-widest">
                 {currentUsed.toFixed(1)} GB / 5120.0 GB
               </span>
             ) : (
-              <span className="text-gvault-ornate text-xs font-bold tracking-widest">
+              <span className="text-gvault-ornate text-[10px] font-bold tracking-widest">
                 ESPACIO UTILIZADO POR JUEGOS: {currentUsed.toFixed(1)} GB
               </span>
             )}
@@ -98,7 +98,7 @@ const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, game
 
         {/* Games List */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          <h4 className="text-gvault-accent text-xs font-black uppercase tracking-widest mb-4">
+          <h4 className="text-gvault-accent text-[10px] font-black uppercase tracking-widest mb-4">
             JUEGOS EN {activeTab === 'cloud' ? 'LA NUBE' : 'DISCO LOCAL'} ({currentGames.length})
           </h4>
           
@@ -109,7 +109,7 @@ const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, game
                   <img src={game.assets?.cover} alt={game.title} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1">
-                  <h5 className="text-sm font-black text-white uppercase tracking-widest font-display">
+                  <h5 className="text-[11px] font-black text-white uppercase tracking-widest font-display">
                     {game.title}
                   </h5>
                   <span className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">

@@ -117,14 +117,14 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
         <div className="p-6 border-b border-slate-700 bg-slate-800/50 flex justify-between items-center">
           <div>
             <h2 className="text-2xl font-black text-white uppercase tracking-widest">Extras & Mods</h2>
-            <p className="text-sm text-slate-400 mt-1 font-mono">Gestor de Parches y Joysticks</p>
+            <p className="text-[11px] text-slate-400 mt-1 font-mono">Gestor de Parches y Joysticks</p>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white text-2xl transition-colors">×</button>
         </div>
 
         <div className="flex border-b border-slate-700 bg-slate-800/30">
-          <button onClick={() => setTab('mods')} className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider ${tab === 'mods' ? 'text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'}`}>Mods / Parches</button>
-          <button onClick={() => setTab('gamepad')} className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider ${tab === 'gamepad' ? 'text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'}`}>Virtual Gamepad</button>
+          <button onClick={() => setTab('mods')} className={`flex-1 py-3 text-[11px] font-bold uppercase tracking-wider ${tab === 'mods' ? 'text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'}`}>Mods / Parches</button>
+          <button onClick={() => setTab('gamepad')} className={`flex-1 py-3 text-[11px] font-bold uppercase tracking-wider ${tab === 'gamepad' ? 'text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'}`}>Virtual Gamepad</button>
         </div>
 
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
@@ -135,18 +135,18 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
               ) : (
                 <div className="space-y-4">
                   <div className="bg-slate-900/50 p-4 border border-slate-700 rounded-xl">
-                    <h3 className="font-bold text-white mb-2 uppercase tracking-widest text-xs">Añadir Nuevo Mod</h3>
+                    <h3 className="font-bold text-white mb-2 uppercase tracking-widest text-[10px]">Añadir Nuevo Mod</h3>
                     <div className="flex gap-2">
-                      <input type="text" value={uploadModName} onChange={e => setUploadModName(e.target.value)} placeholder="Nombre del Mod (ej: HD_Textures)" className="flex-1 bg-slate-800 border border-slate-700 p-2 rounded text-sm text-white" disabled={isProcessing}/>
-                      <button onClick={uploadNewMod} disabled={!uploadModName || isProcessing} className="px-4 py-2 bg-gvault-accent hover:bg-blue-600 text-white font-bold text-xs uppercase tracking-widest rounded disabled:opacity-50">{isProcessing ? 'Procesando...' : 'Empaquetar y Subir'}</button>
+                      <input type="text" value={uploadModName} onChange={e => setUploadModName(e.target.value)} placeholder="Nombre del Mod (ej: HD_Textures)" className="flex-1 bg-slate-800 border border-slate-700 p-2 rounded text-[11px] text-white" disabled={isProcessing}/>
+                      <button onClick={uploadNewMod} disabled={!uploadModName || isProcessing} className="px-4 py-2 bg-gvault-accent hover:bg-blue-600 text-white font-bold text-[10px] uppercase tracking-widest rounded disabled:opacity-50">{isProcessing ? 'Procesando...' : 'Empaquetar y Subir'}</button>
                     </div>
-                    {isProcessing && <p className="text-xs text-gvault-accent mt-2">{progressMsg}</p>}
+                    {isProcessing && <p className="text-[10px] text-gvault-accent mt-2">{progressMsg}</p>}
                   </div>
 
                   <div>
-                    <h3 className="font-bold text-slate-300 mb-3 uppercase tracking-widest text-xs">Mods Disponibles</h3>
+                    <h3 className="font-bold text-slate-300 mb-3 uppercase tracking-widest text-[10px]">Mods Disponibles</h3>
                     {availableMods.length === 0 ? (
-                      <p className="text-slate-500 text-sm">No hay mods disponibles para este juego.</p>
+                      <p className="text-slate-500 text-[11px]">No hay mods disponibles para este juego.</p>
                     ) : (
                       <div className="space-y-2">
                         {availableMods.map(mod => {
@@ -157,9 +157,9 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
                             <div key={mod} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-700 rounded-lg">
                               <div className="flex items-center gap-3">
                                 <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod)} className="w-4 h-4 accent-gvault-accent" />
-                                <span className="text-sm font-mono text-white">{mod}</span>
+                                <span className="text-[11px] font-mono text-white">{mod}</span>
                               </div>
-                              <button onClick={() => downloadCloudMod(mod)} className="text-xs text-slate-400 hover:text-white px-3 py-1 bg-slate-800 rounded">
+                              <button onClick={() => downloadCloudMod(mod)} className="text-[10px] text-slate-400 hover:text-white px-3 py-1 bg-slate-800 rounded">
                                 Descargar
                               </button>
                             </div>
@@ -176,28 +176,28 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
           {tab === 'gamepad' && (
             <div className="space-y-6">
               <div className="bg-slate-900/50 p-4 border border-slate-700 rounded-xl space-y-4">
-                <h3 className="font-bold text-white uppercase tracking-widest text-xs">Crear Configuración de Mando</h3>
-                <p className="text-xs text-slate-400">Si el juego no detecta tu mando, puedes emular uno de Xbox 360 (x360ce) o usar un mapeador de teclado a mando.</p>
+                <h3 className="font-bold text-white uppercase tracking-widest text-[10px]">Crear Configuración de Mando</h3>
+                <p className="text-[10px] text-slate-400">Si el juego no detecta tu mando, puedes emular uno de Xbox 360 (x360ce) o usar un mapeador de teclado a mando.</p>
                 
                 <div className="flex gap-4">
-                  <label className="flex items-center gap-2 text-sm text-slate-300">
+                  <label className="flex items-center gap-2 text-[11px] text-slate-300">
                     <input type="radio" checked={gamepadMode === 'x360ce'} onChange={() => setGamepadMode('x360ce')} className="accent-gvault-accent" />
                     x360ce (Emulador Xbox)
                   </label>
                 </div>
                 
                 <div className="flex gap-2">
-                  <input type="text" value={gamepadName} onChange={e => setGamepadName(e.target.value)} placeholder="Nombre para este layout (ej: Layout_Volante)" className="flex-1 bg-slate-800 border border-slate-700 p-2 rounded text-sm text-white" disabled={isProcessing}/>
-                  <button onClick={createGamepadConfig} disabled={!gamepadName || isProcessing} className="px-4 py-2 bg-gvault-accent hover:bg-blue-600 text-white font-bold text-xs uppercase tracking-widest rounded disabled:opacity-50">Crear Layout</button>
+                  <input type="text" value={gamepadName} onChange={e => setGamepadName(e.target.value)} placeholder="Nombre para este layout (ej: Layout_Volante)" className="flex-1 bg-slate-800 border border-slate-700 p-2 rounded text-[11px] text-white" disabled={isProcessing}/>
+                  <button onClick={createGamepadConfig} disabled={!gamepadName || isProcessing} className="px-4 py-2 bg-gvault-accent hover:bg-blue-600 text-white font-bold text-[10px] uppercase tracking-widest rounded disabled:opacity-50">Crear Layout</button>
                 </div>
-                {isProcessing && <p className="text-xs text-gvault-accent mt-2">{progressMsg}</p>}
+                {isProcessing && <p className="text-[10px] text-gvault-accent mt-2">{progressMsg}</p>}
               </div>
 
               <div>
-                <h3 className="font-bold text-slate-300 mb-3 uppercase tracking-widest text-xs">Layouts Guardados</h3>
+                <h3 className="font-bold text-slate-300 mb-3 uppercase tracking-widest text-[10px]">Layouts Guardados</h3>
                 <div className="space-y-2">
                   {availableMods.filter(m => m.startsWith('Gamepad_')).length === 0 ? (
-                    <p className="text-slate-500 text-sm">No hay layouts guardados.</p>
+                    <p className="text-slate-500 text-[11px]">No hay layouts guardados.</p>
                   ) : (
                     availableMods.filter(m => m.startsWith('Gamepad_')).map(mod => {
                       const isEnabled = enabledMods.includes(mod);
@@ -205,7 +205,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
                         <div key={mod} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-700 rounded-lg">
                           <div className="flex items-center gap-3">
                             <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod, true)} className="w-4 h-4 accent-gvault-accent" />
-                            <span className="text-sm font-mono text-white">{mod.replace('Gamepad_', '')}</span>
+                            <span className="text-[11px] font-mono text-white">{mod.replace('Gamepad_', '')}</span>
                           </div>
                         </div>
                       );

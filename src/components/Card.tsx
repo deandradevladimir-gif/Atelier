@@ -33,12 +33,13 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
   const isMounting = game.currentState === GameState.MOUNTING;
   const isRunning = game.currentState === GameState.RUNNING;
   const isMounted = game.currentState === GameState.MOUNTED;
+  const isSyncing = game.currentState === GameState.SYNCING;
   const isShared = !!game.friend_library_id;
 
   return (
     <div
       onClick={() => onSelect && onSelect(game)}
-      className="relative group w-full bg-gvault-card shadow-xl transition-all duration-300 hover:shadow-2xl hover:scale-105 cursor-pointer [clip-path:polygon(0_0,100%_0,100%_95%,95%_100%,0%_100%)] border border-transparent hover:border-gvault-accent flex flex-col"
+      className="relative group w-full bg-gvault-card shadow-xl transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:z-50 cursor-pointer [clip-path:polygon(0_0,100%_0,100%_95%,95%_100%,0%_100%)] border border-transparent hover:border-gvault-accent flex flex-col"
     >
       <div className="absolute inset-0 border-[1px] border-gvault-ornate/40 group-hover:border-gvault-ornate pointer-events-none z-10 transition-colors duration-300" />
       <div className="aspect-[3/4] w-full overflow-hidden relative bg-black/80">
@@ -83,7 +84,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
           <h3 className="text-lg font-display font-bold text-white truncate drop-shadow-md tracking-wide">
             {game.title}
           </h3>
-          <p className="text-xs font-semibold text-gvault-ornate truncate uppercase tracking-widest">
+          <p className="text-[10px] font-semibold text-gvault-ornate truncate uppercase tracking-widest">
             {game.developer}
           </p>
         </div>
@@ -135,9 +136,12 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                 <Tooltip content="Borrar de la nube">
                   <button
                     onClick={(e) => { e.stopPropagation(); onAction("delete_cloud", game); }}
-                    className="w-10 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
+                    className="w-16 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
                   >
-                    ✕
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
                   </button>
                 </Tooltip>
               )}
@@ -151,16 +155,50 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
           )}
 
           {isDownloading && (
-            <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-white text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait relative overflow-hidden">
-              <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
-              <span className="relative z-10">Descargando... {game.downloadProgress || 0}%</span>
-            </button>
+            <>
+              <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-white text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait relative overflow-hidden">
+                <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
+                <span className="relative z-10">Descargando... {game.downloadProgress || 0}%</span>
+              </button>
+              <Tooltip content="Cancelar Descarga">
+                <button
+                  onClick={(e) => { e.stopPropagation(); onAction("cancel_transfer", game); }}
+                  className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  </svg>
+                </button>
+              </Tooltip>
+            </>
           )}
 
           {isUploading && (
-            <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-white text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait relative overflow-hidden">
-              <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
-              <span className="relative z-10">Subiendo... {game.downloadProgress || 0}%</span>
+            <>
+              <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-white text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait relative overflow-hidden">
+                <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
+                <span className="relative z-10">Subiendo... {game.downloadProgress || 0}%</span>
+              </button>
+              <Tooltip content="Cancelar Subida">
+                <button
+                  onClick={(e) => { e.stopPropagation(); onAction("cancel_transfer", game); }}
+                  className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  </svg>
+                </button>
+              </Tooltip>
+            </>
+          )}
+
+          {isSyncing && (
+            <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-slate-800 text-slate-400 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait flex items-center justify-center gap-2">
+              <svg className="w-4 h-4 animate-spin text-gvault-accent" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              PROCESANDO...
             </button>
           )}
 
@@ -175,9 +213,12 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <Tooltip content="Borrar del disco">
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("delete", game); }}
-                  className="w-10 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
+                  className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
                 >
-                  ✕
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
                 </button>
               </Tooltip>
             </>
@@ -200,7 +241,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <Tooltip content="Configurar">
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("config", game); }}
-                  className="w-10 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-white text-gvault-ornate hover:text-black [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
+                  className="w-16 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-white text-gvault-ornate hover:text-black [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="12" cy="12" r="3" />
@@ -211,9 +252,12 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <Tooltip content="Desmontar">
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("unmount", game); }}
-                  className="w-10 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
+                  className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
                 >
-                  ✕
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
                 </button>
               </Tooltip>
             </>
@@ -227,7 +271,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <Tooltip content="Forzar Cierre">
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("stop", game); }}
-                  className="w-10 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
+                  className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />

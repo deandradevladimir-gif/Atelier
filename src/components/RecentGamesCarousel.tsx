@@ -1,69 +1,96 @@
-// @ts-nocheck
 import React from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import * as jsxRuntime from 'react/jsx-runtime';
-import { GameState } from '../types';
+import { Game, GameState } from '../types';
 
-const n = { jsx: jsxRuntime.jsx, jsxs: jsxRuntime.jsxs, Fragment: React.Fragment };
-const k = React;
-const v = invoke;
-const ae = GameState;
+interface RecentGamesCarouselProps {
+  games: Game[];
+  onAction: (action: string, game: Game) => void;
+}
 
-// Mocks for dialogue / store / tooltip if needed
-const Ul = async (opts) => { console.log('Mock Dialog Open', opts); return null; };
-const Xi = async (msg, opts) => { console.log('Mock Dialog Msg', msg, opts); return true; };
-const wt = ({text, children}) => n.jsxs(n.Fragment, { children: [children, n.jsx("span", { style: {display: "none"}, children: text })]});
+const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onAction }) => {
+  const recentGames = [...games]
+    .filter(g => g.metadata.last_played || g.metadata.date_added)
+    .sort((a, b) => {
+      const aDate = a.metadata.last_played || a.metadata.date_added || "";
+      const bDate = b.metadata.last_played || b.metadata.date_added || "";
+      return bDate.localeCompare(aDate);
+    })
+    .slice(0, 5);
 
-const RecentGamesCarousel =({games:r,onAction:c})=>{const h=[...r].sort((u,w)=>{const S=u.metadata.last_played||u.metadata.date_added||"";return(w.metadata.last_played||w.metadata.date_added||"").localeCompare(S)}).slice(0,5);return h.length===0?null:
-  n.jsxs("div",{
-    className:"mb-10 relative",
-    children:[
-  n.jsx("h2",{
-    className:"text-xl font-display font-bold text-gvault-ornate tracking-[0.2em] uppercase mb-6 drop-shadow-md",
-    children:"Novedades y Recientes"}),
-  n.jsx("div",{
-    className:"flex gap-8 overflow-x-auto pb-6 snap-x snap-mandatory custom-scrollbar",
-    children:h.map(u=>
-  n.jsxs("div",{
-    className:"snap-start flex-shrink-0 w-[600px] h-[350px] overflow-hidden relative group shadow-[0_10px_30px_rgba(0,0,0,0.8)] border-[1px] border-gvault-ornate/40 hover:border-gvault-ornate bg-black transition-all duration-500 [clip-path:polygon(0_0,100%_0,95%_100%,0%_100%)]",
-    children:[
-  n.jsx("img",{src:u.assets.banner||u.assets.cover,alt:u.title,
-    className:"w-full h-full object-cover opacity-50 group-hover:opacity-70 transition-all duration-700 group-hover:scale-105",referrerPolicy:"no-referrer"}),
-  n.jsx("div",{
-    className:"absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSJ0cmFuc3BhcmVudCIvPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSJyZ2JhKDAsMCwwLDAuNSkiLz4KPC9zdmc+')] opacity-60 pointer-events-none"}),
-  n.jsx("div",{
-    className:"absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent flex flex-col justify-end p-8"}),
-  n.jsxs("div",{
-    className:"absolute inset-0 flex flex-col justify-end p-8 z-10",
-    children:[
-  n.jsx("img",{src:u.assets.logo,alt:u.title,
-    className:"w-56 object-contain mb-4 drop-shadow-[0_5px_15px_rgba(0,0,0,1)] transition-transform duration-500 group-hover:-translate-y-2",referrerPolicy:"no-referrer",onError:w=>w.currentTarget.style.display="none"}),!u.assets.logo&&
-  n.jsx("h3",{
-    className:"text-4xl font-display font-black text-white mb-4 drop-shadow-lg tracking-wide",
-    children:u.title}),
-  n.jsxs("div",{
-    className:"flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-gvault-ornate mb-6 opacity-80 group-hover:opacity-100 transition-opacity",
-    children:[u.metadata.last_played&&
-  n.jsxs("span",{
-    className:"bg-black/50 px-2 py-1 border border-gvault-ornate/30",
-    children:["Jugado: ",new Date(u.metadata.last_played).toLocaleDateString()]}),u.metadata.playtime_seconds?
-  n.jsxs("span",{
-    className:"bg-black/50 px-2 py-1 border border-gvault-ornate/30",
-    children:["Tiempo: ",Math.round(u.metadata.playtime_seconds/3600),"h"]}):null]}),
-  n.jsxs("div",{
-    className:"flex gap-4",
-    children:[u.currentState===ae.CLOUD&&
-  n.jsx("button",{onClick:()=>c("download",u),
-    className:"px-8 py-3 bg-white text-black font-black uppercase tracking-widest transition-all duration-300 hover:bg-gvault-accent hover:text-white [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-lg",
-    children:"Instalar"}),u.currentState===ae.LOCAL&&
-  n.jsx("button",{onClick:()=>c("play",u),
-    className:"px-8 py-3 bg-gvault-accent text-white font-black uppercase tracking-widest transition-all duration-300 hover:bg-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_0_20px_rgba(229,26,34,0.4)]",
-    children:"Jugar"}),u.currentState===ae.MOUNTED&&
-  n.jsx("button",{onClick:()=>c("play",u),
-    className:"px-8 py-3 bg-gvault-accent text-white font-black uppercase tracking-widest transition-all duration-300 hover:bg-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_0_20px_rgba(229,26,34,0.4)]",
-    children:"Jugar"}),u.currentState===ae.RUNNING&&
-  n.jsx("button",{onClick:()=>c("stop",u),
-    className:"px-8 py-3 bg-gvault-accent text-white font-black uppercase tracking-widest transition-all duration-300 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] opacity-80 animate-pulse",
-    children:"Jugando..."})]})]})]},u.id))})]})}
+  if (recentGames.length === 0) return null;
+
+  return (
+    <div className="mb-10 relative w-full">
+      <h2 className="text-[12px] font-display font-black text-gvault-ornate tracking-[0.2em] uppercase mb-4 drop-shadow-md flex items-center">
+        NOVEDADES Y RECIENTES
+      </h2>
+      
+      <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory custom-scrollbar pr-10">
+        {recentGames.map((game) => (
+          <div
+            key={game.id}
+            className="snap-start flex-shrink-0 w-[420px] h-[230px] relative group cursor-pointer"
+            onClick={() => onAction('play', game)}
+          >
+            {/* Border Wrapper to support clip-path with border */}
+            <div className="absolute inset-0 [clip-path:polygon(0_0,100%_0,93%_100%,0_100%)] bg-gvault-ornate/40 group-hover:bg-gvault-ornate transition-colors duration-500 p-[1px]">
+              {/* Inner Content */}
+              <div className="w-full h-full bg-[#0a0a0a] [clip-path:polygon(0_0,100%_0,93%_100%,0_100%)] relative overflow-hidden">
+                {/* Background Image */}
+                {game.assets?.hero || game.assets?.cover ? (
+                  <img 
+                    src={game.assets.hero || game.assets.cover} 
+                    alt={game.title} 
+                    className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-500 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-slate-900 to-black" />
+                )}
+                
+                {/* Scanlines and Gradient */}
+                <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(0,0,0,0.3)_2px,rgba(0,0,0,0.3)_4px)] pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-transparent pointer-events-none" />
+                
+                {/* Logo */}
+                {game.assets?.logo && (
+                  <img 
+                    src={game.assets.logo} 
+                    alt="Logo" 
+                    className="absolute top-8 left-8 max-w-[220px] max-h-[85px] object-contain drop-shadow-[0_0_15px_rgba(0,0,0,0.8)] group-hover:scale-105 transition-transform duration-500 origin-left pointer-events-none"
+                    referrerPolicy="no-referrer"
+                  />
+                )}
+
+                {/* Game Stats & Button */}
+                <div className="absolute bottom-6 left-8 flex flex-col items-start gap-4 z-10">
+                  <div className="flex gap-2">
+                    <div className="bg-black/90 border border-gvault-ornate/50 px-2.5 py-1 text-[9px] font-black text-gvault-ornate uppercase tracking-[0.1em] shadow-md">
+                      JUGADO: {game.metadata?.last_played ? new Date(game.metadata.last_played).toLocaleDateString() : "NUNCA"}
+                    </div>
+                    {game.metadata?.playtime_seconds ? (
+                      <div className="bg-black/90 border border-gvault-ornate/50 px-2.5 py-1 text-[9px] font-black text-gvault-ornate uppercase tracking-[0.1em] shadow-md">
+                        TIEMPO: {Math.round(game.metadata.playtime_seconds / 3600)}H
+                      </div>
+                    ) : null}
+                  </div>
+                  
+                  <button 
+                    className="bg-gvault-accent hover:bg-white text-white hover:text-black px-10 py-2.5 text-[11px] font-black uppercase tracking-[0.15em] shadow-[0_5px_10px_rgba(229,26,34,0.3)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAction(game.currentState === GameState.LOCAL ? 'play' : 'download', game);
+                    }}
+                  >
+                    {game.currentState === GameState.LOCAL ? 'JUGAR' : 'INSTALAR'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 export default RecentGamesCarousel;

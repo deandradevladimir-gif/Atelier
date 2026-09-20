@@ -1,13 +1,14 @@
 // @ts-nocheck
 import React from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { open } from '@tauri-apps/plugin-dialog';
 import * as jsxRuntime from 'react/jsx-runtime';
 
 const n = { jsx: jsxRuntime.jsx, jsxs: jsxRuntime.jsxs, Fragment: React.Fragment };
 const k = React;
 const v = invoke;
 // Mocks for dialogue / store / tooltip if needed
-const Ul = async (opts: any) => { console.log('Mock Dialog Open', opts); return null; };
+const Ul = open;
 
 const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDir:u,bandwidthLimit:w,startInBigPicture:S,autostart:U,sgdbApiKey:q,onClose:p,onUpdateDirs:d,onResetCredentials:x,onLogout:g}: any)=>{const[y,N]=k.useState(c),[C,Y]=k.useState(h),[X,ue]=k.useState(u),[Z,L]=k.useState(w),[$,de]=k.useState(S),[ge,le]=k.useState(U),[F,oe]=k.useState(q||""),[Me,he]=k.useState(localStorage.getItem("easytier_custom_peer")||""),[Ce,ee]=k.useState(!1),[we,Ne]=k.useState(""),_=async()=>{try{const I=await Ul({directory:!0,multiple:!1,title:"Seleccionar directorio temporal"});I&&typeof I=="string"&&ue(I)}catch(I){console.error(I)}},M=async()=>{try{const I=await Ul({directory:!0,multiple:!1,title:"Añadir carpeta de biblioteca"});if(I&&typeof I=="string"&&!y.includes(I)){const b=[...y,I];N(b),C||Y(I)}}catch(I){console.error(I)}},D=(I: any)=>{const b=y.filter((G: any)=>G!==I);N(b),C===I&&Y(b.length>0?b[0]:null)},W=()=>{localStorage.setItem("easytier_custom_peer",Me);d(y,C,X,Z,$,F,ge);p()};  return n.jsx("div",{
     className:"fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4",
@@ -36,7 +37,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Perfil"}),
   n.jsxs("div",{
     className:"flex items-center gap-6 bg-black/60 p-6 border-[1px] border-gvault-ornate/30 shadow-lg [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]",
@@ -50,21 +51,21 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
     className:"font-display font-black text-2xl uppercase tracking-wider text-white",
     children:r.name}),
   n.jsx("p",{
-    className:"text-xs font-bold text-slate-500 uppercase tracking-widest",
+    className:"text-[10px] font-bold text-slate-500 uppercase tracking-widest",
     children:r.email})]}),
   n.jsx("button",{onClick:g,
-    className:"px-6 py-3 bg-gvault-dark hover:bg-gvault-accent text-gvault-ornate hover:text-white text-xs font-black uppercase tracking-widest transition-colors border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]",
+    className:"px-6 py-3 bg-gvault-dark hover:bg-gvault-accent text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]",
     children:"Cerrar Sesión"})]})]}),
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Almacenamiento (Discos)"}),
   n.jsxs("div",{
     className:"flex flex-col gap-4",
     children:[y.length===0?
   n.jsx("p",{
-    className:"text-slate-500 text-xs font-bold uppercase tracking-widest italic bg-black/40 p-4 border border-slate-800",
+    className:"text-slate-500 text-[10px] font-bold uppercase tracking-widest italic bg-black/40 p-4 border border-slate-800",
     children:"No hay discos configurados."}):y.map((I: any)=>
   n.jsxs("div",{
     className:`flex items-center justify-between p-4 border-[1px] ${C===I?"bg-gvault-accent/10 border-gvault-accent":"bg-black/60 border-gvault-ornate/30"} [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md`,
@@ -79,7 +80,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsx("path",{d:"M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"}),
   n.jsx("path",{d:"M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"})]}),
   n.jsx("span",{
-    className:"truncate font-mono text-sm tracking-wider text-slate-300",title:I,
+    className:"truncate font-mono text-[11px] tracking-wider text-slate-300",title:I,
     children:I}),C===I&&
   n.jsx("span",{
     className:"shrink-0 bg-gvault-accent text-[9px] uppercase font-black px-2 py-1 text-white ml-2 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] tracking-widest",
@@ -98,7 +99,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsx("polyline",{points:"3 6 5 6 21 6"}),
   n.jsx("path",{d:"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"})]})})]})]},I)),
   n.jsxs("button",{onClick:M,
-    className:"mt-2 flex items-center justify-center gap-3 w-full py-4 bg-gvault-card hover:bg-gvault-dark border border-gvault-ornate/50 hover:border-gvault-accent text-gvault-ornate hover:text-white transition-colors font-black text-xs uppercase tracking-widest [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md",
+    className:"mt-2 flex items-center justify-center gap-3 w-full py-4 bg-gvault-card hover:bg-gvault-dark border border-gvault-ornate/50 hover:border-gvault-accent text-gvault-ornate hover:text-white transition-colors font-black text-[10px] uppercase tracking-widest [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md",
     children:[
   n.jsxs("svg",{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.5",strokeLinecap:"round",strokeLinejoin:"round",
     children:[
@@ -107,7 +108,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Directorio Temporal de Trabajo (Opcional)"}),
   n.jsx("p",{
     className:"text-slate-500 font-bold text-[10px] uppercase tracking-widest mb-4",
@@ -127,7 +128,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsx("path",{d:"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"}),
   n.jsx("path",{d:"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"})]}),
   n.jsx("span",{
-    className:"truncate font-mono text-sm text-slate-300",title:X||"Usar disco por defecto",
+    className:"truncate font-mono text-[11px] text-slate-300",title:X||"Usar disco por defecto",
     children:X||"Usar disco por defecto"})]}),
   n.jsxs("div",{
     className:"flex gap-3 shrink-0",
@@ -145,7 +146,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Red y Ancho de Banda"}),
   n.jsx("div",{
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md",
@@ -172,7 +173,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Experiencia e Interfaz"}),
   n.jsxs("div",{
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between",
@@ -213,7 +214,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Integraciones"}),
   n.jsx("div",{
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md",
@@ -240,7 +241,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Red Multijugador (P2P)"}),
   n.jsx("div",{
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md",
@@ -264,7 +265,7 @@ const SettingsModal =({profile:r,libraryDirs:c,defaultDownloadDir:h,tempUploadDi
   n.jsxs("section",{
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-accent uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-accent uppercase tracking-widest mb-4",
     children:"Seguridad y Avanzado"}),
   n.jsxs("div",{
     className:"bg-black/80 border-[1px] border-gvault-accent/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md relative overflow-hidden",

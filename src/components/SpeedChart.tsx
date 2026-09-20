@@ -9,9 +9,11 @@ export const SpeedChart: React.FC<SpeedChartProps> = ({ data, color = '#3b82f6' 
   const maxLength = 60;
   const paddedData = [...data];
   while (paddedData.length < maxLength) {
+    paddedData.unshift(0);
   }
   const displayData = paddedData.slice(-maxLength);
 
+  const maxVal = Math.max(1, ...data);
   
   // Convertir puntos a coordenadas SVG (ViewBox 600x100)
   const width = 600;
@@ -24,8 +26,6 @@ export const SpeedChart: React.FC<SpeedChartProps> = ({ data, color = '#3b82f6' 
   });
 
   const pathD = `M 0,${height} L ${points.join(' L ')} L ${width},${height} Z`;
-
-  const maxVal = Math.max(1, ...data);
   return (
     <div className="w-full h-16 bg-slate-800 rounded overflow-hidden relative border border-slate-700/50">
       <svg 

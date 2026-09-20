@@ -16,7 +16,7 @@ const wt = ({text, children}) => n.jsxs(n.Fragment, { children: [children, n.jsx
 
 const LibraryManagerModal =({games:r,libraryDirs:c,onClose:h,onGameAction:u})=>{const[w,S]=k.useState("cloud"),[U,q]=k.useState(null),[p,d]=k.useState(null),[x,g]=k.useState(!0),y=r.filter(Z=>!Z.friend_library_id),N=r.filter(Z=>Z.currentState===ae.LOCAL||Z.currentState===ae.MOUNTED||Z.currentState===ae.RUNNING),C=async()=>{g(!0);try{const Z=await v("get_drive_quota");if(q(Z),c.length>0){const L=await v("get_system_disk_space",{path:c[0]});d(L)}}catch(Z){console.error("Error fetching quotas:",Z)}finally{g(!1)}};k.useEffect(()=>{C()},[c]);const Y=Z=>((parseInt(Z)||0)/1024**3).toFixed(1),X=Z=>{if(!Z)return 0;const L=parseInt(Z.usage)||0,$=parseInt(Z.limit)||1;return Math.min(100,L/$*100)},ue=(Z,L)=>{if(!Z)return 
   n.jsx("div",{
-    className:"text-slate-500 font-bold uppercase tracking-widest text-xs p-4",
+    className:"text-slate-500 font-bold uppercase tracking-widest text-[10px] p-4",
     children:"Cargando métricas..."});const $=X(Z),de=Y(Z.limit),ge=Y(Z.usage),le=$>90;return 
   n.jsxs("div",{
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-6 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] mb-6 shadow-md",
@@ -28,7 +28,7 @@ const LibraryManagerModal =({games:r,libraryDirs:c,onClose:h,onGameAction:u})=>{
     className:"font-display font-black uppercase tracking-widest text-white text-xl drop-shadow-md",
     children:L}),
   n.jsxs("span",{
-    className:"text-gvault-ornate font-bold uppercase tracking-widest text-xs",
+    className:"text-gvault-ornate font-bold uppercase tracking-widest text-[10px]",
     children:[ge," GB / ",de," GB"]})]}),
   n.jsx("div",{
     className:"h-4 bg-gvault-dark w-full overflow-hidden border border-gvault-ornate/40 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-inner",
@@ -69,13 +69,13 @@ const LibraryManagerModal =({games:r,libraryDirs:c,onClose:h,onGameAction:u})=>{
     className:"flex gap-2 mb-6 relative z-10",
     children:[
   n.jsxs("button",{onClick:()=>S("cloud"),
-    className:`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-all duration-300 ${w==="cloud"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] flex items-center justify-center gap-2`,
+    className:`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${w==="cloud"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] flex items-center justify-center gap-2`,
     children:[
   n.jsx("svg",{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.5",strokeLinecap:"round",strokeLinejoin:"round",
     children:
   n.jsx("path",{d:"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"})}),"Google Drive"]}),
   n.jsxs("button",{onClick:()=>S("local"),
-    className:`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-all duration-300 ${w==="local"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] flex items-center justify-center gap-2`,
+    className:`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${w==="local"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] flex items-center justify-center gap-2`,
     children:[
   n.jsxs("svg",{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.5",strokeLinecap:"round",strokeLinejoin:"round",
     children:[
@@ -109,7 +109,7 @@ const LibraryManagerModal =({games:r,libraryDirs:c,onClose:h,onGameAction:u})=>{
   n.jsxs("div",{
     children:[
   n.jsx("p",{
-    className:"text-white font-bold uppercase tracking-widest text-sm",
+    className:"text-white font-bold uppercase tracking-widest text-[11px]",
     children:Z.title}),
   n.jsx("p",{
     className:"text-slate-500 font-bold uppercase tracking-widest text-[10px]",
@@ -126,7 +126,7 @@ const LibraryManagerModal =({games:r,libraryDirs:c,onClose:h,onGameAction:u})=>{
     className:"text-[10px] text-gvault-accent font-black uppercase tracking-widest mb-2 border-b border-gvault-accent/30 pb-2",
     children:["Juegos Instalados (",N.length,")"]}),N.length===0?
   n.jsx("p",{
-    className:"text-slate-500 font-bold uppercase tracking-widest text-xs p-4",
+    className:"text-slate-500 font-bold uppercase tracking-widest text-[10px] p-4",
     children:"No tienes juegos descargados."}):N.map(Z=>
   n.jsxs("div",{
     className:"bg-black/60 border border-gvault-ornate/30 flex justify-between items-center p-3 hover:border-gvault-accent transition-colors [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]",
@@ -139,7 +139,7 @@ const LibraryManagerModal =({games:r,libraryDirs:c,onClose:h,onGameAction:u})=>{
   n.jsxs("div",{
     children:[
   n.jsx("p",{
-    className:"text-white font-bold uppercase tracking-widest text-sm",
+    className:"text-white font-bold uppercase tracking-widest text-[11px]",
     children:Z.title}),
   n.jsx("p",{
     className:"text-slate-500 font-bold uppercase tracking-widest text-[10px]",

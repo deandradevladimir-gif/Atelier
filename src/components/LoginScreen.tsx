@@ -28,7 +28,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         <h1 className="text-3xl font-black text-white mb-2 tracking-tight">Bienvenido a Ludus</h1>
         <p className="text-slate-400 mb-8">Inicia sesión con Google Drive para continuar</p>
         
-        {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-6 text-sm">{error}</div>}
+        {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-6 text-[11px]">{error}</div>}
         
         <button 
           onClick={handleLogin} disabled={isLoading}
@@ -39,7 +39,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
         <button onClick={async () => {
           try { await invoke('delete_google_credentials'); alert("Credenciales borradas."); } catch(e) { alert(e); }
-        }} className="mt-6 text-xs text-red-500/70 hover:text-red-400 transition-colors">
+        }} className="mt-6 text-[10px] text-red-500/70 hover:text-red-400 transition-colors">
           Borrar credenciales locales
         </button>
       </div>

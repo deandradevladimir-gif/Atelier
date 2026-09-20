@@ -126,7 +126,7 @@ const MultiplayerPanel = () => {
           <h1 className="text-5xl font-display font-black text-white drop-shadow-[0_2px_10px_rgba(197,160,89,0.5)] uppercase tracking-widest">
             Multijugador Online
           </h1>
-          <p className="text-gvault-ornate text-sm mt-2 font-bold uppercase tracking-widest">
+          <p className="text-gvault-ornate text-[11px] mt-2 font-bold uppercase tracking-widest">
             Conexión P2P segura para juegos en red local (LAN) y Remote Play
           </p>
         </div>
@@ -144,17 +144,17 @@ const MultiplayerPanel = () => {
               </svg>
             </div>
             <h2 className="text-2xl font-display font-black text-white uppercase tracking-widest mb-2 text-center">Conectado a {networkName}</h2>
-            <p className="text-gvault-ornate mb-8 flex items-center font-bold text-xs uppercase tracking-widest">
+            <p className="text-gvault-ornate mb-8 flex items-center font-bold text-[10px] uppercase tracking-widest">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-green-400">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
               Túnel VPN Cifrado Activo
             </p>
             <div className="bg-black border-[1px] border-gvault-ornate/30 p-6 w-full mb-8 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner">
-              <p className="text-xs text-gvault-ornate font-bold uppercase tracking-widest mb-2 text-center">Tu IP Virtual</p>
+              <p className="text-[10px] text-gvault-ornate font-bold uppercase tracking-widest mb-2 text-center">Tu IP Virtual</p>
               <p className="text-4xl font-mono text-center text-gvault-accent font-black tracking-widest drop-shadow-[0_0_10px_rgba(229,26,34,0.6)]">{ip}</p>
             </div>
-            <button onClick={stopNetwork} className="flex items-center justify-center w-full px-6 py-4 bg-gvault-card hover:bg-gvault-accent text-gvault-ornate hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-sm [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] border border-gvault-ornate hover:border-transparent shadow-lg">
+            <button onClick={stopNetwork} className="flex items-center justify-center w-full px-6 py-4 bg-gvault-card hover:bg-gvault-accent text-gvault-ornate hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] border border-gvault-ornate hover:border-transparent shadow-lg">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="mr-3">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
               </svg>
@@ -170,14 +170,14 @@ const MultiplayerPanel = () => {
               </svg>
               Juego Remoto
             </h2>
-            <p className="text-slate-400 font-bold text-xs uppercase tracking-widest mb-8">
+            <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-8">
               Comparte tu pantalla y controles con amigos, o únete a la PC de alguien más con latencia ultrabaja.
             </p>
             <div className="grid grid-cols-1 gap-6 flex-1">
               {mode === "host" && (
                 <div className="bg-gvault-dark border-[1px] border-gvault-ornate/20 p-8 flex flex-col max-w-xl mx-auto w-full [clip-path:polygon(0_0,100%_0,95%_100%,0%_100%)] shadow-lg">
                   <h3 className="text-xl font-display font-black text-white mb-2 uppercase tracking-widest">Ser Anfitrión (Host)</h3>
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-6">Transmite tu PC a otros jugadores en la red.</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Transmite tu PC a otros jugadores en la red.</p>
                   
                   {sunshineStatus === "idle" && (
                     <div className="mt-auto space-y-6">
@@ -192,13 +192,13 @@ const MultiplayerPanel = () => {
                           Para evitar errores, la transmisión forzará temporalmente el apagado de monitores externos.
                         </p>
                       </div>
-                      <button onClick={startSunshine} className="w-full py-4 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-sm [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
+                      <button onClick={startSunshine} className="w-full py-4 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
                         Iniciar Transmisión
                       </button>
                     </div>
                   )}
                   {sunshineStatus === "host_starting" && (
-                    <div className="mt-auto text-center text-gvault-ornate font-bold uppercase tracking-widest text-sm">
+                    <div className="mt-auto text-center text-gvault-ornate font-bold uppercase tracking-widest text-[11px]">
                       <svg className="animate-spin inline-block mr-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                         <line x1="12" y1="2" x2="12" y2="6" />
                         <line x1="12" y1="18" x2="12" y2="22" />
@@ -214,7 +214,7 @@ const MultiplayerPanel = () => {
                   )}
                   {sunshineStatus === "host_ready" && (
                     <div className="mt-auto animate-in fade-in">
-                      <div className="bg-black text-green-400 font-bold uppercase tracking-widest text-xs text-center p-3 border-[2px] border-green-500 mb-6 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_15px_rgba(34,197,94,0.3)]">
+                      <div className="bg-black text-green-400 font-bold uppercase tracking-widest text-[10px] text-center p-3 border-[2px] border-green-500 mb-6 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_15px_rgba(34,197,94,0.3)]">
                         Servidor Listo. Escanea el código desde la App.
                       </div>
                       <div className="flex flex-col items-center mb-6">
@@ -237,18 +237,18 @@ const MultiplayerPanel = () => {
               {mode === "join" && (
                 <div className="bg-gvault-dark border-[1px] border-gvault-ornate/20 p-8 flex flex-col max-w-xl mx-auto w-full [clip-path:polygon(0_0,100%_0,95%_100%,0%_100%)] shadow-lg">
                   <h3 className="text-xl font-display font-black text-white mb-2 uppercase tracking-widest">Ser Invitado (Cliente)</h3>
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-6">Conéctate a la pantalla de un anfitrión.</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Conéctate a la pantalla de un anfitrión.</p>
                   {(sunshineStatus === "idle" || sunshineStatus === "host_ready" || sunshineStatus === "host_starting") && (
                     <div className="mt-auto">
-                      <label className="text-xs text-gvault-ornate font-bold uppercase tracking-widest mb-2 block">IP Virtual del Anfitrión:</label>
+                      <label className="text-[10px] text-gvault-ornate font-bold uppercase tracking-widest mb-2 block">IP Virtual del Anfitrión:</label>
                       <input type="text" value={moonlightHostIp} onChange={e => setMoonlightHostIp(e.target.value)} placeholder="10.42.0.1" className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono mb-6 text-lg transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
-                      <button onClick={startMoonlight} className="w-full py-4 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-sm [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
+                      <button onClick={startMoonlight} className="w-full py-4 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
                         Conectar a Pantalla
                       </button>
                     </div>
                   )}
                   {sunshineStatus === "client_starting" && (
-                    <div className="mt-auto text-center text-gvault-ornate font-bold uppercase tracking-widest text-sm">
+                    <div className="mt-auto text-center text-gvault-ornate font-bold uppercase tracking-widest text-[11px]">
                       <svg className="animate-spin inline-block mr-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                         <line x1="12" y1="2" x2="12" y2="6" />
                         <line x1="12" y1="18" x2="12" y2="22" />
@@ -264,7 +264,7 @@ const MultiplayerPanel = () => {
                   )}
                   {sunshineStatus === "client_pairing" && (
                     <div className="mt-auto text-center animate-in fade-in">
-                      <p className="text-xs text-gvault-ornate mb-4 font-black uppercase tracking-widest">PIN de Autorización</p>
+                      <p className="text-[10px] text-gvault-ornate mb-4 font-black uppercase tracking-widest">PIN de Autorización</p>
                       <div className="bg-black border-[2px] border-gvault-accent p-6 mb-4 shadow-[0_0_20px_rgba(229,26,34,0.4)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
                         <span className="text-6xl font-mono font-black text-white tracking-widest drop-shadow-lg">{moonlightPin || "..."}</span>
                       </div>
@@ -281,7 +281,7 @@ const MultiplayerPanel = () => {
                         </svg>
                       </div>
                       <p className="font-display font-black text-2xl text-white uppercase tracking-widest drop-shadow-md mb-2">Transmisión Activa</p>
-                      <p className="text-xs font-bold text-gvault-ornate uppercase tracking-widest">Conectado a {moonlightHostIp}</p>
+                      <p className="text-[10px] font-bold text-gvault-ornate uppercase tracking-widest">Conectado a {moonlightHostIp}</p>
                     </div>
                   )}
                 </div>
@@ -303,7 +303,7 @@ const MultiplayerPanel = () => {
               </div>
             </div>
             <h2 className="text-3xl font-display font-black mb-3 text-white uppercase tracking-widest drop-shadow-md">Crear Sala (Host)</h2>
-            <p className="text-slate-400 font-bold text-xs uppercase tracking-widest mb-10">Crea una red privada virtual desde cero. Genera credenciales aleatorias para invitar amigos a tu red.</p>
+            <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-10">Crea una red privada virtual desde cero. Genera credenciales aleatorias para invitar amigos a tu red.</p>
             {mode === "host" && (
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="flex justify-between items-center mb-4">
@@ -331,7 +331,7 @@ const MultiplayerPanel = () => {
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Contraseña</label>
                   <input type="text" value={networkSecret} readOnly className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-slate-400 focus:outline-none transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                 </div>
-                <button onClick={e => { e.stopPropagation(); startNetwork(); }} disabled={status === "connecting"} className="w-full mt-6 flex items-center justify-center px-6 py-4 bg-white hover:bg-gvault-accent text-black hover:text-white font-black uppercase tracking-widest text-sm transition-all shadow-[0_5px_15px_rgba(255,255,255,0.2)] disabled:opacity-50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
+                <button onClick={e => { e.stopPropagation(); startNetwork(); }} disabled={status === "connecting"} className="w-full mt-6 flex items-center justify-center px-6 py-4 bg-white hover:bg-gvault-accent text-black hover:text-white font-black uppercase tracking-widest text-[11px] transition-all shadow-[0_5px_15px_rgba(255,255,255,0.2)] disabled:opacity-50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
                   {status === "connecting" ? (
                     <svg className="animate-spin mr-3" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="12" y1="2" x2="12" y2="6" />
@@ -366,7 +366,7 @@ const MultiplayerPanel = () => {
               </div>
             </div>
             <h2 className="text-3xl font-display font-black mb-3 text-white uppercase tracking-widest drop-shadow-md">Unirse a Sala</h2>
-            <p className="text-slate-400 font-bold text-xs uppercase tracking-widest mb-10">Ingresa a la red privada de un amigo. Escribe las credenciales que te pasaron para unirte a su sala.</p>
+            <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-10">Ingresa a la red privada de un amigo. Escribe las credenciales que te pasaron para unirte a su sala.</p>
             {mode === "join" && (
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div>
@@ -377,7 +377,7 @@ const MultiplayerPanel = () => {
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Contraseña</label>
                   <input type="text" value={networkSecret} onChange={e => setNetworkSecret(e.target.value)} className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                 </div>
-                <button onClick={e => { e.stopPropagation(); startNetwork(); }} disabled={status === "connecting" || !networkName || !networkSecret} className="w-full mt-6 flex items-center justify-center px-6 py-4 bg-white hover:bg-gvault-accent text-black hover:text-white font-black uppercase tracking-widest text-sm transition-all shadow-[0_5px_15px_rgba(255,255,255,0.2)] disabled:opacity-50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
+                <button onClick={e => { e.stopPropagation(); startNetwork(); }} disabled={status === "connecting" || !networkName || !networkSecret} className="w-full mt-6 flex items-center justify-center px-6 py-4 bg-white hover:bg-gvault-accent text-black hover:text-white font-black uppercase tracking-widest text-[11px] transition-all shadow-[0_5px_15px_rgba(255,255,255,0.2)] disabled:opacity-50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
                   {status === "connecting" ? (
                     <svg className="animate-spin mr-3" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="12" y1="2" x2="12" y2="6" />

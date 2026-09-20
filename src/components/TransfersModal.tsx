@@ -3,6 +3,7 @@ import React from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import * as jsxRuntime from 'react/jsx-runtime';
 import { GameState } from '../types';
+import { SpeedChart } from './SpeedChart';
 
 const n = { jsx: jsxRuntime.jsx, jsxs: jsxRuntime.jsxs, Fragment: React.Fragment };
 const k = React;
@@ -28,7 +29,7 @@ const TransfersModal =({transfers:r,queue:c,games:h,completedTransfers:u,onCance
     className:"text-xl font-semibold",
     children:"No hay transferencias activas"}),
   n.jsx("p",{
-    className:"text-sm mt-2",
+    className:"text-[11px] mt-2",
     children:"Tus descargas y subidas en curso aparecerán aquí."})]}):
   n.jsxs("div",{
     className:"p-6 max-w-5xl mx-auto flex flex-col gap-6",
@@ -45,7 +46,7 @@ const TransfersModal =({transfers:r,queue:c,games:h,completedTransfers:u,onCance
     className:"text-xl font-bold text-white tracking-tight",
     children:g.text}),
   n.jsx("p",{
-    className:"text-slate-400 text-sm mt-1 uppercase tracking-wider",
+    className:"text-slate-400 text-[11px] mt-1 uppercase tracking-wider",
     children:x})]}),
   n.jsxs("div",{
     className:"text-right flex items-center justify-end gap-4 relative z-20 pointer-events-auto",
@@ -100,8 +101,7 @@ const TransfersModal =({transfers:r,queue:c,games:h,completedTransfers:u,onCance
   n.jsx("div",{
     className:"mt-4 filter sepia hue-rotate-[-30deg] saturate-[2]",
     children:
-  n.jsx(Gx,{data:y,color:"#e51a22"})})]},x)),c.filter(x=>!r.has(x.id)).map((x,g)=>{const N=h.find(Y=>Y.id===x.id||Y.lutris_slug===x.id)?.title||x.id,C=x.type==="download"?"Esperando para descargar...":"Esperando para subir...";return 
-  n.jsxs("div",{
+  n.jsx(SpeedChart,{data:y,color:"#e51a22"})})]},x)),c.filter(x=>!r.has(x.id)).map((x,g)=>{const N=h.find(Y=>Y.id===x.id||Y.lutris_slug===x.id)?.title||x.id,C=x.type==="download"?"Esperando para descargar...":"Esperando para subir...";return n.jsxs("div",{
     className:"bg-black border-2 border-gvault-ornate/50 p-6 shadow-[0_10px_30px_rgba(0,0,0,0.8)] [clip-path:polygon(0_0,100%_0,98%_100%,0%_100%)] opacity-50 relative overflow-hidden",
     children:[
   n.jsx("div",{
@@ -119,7 +119,7 @@ const TransfersModal =({transfers:r,queue:c,games:h,completedTransfers:u,onCance
     className:"text-xl font-bold text-white tracking-tight",
     children:C}),
   n.jsx("p",{
-    className:"text-slate-400 text-sm mt-1 uppercase tracking-wider",
+    className:"text-slate-400 text-[11px] mt-1 uppercase tracking-wider",
     children:N})]}),
   n.jsx("div",{
     className:"text-right flex items-center justify-end gap-4",
@@ -153,7 +153,7 @@ const TransfersModal =({transfers:r,queue:c,games:h,completedTransfers:u,onCance
     className:"text-xl font-bold text-white tracking-tight",
     children:[g.text," (Pausado)"]}),
   n.jsx("p",{
-    className:"text-slate-400 text-sm mt-1 uppercase tracking-wider",
+    className:"text-slate-400 text-[11px] mt-1 uppercase tracking-wider",
     children:x})]}),
   n.jsxs("div",{
     className:"text-right flex items-center justify-end gap-4",
@@ -214,21 +214,21 @@ const TransfersModal =({transfers:r,queue:c,games:h,completedTransfers:u,onCance
     className:"flex items-center gap-4 bg-slate-900 px-4 py-2 rounded border border-red-900 shadow-md",
     children:[
   n.jsx("span",{
-    className:"text-red-400 font-bold text-sm",
+    className:"text-red-400 font-bold text-[11px]",
     children:"¿Borrar el historial?"}),
   n.jsx("button",{onClick:()=>{q(),d(!1)},
-    className:"px-3 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-xs font-bold transition-colors",
+    className:"px-3 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-bold transition-colors",
     children:"SÍ"}),
   n.jsx("button",{onClick:()=>d(!1),
-    className:"px-3 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded text-xs font-bold transition-colors",
+    className:"px-3 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded text-[10px] font-bold transition-colors",
     children:"NO"})]}):
   n.jsx("button",{onClick:()=>d(!0),
-    className:"px-4 py-2 bg-red-900/40 hover:bg-red-700 text-red-300 hover:text-white rounded text-xs font-bold tracking-widest uppercase transition-all shadow-[0_0_10px_rgba(220,38,38,0.2)]",
+    className:"px-4 py-2 bg-red-900/40 hover:bg-red-700 text-red-300 hover:text-white rounded text-[10px] font-bold tracking-widest uppercase transition-all shadow-[0_0_10px_rgba(220,38,38,0.2)]",
     children:"Borrar Historial"}))]}),
   n.jsx("div",{
     className:"flex flex-col gap-3",
-    children:u.map((x,g)=>{const N=h.find(C=>C.id===x.id||C.lutris_slug===x.id)?.title||x.id;return 
-  n.jsxs("div",{
+    children:u.map((x,g)=>{const N=h.find(C=>C.id===x.id||C.lutris_slug===x.id)?.title||x.id;
+    return n.jsxs("div",{
     className:"bg-gvault-card border border-slate-800 rounded-lg p-4 flex items-center justify-between opacity-80",
     children:[
   n.jsxs("div",{
@@ -253,13 +253,13 @@ const TransfersModal =({transfers:r,queue:c,games:h,completedTransfers:u,onCance
     className:"font-bold text-slate-200",
     children:N}),
   n.jsxs("p",{
-    className:"text-xs text-slate-500 uppercase tracking-wider",
+    className:"text-[10px] text-slate-500 uppercase tracking-wider",
     children:[x.type==="download"?"Descarga":"Subida"," • ",x.date.toLocaleTimeString()]})]})]}),
   n.jsxs("div",{
     className:"flex items-center gap-4",
     children:[
   n.jsx("div",{
-    className:`font-mono text-sm font-bold ${x.success?"text-green-500":"text-red-500"}`,
+    className:`font-mono text-[11px] font-bold ${x.success?"text-green-500":"text-red-500"}`,
     children:x.success?"COMPLETADO":"CANCELADO/ERROR"}),!x.success&&x.payload&&U&&
   n.jsx(wt,{text:"Reintentar transferencia",position:"left",
     children:

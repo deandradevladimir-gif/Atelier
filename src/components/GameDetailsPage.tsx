@@ -59,6 +59,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
   const isDownloading = game.currentState === GameState.DOWNLOADING;
   const isQueued = game.currentState === GameState.QUEUED;
   const isRunning = game.currentState === GameState.RUNNING;
+  const isSyncing = game.currentState === GameState.SYNCING;
 
   const handleMainAction = () => {
     if (isRunning) {
@@ -200,7 +201,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
 
         {ownerPhoto && (
           <div className="flex items-center gap-4 bg-gvault-card px-6 py-2 border-[1px] border-gvault-ornate shadow-[0_0_15px_rgba(197,160,89,0.2)] [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
-            <span className="text-sm font-bold tracking-widest text-gvault-ornate uppercase">
+            <span className="text-[11px] font-bold tracking-widest text-gvault-ornate uppercase">
               Bóveda de {ownerName}
             </span>
             <img src={ownerPhoto} alt="" className="w-10 h-10 border border-gvault-ornate object-cover" />
@@ -295,9 +296,9 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
 
             <div className="bg-black/60 p-6 border-[1px] border-gvault-ornate/40 shadow-xl relative">
               <div className="absolute top-0 left-0 w-2 h-full bg-gvault-ornate/50" />
-              <p className="text-slate-300 text-sm leading-relaxed mb-6 font-medium" dangerouslySetInnerHTML={{ __html: steamData?.short_description || "Juego en tu bóveda." }} />
+              <p className="text-slate-300 text-[11px] leading-relaxed mb-6 font-medium" dangerouslySetInnerHTML={{ __html: steamData?.short_description || "Juego en tu bóveda." }} />
               
-              <div className="space-y-3 text-xs">
+              <div className="space-y-3 text-[10px]">
                 {steamData?.release_date?.date && (
                   <div className="flex">
                     <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">Lanzamiento:</span>
@@ -326,14 +327,14 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
 
               <div className="mt-6 flex flex-wrap gap-2">
                 <button
-                  className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-xs font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px]"
+                  className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px]"
                   onClick={() => onAction("config", game)}
                 >
                   Ajustes
                 </button>
                 {game.category !== "emulator" && (
                   <button
-                    className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-xs font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px] flex items-center justify-center gap-2"
+                    className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px] flex items-center justify-center gap-2"
                     onClick={syncLutrisConfig}
                     title="Subir YAML de Lutris actualizado a G-Vault"
                   >
@@ -344,7 +345,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
             </div>
 
             <div className="bg-black p-6 border-[2px] border-gvault-ornate flex flex-col gap-6 shadow-[0_0_30px_rgba(197,160,89,0.15)] relative">
-              <div className="flex items-center justify-between text-sm">
+              <div className="flex items-center justify-between text-[11px]">
                 <div>
                   <div className="text-gvault-ornate uppercase tracking-widest text-[10px] font-black mb-1">Tiempo de juego</div>
                   <div className="text-3xl font-display font-black text-white">{formatPlaytime(game.metadata?.playtime_seconds || 0)}</div>
@@ -359,17 +360,23 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
 
               <button
                 onClick={handleMainAction}
-                disabled={isDownloading || isQueued}
+                disabled={isDownloading || isQueued || isSyncing}
                 className={`w-full py-5 font-black text-xl lg:text-3xl uppercase tracking-widest transition-all duration-300 shadow-2xl [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] relative overflow-hidden group
-                  ${isLocalOrMounted && !isRunning ? "bg-gvault-accent text-white shadow-[0_0_20px_rgba(229,26,34,0.5)] hover:scale-105" : ""}
+                  ${isLocalOrMounted && !isRunning && !isSyncing ? "bg-gvault-accent text-white shadow-[0_0_20px_rgba(229,26,34,0.5)] hover:scale-105" : ""}
                   ${isRunning ? "bg-black border-[3px] border-gvault-accent text-gvault-accent animate-pulse" : ""}
-                  ${isCloud && !isDownloading && !isQueued ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:bg-gvault-accent hover:text-white hover:scale-105" : ""}
-                  ${isDownloading || isQueued ? "bg-slate-800 text-slate-500 cursor-not-allowed" : ""}
+                  ${isCloud && !isDownloading && !isQueued && !isSyncing ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:bg-gvault-accent hover:text-white hover:scale-105" : ""}
+                  ${isDownloading || isQueued || isSyncing ? "bg-slate-800 text-slate-500 cursor-not-allowed flex items-center justify-center gap-4" : ""}
                 `}
               >
                 <div className="absolute inset-0 bg-white/20 -translate-x-full group-hover:translate-x-full transition-transform duration-500 skew-x-12" />
-                <span className="relative z-10 drop-shadow-md">
-                  {isRunning ? "DETENER" : isLocalOrMounted ? "JUGAR" : isDownloading ? "DESCARGANDO..." : isQueued ? "EN COLA" : "INSTALAR"}
+                <span className="relative z-10 drop-shadow-md flex items-center">
+                  {isSyncing && (
+                    <svg className="w-8 h-8 animate-spin text-gvault-accent mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  )}
+                  {isRunning ? "DETENER" : isSyncing ? "PROCESANDO..." : isLocalOrMounted ? "JUGAR" : isDownloading ? "DESCARGANDO..." : isQueued ? "EN COLA" : "INSTALAR"}
                 </span>
               </button>
 
@@ -413,7 +420,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                   ) : (
                     <button
                       onClick={() => onAction("edit", game)}
-                      className="w-full py-2 bg-gvault-card border border-gvault-ornate/50 text-xs font-bold uppercase tracking-widest text-slate-300 hover:text-white hover:bg-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
+                      className="w-full py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-white hover:bg-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
                     >
                       EDITAR INFO
                     </button>

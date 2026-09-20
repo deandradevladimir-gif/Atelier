@@ -53,10 +53,10 @@ const EditModsModal =({game:r,onClose:c,onModsUpdated:h})=>{const[u,w]=k.useStat
     className:"flex gap-4 mb-6 relative z-10 border-b-[1px] border-gvault-ornate/30 pb-4",
     children:[
   n.jsx("button",{onClick:()=>w("mods"),
-    className:`px-8 py-3 text-xs font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${u==="mods"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]":"bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`,
+    className:`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${u==="mods"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]":"bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`,
     children:"Mods"}),
   n.jsx("button",{onClick:()=>w("mandos"),
-    className:`px-8 py-3 text-xs font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${u==="mandos"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]":"bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`,
+    className:`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${u==="mandos"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]":"bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`,
     children:"Mandos"})]}),
   n.jsxs("div",{
     className:"space-y-8 overflow-y-auto custom-scrollbar pr-4 flex-1 relative z-10",
@@ -67,7 +67,7 @@ const EditModsModal =({game:r,onClose:c,onModsUpdated:h})=>{const[u,w]=k.useStat
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]",
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Empaquetar modificaciones locales"}),
   n.jsxs("div",{
     className:"flex gap-4 mt-4",
@@ -81,7 +81,7 @@ const EditModsModal =({game:r,onClose:c,onModsUpdated:h})=>{const[u,w]=k.useStat
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]",
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Mods en la Nube"}),d?
   n.jsx("div",{
     className:"flex justify-center py-8",
@@ -100,7 +100,7 @@ const EditModsModal =({game:r,onClose:c,onModsUpdated:h})=>{const[u,w]=k.useStat
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]",
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Crear nueva configuración"}),
   n.jsx("p",{
     className:"text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-4",
@@ -123,13 +123,13 @@ const EditModsModal =({game:r,onClose:c,onModsUpdated:h})=>{const[u,w]=k.useStat
   n.jsx("input",{type:"text",placeholder:"Nombre (ej: Mando PS4)",value:le,onChange:M=>F(M.target.value),
     className:"flex-1 bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-display tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"})]}),
   n.jsx("button",{onClick:Ce,disabled:g||!le.trim(),
-    className:"w-full bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-accent hover:text-white hover:border-transparent px-8 py-4 text-xs font-black uppercase tracking-widest transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-md disabled:opacity-50 disabled:cursor-not-allowed",
+    className:"w-full bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-accent hover:text-white hover:border-transparent px-8 py-4 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-md disabled:opacity-50 disabled:cursor-not-allowed",
     children:g&&le.trim()?N:"INICIAR CONFIGURACIÓN Y GUARDAR"})]})]}),
   n.jsxs("div",{
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]",
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest mb-4",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4",
     children:"Configuraciones en la Nube"}),d?
   n.jsx("div",{
     className:"flex justify-center py-8",
@@ -146,7 +146,7 @@ const EditModsModal =({game:r,onClose:c,onModsUpdated:h})=>{const[u,w]=k.useStat
     className:"flex justify-end gap-4 mt-8 relative z-10 border-t-2 border-gvault-ornate/50 pt-6",
     children:
   n.jsx("button",{onClick:c,disabled:g,
-    className:"bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-xs font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] shadow-[0_0_15px_rgba(197,160,89,0.2)] hover:shadow-[0_0_25px_rgba(197,160,89,0.5)] disabled:opacity-50",
+    className:"bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] shadow-[0_0_15px_rgba(197,160,89,0.2)] hover:shadow-[0_0_25px_rgba(197,160,89,0.5)] disabled:opacity-50",
     children:"CERRAR"})})]})})}
 
 export default EditModsModal;

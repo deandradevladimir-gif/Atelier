@@ -1,28 +1,84 @@
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { UserProfile, GameUIState, Friend } from '../types/game';
+import { convertFileSrc } from '@tauri-apps/api/core';
+import { UserProfile, GameUIState, Friend, GameInstallState } from '../types/game';
+import { Tooltip } from './Tooltip';
+import { AchievementsModal } from './AchievementsModal';
 
 interface ProfileViewProps {
   profile: UserProfile | null;
   games: GameUIState[];
   friends?: Friend[];
   onFriendsChange?: (friends: Friend[]) => void;
+  onProfileChange?: (p: UserProfile) => void;
 }
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friends = [], onFriendsChange }) => {
+interface SteamAchievement {
+  name: string;
+  description: string;
+  icon: string;
+}
+
+export const RANKS = [
+  { xp: 0, name: "Neófito" },
+  { xp: 500, name: "Principiante" },
+  { xp: 1000, name: "Aficionado" },
+  { xp: 2000, name: "Entusiasta" },
+  { xp: 3500, name: "Jugador Habitual" },
+  { xp: 5000, name: "Coleccionista" },
+  { xp: 7500, name: "Curador de la Bóveda" },
+  { xp: 10000, name: "Veterano" },
+  { xp: 15000, name: "Experto" },
+  { xp: 20000, name: "Perfeccionista" },
+  { xp: 30000, name: "Maestro" },
+  { xp: 50000, name: "Leyenda" },
+  { xp: 75000, name: "Mito" },
+  { xp: 100000, name: "Dios del Gaming" }
+];
+
+export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friends = [], onFriendsChange, onProfileChange }) => {
   const [friendList, setFriendList] = useState<Friend[]>(friends);
   const [pendingRequests, setPendingRequests] = useState<any[]>([]);
   const [emailInput, setEmailInput] = useState('');
   const [showAddFriend, setShowAddFriend] = useState(false);
+  const [achievementsMap, setAchievementsMap] = useState<Record<string, SteamAchievement[]>>({});
+  const [showcaseGame, setShowcaseGame] = useState<GameUIState | null>(null);
+  const [selectedGameForAch, setSelectedGameForAch] = useState<GameUIState | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{type: 'remove' | 'block' | 'reset_picture', email?: string, name?: string} | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [showBlocked, setShowBlocked] = useState(false);
+  const [blockedUsers, setBlockedUsers] = useState<any[]>([]);
+  const [showXPDetails, setShowXPDetails] = useState(false);
+  const [showPictureModal, setShowPictureModal] = useState(false);
+  
+  // Crop states
+  const [cropImage, setCropImage] = useState<string | null>(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropPanX, setCropPanX] = useState(0);
+  const [cropPanY, setCropPanY] = useState(0);
+  const [imgDims, setImgDims] = useState<{w: number, h: number} | null>(null);
+  
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setFriendList(friends);
+  }, [friends]);
+
+  useEffect(() => {
+    invoke('fetch_blocked_users')
+      .then(res => {
+        const parsed = JSON.parse(res as string);
+        setBlockedUsers(parsed);
+      })
+      .catch(console.error);
+  }, []);
 
   useEffect(() => {
     (async () => {
       try {
         if (!profile) return;
-        // Simulating the loading of friends that was in the bundle
         const remoteFriendsStr = await invoke<string>('fetch_friends').catch(() => '[]');
         let remoteFriends: Friend[] = JSON.parse(remoteFriendsStr || '[]');
-        
         remoteFriends = remoteFriends.filter(f => f.email !== profile.email);
         
         try {
@@ -52,14 +108,36 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
     })();
   }, [profile?.email]);
 
+  useEffect(() => {
+    const gamesWithSteam = games.filter(g => g.metadata?.steam_appid);
+    gamesWithSteam.sort((a, b) => (b.metadata?.playtime_seconds || 0) - (a.metadata?.playtime_seconds || 0));
+    
+    const selected = gamesWithSteam.length > 0 ? gamesWithSteam[0] : games.sort((a, b) => (b.metadata?.playtime_seconds || 0) - (a.metadata?.playtime_seconds || 0))[0];
+    setShowcaseGame(selected || null);
+
+    // Fetch for top 3 games for progress bars
+    const top3 = games.slice(0, 3);
+    top3.forEach(game => {
+      if (game.metadata?.steam_appid) {
+        invoke<string>('fetch_steam_achievements', { appid: game.metadata.steam_appid })
+          .then(jsonStr => {
+            const parsed = JSON.parse(jsonStr);
+            setAchievementsMap(prev => ({ ...prev, [game.id]: parsed }));
+          })
+          .catch(e => console.error("Error fetching achievements", e));
+      }
+    });
+
+  }, [games]);
+
   const sendFriendRequest = async () => {
     if (friendList.length >= 10) {
-      alert("Has alcanzado el límite máximo de 10 amigos. Elimina a un amigo antes de añadir a otro.");
+      alert("Has alcanzado el límite máximo de 10 amigos.");
       return;
     }
     if (!emailInput) return;
     if (emailInput === profile?.email) {
-      alert("No puedes enviarte una solicitud de amistad a ti mismo.");
+      alert("No puedes enviarte una solicitud a ti mismo.");
       return;
     }
     try {
@@ -76,7 +154,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
     try {
       await invoke('accept_friend_request', { email });
       setPendingRequests(prev => prev.filter(p => p.email !== email));
-      alert("Amigo aceptado. Los cambios se reflejarán pronto.");
+      alert("Amigo aceptado.");
     } catch (e) {
       console.error(e);
     }
@@ -110,149 +188,618 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   const localGames = games.filter(g => g.category !== 'emulator').length;
   const level = Math.floor(10 + totalHours / 10 + localGames / 5);
 
+  const totalXP = totalHours * 100 + localGames * 500;
+  let rankName = RANKS[0].name;
+  for (let i = 0; i < RANKS.length; i++) {
+    if (totalXP >= RANKS[i].xp) {
+      rankName = RANKS[i].name;
+    }
+  }
+
+  let profileSubtitle = "INICIADO. TUS PRIMEROS PASOS EN EL MUNDO DE G-VAULT.";
+  if (level > 15) profileSubtitle = "COLECCIONISTA DE G-VAULT. AMANTE DE LOS JUEGOS Y LA PRESERVACIÓN LOCAL.";
+  if (level > 30) profileSubtitle = "VETERANO. POSEES UNA COLECCIÓN ENVIDIABLE Y EXTENSAS HORAS DE JUEGO.";
+
+  const showcaseAchievements = showcaseGame ? achievementsMap[showcaseGame.id] || [] : [];
+  const showcaseTotalAch = showcaseAchievements.length;
+  let showcaseUnlocked = showcaseGame?.metadata?.unlocked_achievements?.length || 0;
+  if (showcaseTotalAch > 0) showcaseUnlocked = Math.min(showcaseUnlocked, showcaseTotalAch);
+
+  const profileImageSrc = profile.picture.startsWith('http') || profile.picture.startsWith('data:') 
+    ? profile.picture 
+    : convertFileSrc(profile.picture);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !profile) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setCropImage(event.target?.result as string);
+      setCropZoom(1);
+      setCropPanX(0);
+      setCropPanY(0);
+      setImgDims(null);
+      setShowPictureModal(false);
+    };
+    reader.readAsDataURL(file);
+    
+    // reset input
+    e.target.value = '';
+  };
+
   return (
-    <div className="flex-1 bg-gvault-dark overflow-y-auto custom-scrollbar text-slate-300 pb-20">
-      <div className="bg-black/90 shadow-[0_10px_30px_rgba(0,0,0,0.8)] pb-12 relative overflow-hidden border-b-2 border-gvault-ornate/50">
-        <div className="absolute inset-0 bg-gradient-to-b from-gvault-accent/10 to-transparent pointer-events-none" />
+    <div className="flex-1 bg-[#050505] overflow-y-auto custom-scrollbar text-slate-300 pb-20">
+      {/* HEADER SECTION */}
+      <div className="bg-black/95 shadow-[0_10px_30px_rgba(0,0,0,0.8)] pb-12 relative overflow-hidden border-b-[1.5px] border-gvault-ornate/40">
+        <div className="absolute inset-0 bg-gradient-to-b from-gvault-accent/5 to-transparent pointer-events-none" />
         <div className="max-w-[1200px] mx-auto pt-16 px-8 relative flex flex-col md:flex-row items-start gap-10">
           
-          <div className="relative group">
-            <div className="w-40 h-40 border-[2px] shadow-[0_0_30px_rgba(229,26,34,0.3)] overflow-hidden bg-black [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] border-gvault-ornate group-hover:scale-105 transition-transform duration-300">
-              <img src={profile.picture} alt={profile.name} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <div className="absolute inset-0 border-2 border-gvault-accent [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] scale-110 opacity-0 group-hover:opacity-100 transition-all duration-300" />
-          </div>
-
-          <div className="flex-1 mt-6">
-            <h1 className="text-5xl text-white font-display font-black tracking-widest drop-shadow-[0_2px_10px_rgba(197,160,89,0.5)] uppercase">{profile.name}</h1>
-            <p className="mt-4 text-sm max-w-xl text-gvault-ornate font-medium tracking-wide uppercase">Coleccionista de G-Vault. Amante de los juegos portátiles y la preservación local.</p>
-          </div>
-
-          <div className="mt-6 flex flex-col items-end gap-4 min-w-[220px]">
-            <div className="flex items-center gap-4">
-              <span className="text-gvault-ornate text-xs font-black uppercase tracking-widest">Nivel</span>
-              <div className="w-14 h-14 bg-gvault-accent flex items-center justify-center [clip-path:polygon(50%_0%,100%_25%,100%_75%,50%_100%,0%_75%,0%_25%)] shadow-[0_0_20px_rgba(229,26,34,0.6)]">
-                <span className="text-white font-black text-2xl drop-shadow-md">{level}</span>
+          <div className="relative group cursor-pointer" onClick={() => setShowPictureModal(true)}>
+            <div className="w-36 h-36 border-[2px] shadow-[0_0_20px_rgba(212,175,55,0.3)] overflow-hidden bg-black border-gvault-ornate group-hover:scale-105 transition-transform duration-300 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] relative">
+              <img src={profileImageSrc} alt={profile.name} className="w-full h-full object-cover opacity-90 group-hover:opacity-50 transition-opacity" />
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <svg className="w-8 h-8 text-white drop-shadow-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
               </div>
             </div>
-            <div className="bg-black border border-gvault-ornate/50 p-4 flex items-center justify-between w-full [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
-              <svg className="w-6 h-6 text-yellow-400 drop-shadow-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <div className="text-right">
-                <p className="text-xs font-black text-white uppercase tracking-widest">Perfeccionista</p>
-                <p className="text-[10px] text-gvault-accent font-bold mt-1 tracking-widest">130 XP</p>
+            <div className="absolute inset-0 border-[2px] border-gvault-accent scale-110 opacity-0 group-hover:opacity-100 transition-all duration-300 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] pointer-events-none" />
+          </div>
+
+          <div className="flex-1 mt-4">
+            <h1 className="text-[2.5rem] text-white font-display font-black tracking-widest uppercase">{profile.name}</h1>
+            <p className="mt-3 text-[10px] max-w-xl text-gvault-ornate font-bold tracking-[0.1em] uppercase">{profileSubtitle}</p>
+          </div>
+
+          <div className="mt-4 flex flex-col items-end gap-6 min-w-[220px]">
+            <button onClick={() => setShowXPDetails(true)} className="flex items-center gap-4 cursor-pointer hover:scale-105 active:scale-95 transition-all group">
+              <span className="text-white text-[10px] font-black uppercase tracking-widest group-hover:text-gvault-accent transition-colors">Nivel</span>
+              <div className="w-12 h-12 bg-gvault-accent flex items-center justify-center [clip-path:polygon(50%_0%,100%_38%,82%_100%,18%_100%,0%_38%)] shadow-[0_0_15px_rgba(229,26,34,0.6)] group-hover:shadow-[0_0_25px_rgba(229,26,34,0.8)] transition-all">
+                <span className="text-white font-black text-xl drop-shadow-md">{level}</span>
               </div>
-            </div>
+            </button>
+            <button onClick={() => setShowXPDetails(true)} className="bg-transparent border-[1.5px] border-gvault-ornate/60 px-5 py-3 flex items-center gap-4 w-full cursor-pointer hover:bg-gvault-ornate/10 hover:border-gvault-ornate active:scale-95 transition-all group">
+              <svg className="w-5 h-5 text-gvault-ornate drop-shadow-md group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <div className="text-right flex-1">
+                <p className="text-[10px] font-black text-white uppercase tracking-widest">{rankName}</p>
+                <p className="text-[10px] text-gvault-ornate font-bold mt-0.5 tracking-widest">{totalXP} XP</p>
+              </div>
+            </button>
           </div>
 
         </div>
       </div>
 
-      <div className="max-w-[1200px] mx-auto px-8 mt-12 grid grid-cols-1 lg:grid-cols-3 gap-12">
-        <div className="lg:col-span-2 space-y-12">
+      <div className="max-w-[1200px] mx-auto px-8 mt-12 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-12">
+        <div className="space-y-12">
           
+          {/* EXPOSITOR DE LOGROS */}
           <div>
-            <h2 className="text-lg font-display font-black text-gvault-ornate uppercase tracking-widest mb-6">Expositor de Logros</h2>
-            <div className="bg-black/50 border border-gvault-ornate/30 p-8 shadow-2xl relative overflow-hidden group">
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-900/40 via-purple-900/20 to-transparent pointer-events-none" />
-              <div className="flex gap-8 relative z-10">
-                <img src={games.find(g => g.title.includes('Dragon Ball'))?.assets.cover || "https://upload.wikimedia.org/wikipedia/en/2/23/Dragon_Ball_Z_Kakarot.jpg"} className="w-40 h-56 object-cover shadow-[0_0_20px_rgba(0,0,0,0.8)] border border-slate-700/50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" alt="Juego" />
-                <div className="flex flex-col justify-center">
-                  <h3 className="text-2xl font-black text-white uppercase tracking-wider drop-shadow-md">{games.find(g => g.title.includes('Dragon Ball'))?.title || 'JUEGO PERFECTO'}</h3>
-                  <span className="inline-block px-2 py-1 bg-gvault-accent/20 border border-gvault-accent text-gvault-accent text-[10px] font-black uppercase tracking-widest mt-4 w-fit">Juego Perfecto</span>
-                  <p className="text-xs text-gvault-ornate font-bold uppercase tracking-widest mt-6">50 / 50 Logros</p>
-                  <div className="flex gap-2 mt-4 flex-wrap">
-                    {[1,2,3,4,5,6,7,8,9,10].map(i => (
-                      <div key={i} className="w-8 h-8 bg-black border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center">
-                        <svg className="w-4 h-4 text-yellow-500 drop-shadow-[0_0_5px_rgba(234,179,8,0.8)]" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55-.47.98-.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-                      </div>
-                    ))}
+            <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">Expositor de Logros</h2>
+            <div className="bg-[#0a0a0a] border-[1.5px] border-gvault-ornate/40 p-6 shadow-xl relative overflow-hidden group">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-900/10 via-purple-900/5 to-transparent pointer-events-none" />
+              
+              {showcaseGame ? (
+                <div className="flex flex-col sm:flex-row gap-6 relative z-10">
+                  <img src={showcaseGame.assets.cover || showcaseGame.assets.banner} className="w-32 h-44 object-cover shadow-[0_0_15px_rgba(0,0,0,0.8)] border border-slate-700/50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" alt="Juego" onError={(e) => e.currentTarget.style.display='none'} />
+                  <div className="flex flex-col justify-center">
+                    <h3 className="text-xl font-black text-white uppercase tracking-widest drop-shadow-md">{showcaseGame.title}</h3>
+                    {showcaseAchievements.length > 0 ? (
+                      <>
+                        {showcaseUnlocked === showcaseTotalAch && showcaseTotalAch > 0 && (
+                          <span className="inline-block px-2.5 py-1 bg-gvault-accent text-white text-[9px] font-black uppercase tracking-widest mt-2 w-fit">Juego Perfecto</span>
+                        )}
+                        <p className="text-[10px] text-white font-bold uppercase tracking-widest mt-4">{showcaseUnlocked} / {showcaseTotalAch} Logros</p>
+                        <div className="flex gap-2 mt-3 flex-wrap">
+                          {showcaseAchievements.slice(0, 10).map((ach, i) => (
+                            <Tooltip key={i} content={`${ach.name}${ach.description ? ': ' + ach.description : ''}`}>
+                              <img src={ach.icon} alt={ach.name} className="w-10 h-10 object-cover bg-black border border-gvault-ornate/60 shadow-[0_0_8px_rgba(212,175,55,0.2)] hover:scale-110 hover:border-gvault-ornate transition-all duration-300" />
+                            </Tooltip>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-[10px] text-neutral-500 font-bold uppercase tracking-widest mt-4">No hay logros disponibles para este título.</p>
+                    )}
                   </div>
                 </div>
-              </div>
+              ) : (
+                <p className="text-slate-500 text-[11px] uppercase tracking-widest font-bold">No hay juegos en tu biblioteca para mostrar logros.</p>
+              )}
             </div>
           </div>
 
+          {/* PROGRESO Y ACTIVIDAD */}
           <div>
-            <h2 className="text-lg font-display font-black text-gvault-ornate uppercase tracking-widest mb-6">Progreso de Trofeos y Actividad</h2>
-            <div className="space-y-4">
-              {games.slice(0, 3).map((game, i) => (
-                <div key={i} className="bg-black border-l-4 border-l-gvault-accent border-r border-r-slate-800 border-y border-y-slate-800 p-4 flex gap-6 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
-                  <img src={game.assets.banner || game.assets.cover} className="w-48 h-24 object-cover opacity-80" alt="" />
-                  <div className="flex-1 flex flex-col justify-center">
-                    <div className="flex justify-between items-center mb-2">
-                      <h4 className="text-white font-bold uppercase tracking-widest text-sm">{game.title}</h4>
-                      <span className="text-[10px] text-slate-500 font-bold tracking-widest">Último Uso: {game.metadata?.last_played ? new Date(game.metadata.last_played).toLocaleDateString() : 'N/A'}</span>
+            <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">Progreso de Trofeos y Actividad</h2>
+            <div className="space-y-3">
+              {games.slice(0, 3).map((game, i) => {
+                const gameAchievements = achievementsMap[game.id] || [];
+                const totalAch = gameAchievements.length;
+                let unlocked = game.metadata?.unlocked_achievements?.length || 0;
+                if (totalAch > 0) unlocked = Math.min(unlocked, totalAch);
+                const progressPct = totalAch > 0 ? (unlocked / totalAch) * 100 : 0;
+                
+                return (
+                  <div 
+                    key={i} 
+                    onClick={() => totalAch > 0 && setSelectedGameForAch(game)}
+                    className={`bg-[#0a0a0a] border-l-[3px] border-l-gvault-accent border-r border-r-[#1a1a1a] border-y border-y-[#1a1a1a] p-4 flex gap-6 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] transition-colors shadow-[0_4px_10px_rgba(0,0,0,0.4)] ${totalAch > 0 ? 'cursor-pointer hover:bg-[#111] hover:border-r-gvault-accent/50 hover:border-y-gvault-accent/50' : ''}`}
+                  >
+                    <img src={game.assets.banner || game.assets.cover} className="w-40 h-20 object-cover opacity-80 border border-[#1a1a1a]" alt="" onError={(e) => e.currentTarget.style.display='none'} />
+                    <div className="flex-1 flex flex-col justify-center">
+                      <div className="flex justify-between items-center mb-1">
+                        <h4 className="text-white font-bold uppercase tracking-widest text-[11px]">{game.title}</h4>
+                        <span className="text-[9px] text-gvault-ornate font-bold tracking-widest uppercase">Último Uso: {game.metadata?.last_played ? new Date(game.metadata.last_played).toLocaleDateString() : 'N/A'}</span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-3"><span className="text-gvault-ornate font-black">{((game.metadata?.playtime_seconds || 0) / 3600).toFixed(1)} H</span> Registradas</p>
+                      
+                      {totalAch > 0 ? (
+                        <div className="mt-2">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-[9px] font-bold text-gvault-ornate tracking-widest uppercase">Progreso de Logros</span>
+                            <span className="text-[9px] font-black text-white">{unlocked} / {totalAch}</span>
+                          </div>
+                          <div className="w-full bg-[#1a1a1a] h-1.5 overflow-hidden">
+                            <div className="bg-gvault-accent h-full shadow-[0_0_8px_rgba(229,26,34,0.6)]" style={{ width: `${progressPct}%` }} />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-2 pt-1 border-t border-[#1a1a1a]/50">
+                          <span className="text-[9px] font-bold text-neutral-600 tracking-widest uppercase">No hay logros disponibles</span>
+                        </div>
+                      )}
+                      
                     </div>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-4">{(game.metadata?.playtime_seconds || 0) / 3600} H Registradas</p>
-                    <div className="h-[1px] w-full bg-slate-700/50" />
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
 
+        {/* RIGHT COLUMN (STATE / FRIENDS) */}
         <div className="space-y-8">
           
-          <div>
-            <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-widest mb-4 border-b border-gvault-ornate/30 pb-2">Estado</h2>
+          <div className="bg-[#0a0a0a] border-[1.5px] border-gvault-ornate/30 p-6 shadow-xl">
+            <h2 className="text-[12px] font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-4 pb-2 border-b-[1.5px] border-gvault-ornate/20">Estado</h2>
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-2 h-2 bg-gvault-accent rotate-45" />
-              <span className="text-gvault-accent text-xs font-black uppercase tracking-widest">En Línea</span>
+              <div className="w-2.5 h-2.5 bg-gvault-accent rounded-full shadow-[0_0_8px_rgba(229,26,34,0.8)]" />
+              <span className="text-[11px] font-black text-gvault-accent tracking-widest uppercase">En Línea</span>
             </div>
-            <div className="space-y-4 text-xs font-bold uppercase tracking-widest text-slate-400">
-              <div className="flex justify-between"><span>Juegos Propios</span><span className="text-white">{games.length}</span></div>
-              <div className="flex justify-between"><span>Juegos de Amigos</span><span className="text-white">0</span></div>
-              <div className="flex justify-between"><span>Descargas</span><span className="text-white">3</span></div>
+            <div className="space-y-4">
+              <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Propios</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{localGames}</span>
+              </div>
+              <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos de Amigos</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{games.filter(g => g.friend_library_id).length}</span>
+              </div>
+              <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Descargas</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{games.filter(g => g.currentState === GameInstallState.DOWNLOADING).length}</span>
+              </div>
             </div>
           </div>
 
-          <div>
-            <div className="flex justify-between items-end border-b border-gvault-ornate/30 pb-2 mb-4">
-              <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-widest">Amigos</h2>
+          <div className="bg-[#0a0a0a] border-[1.5px] border-gvault-ornate/30 p-6 shadow-xl">
+            <div className="flex justify-between items-center mb-6 pb-2 border-b border-gvault-ornate/30">
+              <h3 className="text-sm font-black font-display text-gvault-ornate tracking-widest uppercase">Amigos</h3>
               <div className="flex gap-2">
-                <button className="text-slate-500 hover:text-white">↻</button>
-                <button onClick={() => setShowAddFriend(!showAddFriend)} className="text-slate-500 hover:text-white">⊕</button>
+                <Tooltip content="Sincronizar Amigos">
+                  <button 
+                    className="w-7 h-7 flex items-center justify-center bg-[#0a0a0a] border border-[#1a1a1a] hover:bg-[#111] text-gvault-ornate transition-all active:scale-90 active:bg-[#1a1a1a]"
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                  </button>
+                </Tooltip>
+                <Tooltip content="Lista de Bloqueados">
+                  <button 
+                    onClick={() => setShowBlocked(true)}
+                    className="w-7 h-7 flex items-center justify-center bg-[#0a0a0a] border border-[#1a1a1a] hover:bg-[#111] text-gvault-ornate transition-all active:scale-90 active:bg-[#1a1a1a]"
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                  </button>
+                </Tooltip>
+                <Tooltip content="Añadir Amigo">
+                  <button 
+                    onClick={() => setShowAddFriend(!showAddFriend)}
+                    className="w-7 h-7 flex items-center justify-center bg-[#0a0a0a] border border-[#1a1a1a] hover:bg-[#111] text-gvault-ornate transition-all active:scale-90 active:bg-[#1a1a1a]"
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                  </button>
+                </Tooltip>
               </div>
             </div>
 
             {showAddFriend && (
-              <div className="bg-black/50 p-4 border border-gvault-accent/30 flex gap-2 mb-4">
-                <input type="text" value={emailInput} onChange={e => setEmailInput(e.target.value)} placeholder="Email..." className="flex-1 bg-black border border-slate-700 px-3 py-2 text-xs text-white focus:border-gvault-accent focus:outline-none" />
-                <button onClick={sendFriendRequest} className="bg-gvault-accent text-white px-3 py-2 text-[10px] font-bold uppercase">Añadir</button>
+              <div className="mb-4 bg-[#0a0a0a] border border-slate-800 p-3">
+                <input 
+                  type="email" 
+                  placeholder="Correo del amigo..." 
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  className="w-full bg-black border border-slate-700 p-2 text-[11px] text-white focus:outline-none focus:border-gvault-accent mb-2"
+                />
+                <button 
+                  onClick={sendFriendRequest}
+                  className="w-full bg-gvault-accent text-white text-[10px] font-black uppercase tracking-widest py-2"
+                >
+                  Añadir Amigo
+                </button>
               </div>
             )}
 
-            <div className="space-y-3">
-              {friendList.map(f => (
-                <div key={f.email} className="bg-black p-4 flex gap-4 items-center border-[1px] border-slate-700/30 hover:border-gvault-ornate/50 transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] group">
-                  <div className="w-10 h-10 border border-slate-600 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] bg-slate-800 flex items-center justify-center overflow-hidden">
-                    {f.picture ? <img src={f.picture} className="w-full h-full object-cover" alt=""/> : <span className="text-slate-400 font-bold">{f.name?.[0] || '?'}</span>}
+            {pendingRequests.length > 0 && (
+              <div className="mb-6 space-y-2">
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Solicitudes Pendientes</p>
+                {pendingRequests.map(p => (
+                  <div key={p.email} className="flex justify-between items-center bg-[#0a0a0a] border border-slate-800 p-2">
+                    <span className="text-[10px] font-medium truncate w-32">{p.name || p.email}</span>
+                    <div className="flex gap-1">
+                      <button onClick={() => acceptRequest(p.email)} className="w-5 h-5 bg-green-900/30 text-green-500 hover:bg-green-800 hover:text-white flex items-center justify-center border border-green-900/50">
+                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                      <button onClick={() => rejectRequest(p.email)} className="w-5 h-5 bg-red-900/30 text-red-500 hover:bg-red-800 hover:text-white flex items-center justify-center border border-red-900/50">
+                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <h4 className="text-white text-xs font-bold uppercase tracking-widest truncate">{f.name || f.email.split('@')[0]}</h4>
-                    <p className="text-[9px] text-slate-500 font-mono tracking-widest uppercase truncate">{f.email}</p>
+                ))}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {friendList.length === 0 ? (
+                <p className="text-[11px] text-slate-500 italic">No tienes amigos añadidos.</p>
+              ) : (
+                friendList.map((friend, i) => {
+                  const colors = ['bg-[#b052d1]', '#9c34d9', 'bg-[#c13054]'];
+                  const bgColor = colors[i % colors.length];
+                  return (
+                  <div key={friend.email} className="flex items-center gap-4 p-3 bg-[#050505] border border-[#1a1a1a] hover:border-gvault-ornate/50 transition-colors group mb-3 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
+                    {friend.picture || friend.photo ? (
+                      <img src={friend.picture || friend.photo} alt={friend.name} className="w-10 h-10 object-cover border border-gvault-ornate shadow-[0_0_8px_rgba(212,175,55,0.4)]" onError={(e) => { e.currentTarget.style.display='none'; e.currentTarget.parentElement?.classList.add('fallback'); }} />
+                    ) : (
+                      <div className={`w-10 h-10 ${bgColor.startsWith('bg-') ? bgColor : `bg-[${bgColor}]`} flex items-center justify-center border border-gvault-ornate shadow-[0_0_8px_rgba(212,175,55,0.4)]`}>
+                        <span className="text-[14px] font-black text-white">{friend.name.charAt(0).toUpperCase()}</span>
+                      </div>
+                    )}
+                    <div className="flex-1 overflow-hidden">
+                      <p className="text-[11px] font-black text-white uppercase tracking-widest truncate">{friend.name}</p>
+                      <p className="text-[9px] text-slate-400 uppercase truncate mt-0.5">{friend.email}</p>
+                    </div>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button 
+                        onClick={() => setConfirmAction({ type: 'block', email: friend.email, name: friend.name })}
+                        className="w-6 h-6 flex items-center justify-center bg-[#0a0a0a] text-slate-400 hover:text-white border border-[#1a1a1a] hover:bg-red-900/40 hover:border-red-500/50 transition-all rounded"
+                        title="Bloquear"
+                      >
+                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                      </button>
+                      <button 
+                        onClick={() => setConfirmAction({ type: 'remove', email: friend.email, name: friend.name })}
+                        className="w-6 h-6 flex items-center justify-center bg-red-900/20 text-red-400 hover:bg-red-800 hover:text-white border border-red-900/50 transition-all rounded"
+                        title="Eliminar"
+                      >
+                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      </button>
+                    </div>
                   </div>
-                  <button onClick={() => removeFriend(f.email)} className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-400 font-bold text-xs uppercase tracking-widest" title="Eliminar">X</button>
-                </div>
-              ))}
-              {pendingRequests.map(p => (
-                <div key={p.email} className="bg-black p-4 flex gap-4 items-center border-[1px] border-gvault-accent/30 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
-                  <div className="flex-1">
-                    <h4 className="text-white text-xs font-bold uppercase tracking-widest truncate">{p.email}</h4>
-                    <p className="text-[9px] text-gvault-accent font-mono tracking-widest uppercase">Solicitud Pendiente</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => acceptRequest(p.email)} className="text-green-500 text-xs hover:text-green-400">✓</button>
-                    <button onClick={() => rejectRequest(p.email)} className="text-red-500 text-xs hover:text-red-400">×</button>
-                  </div>
-                </div>
-              ))}
+                )})
+              )}
             </div>
           </div>
 
         </div>
       </div>
+
+      {selectedGameForAch && (
+        <AchievementsModal
+          game={selectedGameForAch}
+          achievements={achievementsMap[selectedGameForAch.id] || []}
+          onClose={() => setSelectedGameForAch(null)}
+        />
+      )}
+
+      {/* CONFIRMATION MODAL */}
+      {confirmAction && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+          <div className="bg-[#050505] border border-red-900 p-8 rounded max-w-sm w-full shadow-[0_0_50px_rgba(220,38,38,0.2)]">
+            <h3 className="text-xl font-black font-display text-white mb-4 uppercase tracking-widest text-red-500">
+              {confirmAction.type === 'reset_picture' ? '¿Borrar Foto?' : 'Confirmar Acción'}
+            </h3>
+            <p className="text-sm text-slate-300 mb-8">
+              {confirmAction.type === 'remove' && `¿Seguro que quieres eliminar a ${confirmAction.name} de tu lista de amigos?`}
+              {confirmAction.type === 'block' && `¿Seguro que quieres bloquear a ${confirmAction.name}? No podrá ver tu catálogo ni interactuar contigo.`}
+              {confirmAction.type === 'reset_picture' && `¿Seguro que quieres borrar tu foto personalizada? Se restaurará tu foto original de Google.`}
+            </p>
+            <div className="flex justify-end gap-4">
+              <button 
+                onClick={() => setConfirmAction(null)}
+                className="px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white transition-colors"
+              >
+                Cancelar
+              </button>
+              <button 
+                onClick={async () => {
+                  if (isProcessing) return;
+                  setIsProcessing(true);
+                  try {
+                    if (confirmAction.type === 'remove') {
+                      if (confirmAction.email) await removeFriend(confirmAction.email);
+                    } else if (confirmAction.type === 'block') {
+                      if (confirmAction.email && confirmAction.name) {
+                        const nextFriends = friendList.filter(f => f.email !== confirmAction.email);
+                        setFriendList(nextFriends);
+                        if (onFriendsChange) onFriendsChange(nextFriends);
+                        const newBlocked = [...blockedUsers, { email: confirmAction.email, name: confirmAction.name }];
+                        setBlockedUsers(newBlocked);
+                        await invoke('remove_friend_access', { friendEmail: confirmAction.email });
+                        await invoke('sync_friends', { friendsJson: JSON.stringify(nextFriends) });
+                        await invoke('sync_blocked_users', { blockedJson: JSON.stringify(newBlocked) });
+                      }
+                    } else if (confirmAction.type === 'reset_picture') {
+                      if (onProfileChange) {
+                        const original = await invoke<any>('get_social_profile');
+                        if (original && original.photoLink) {
+                          onProfileChange({ ...profile, picture: original.photoLink });
+                        }
+                      }
+                    }
+                  } catch (e) {
+                    console.error("Error durante confirmación:", e);
+                  } finally {
+                    setIsProcessing(false);
+                    setConfirmAction(null);
+                  }
+                }}
+                disabled={isProcessing}
+                className={`px-4 py-2 text-xs font-bold uppercase tracking-widest text-white rounded transition-colors flex items-center justify-center gap-2 ${isProcessing ? 'bg-red-800 cursor-not-allowed opacity-50' : 'bg-red-600 hover:bg-red-500'}`}
+              >
+                {isProcessing ? (
+                  <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                ) : 'Confirmar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBlocked && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#050505] border border-gvault-ornate/40 p-6 rounded shadow-2xl max-w-md w-full flex flex-col max-h-[80vh]">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-black font-display text-white uppercase tracking-widest flex items-center gap-2">
+                <svg className="w-5 h-5 text-gvault-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                Lista de Bloqueados
+              </h3>
+              <button onClick={() => setShowBlocked(false)} className="text-neutral-500 hover:text-white transition-colors">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-3">
+              {blockedUsers.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">No hay usuarios bloqueados</p>
+                </div>
+              ) : (
+                blockedUsers.map(u => (
+                  <div key={u.email} className="flex justify-between items-center bg-[#0a0a0a] border border-[#1a1a1a] p-3 rounded">
+                    <div>
+                      <p className="text-xs font-black text-white uppercase tracking-widest">{u.name}</p>
+                      <p className="text-[10px] text-neutral-500">{u.email}</p>
+                    </div>
+                    <button 
+                      onClick={async () => {
+                        const nextBlocked = blockedUsers.filter(b => b.email !== u.email);
+                        setBlockedUsers(nextBlocked);
+                        await invoke('sync_blocked_users', { blockedJson: JSON.stringify(nextBlocked) });
+                      }}
+                      className="text-[10px] font-bold text-gvault-accent hover:text-white border border-gvault-accent/50 hover:bg-gvault-accent/20 px-2 py-1 rounded transition-colors uppercase"
+                    >
+                      Desbloquear
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showXPDetails && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#050505] border border-gvault-ornate/40 p-8 rounded shadow-2xl max-w-sm w-full flex flex-col">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black font-display text-white uppercase tracking-widest flex items-center gap-3">
+                <svg className="w-6 h-6 text-gvault-ornate" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Rango y Nivel
+              </h3>
+              <button onClick={() => setShowXPDetails(false)} className="text-neutral-500 hover:text-white transition-colors">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 flex justify-between items-center">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Nivel Actual</span>
+                <span className="text-lg font-black text-gvault-accent">{level}</span>
+              </div>
+              <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 flex justify-between items-center">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Rango Global</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{rankName}</span>
+              </div>
+              <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 flex justify-between items-center">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">XP Total</span>
+                <span className="text-[12px] font-black text-white">{totalXP} XP</span>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3">Escalafón de Rangos</h4>
+              <div className="flex flex-col gap-1 max-h-[160px] overflow-y-auto custom-scrollbar pr-2">
+                {RANKS.map((r, idx) => {
+                  const isCurrent = r.name === rankName;
+                  const isUnlocked = totalXP >= r.xp;
+                  return (
+                    <div key={idx} className={`flex justify-between items-center p-2 border ${isCurrent ? 'bg-gvault-accent/10 border-gvault-accent text-white' : isUnlocked ? 'bg-[#0a0a0a] border-[#1a1a1a] text-slate-300' : 'bg-transparent border-transparent text-slate-600 opacity-50'}`}>
+                      <span className="text-[10px] font-bold uppercase tracking-widest">{r.name}</span>
+                      <span className="text-[10px] font-black">{r.xp} XP</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-[#1a1a1a]">
+              <p className="text-[9px] text-slate-500 uppercase tracking-widest leading-relaxed">
+                Gana XP sumando horas de juego ({totalHours}h = {totalHours * 100} XP) y añadiendo juegos a tu colección ({localGames} juegos = {localGames * 500} XP).
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PICTURE PREVIEW MODAL */}
+      {showPictureModal && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+          <input type="file" accept="image/*" ref={fileInputRef} className="hidden" onChange={handleImageChange} />
+          <div className="bg-[#050505] border border-gvault-ornate/40 p-8 rounded shadow-2xl flex flex-col items-center gap-8 max-w-md w-full relative">
+            <button onClick={() => setShowPictureModal(false)} className="absolute top-4 right-4 text-neutral-500 hover:text-white transition-colors">
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            
+            <h3 className="text-xl font-black font-display text-white uppercase tracking-widest">Foto de Perfil</h3>
+            
+            <div className="w-64 h-64 border-[3px] shadow-[0_0_30px_rgba(212,175,55,0.2)] overflow-hidden bg-black border-gvault-ornate [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
+              <img src={profileImageSrc} alt={profile.name} className="w-full h-full object-cover" />
+            </div>
+
+            <div className="flex w-full gap-4 mt-2">
+              <button 
+                onClick={() => fileInputRef.current?.click()}
+                className="flex-1 py-3 bg-[#0a0a0a] border border-[#1a1a1a] hover:border-gvault-ornate hover:bg-gvault-ornate/10 transition-colors text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Cambiar
+              </button>
+              
+              <button 
+                onClick={() => setConfirmAction({ type: 'reset_picture' })}
+                className="flex-1 py-3 bg-red-950/20 border border-red-900/50 hover:bg-red-600 hover:border-red-500 transition-colors text-red-500 hover:text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                Restablecer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* IMAGE CROPPER MODAL */}
+      {cropImage && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+          <div className="bg-[#050505] border border-gvault-ornate/40 p-8 rounded shadow-2xl flex flex-col items-center gap-6 max-w-md w-full relative">
+            <h3 className="text-xl font-black font-display text-white uppercase tracking-widest">Ajustar Foto</h3>
+            
+            <div className="w-64 h-64 border-[3px] shadow-[0_0_30px_rgba(212,175,55,0.2)] overflow-hidden bg-black border-gvault-ornate [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] relative flex items-center justify-center">
+              <img 
+                src={cropImage} 
+                alt="Preview" 
+                onLoad={(e) => setImgDims({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+                className="max-w-none"
+                style={imgDims ? {
+                  width: imgDims.w > imgDims.h ? 'auto' : '100%',
+                  height: imgDims.w > imgDims.h ? '100%' : 'auto',
+                  transform: `translate(${cropPanX}%, ${cropPanY}%) scale(${cropZoom})`,
+                  transformOrigin: 'center'
+                } : { display: 'none' }}
+              />
+            </div>
+
+            <div className="w-full flex flex-col gap-4">
+              <div>
+                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">Tamaño (Zoom)</label>
+                <input type="range" min="1" max="3" step="0.1" value={cropZoom} onChange={e => setCropZoom(parseFloat(e.target.value))} className="w-full accent-gvault-accent" />
+              </div>
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">Ajuste H.</label>
+                  <input type="range" min="-50" max="50" step="1" value={cropPanX} onChange={e => setCropPanX(parseFloat(e.target.value))} className="w-full accent-gvault-accent" />
+                </div>
+                <div className="flex-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">Ajuste V.</label>
+                  <input type="range" min="-50" max="50" step="1" value={cropPanY} onChange={e => setCropPanY(parseFloat(e.target.value))} className="w-full accent-gvault-accent" />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex w-full gap-4 mt-2">
+              <button 
+                onClick={() => setCropImage(null)}
+                className="flex-1 py-3 bg-transparent hover:bg-white/5 transition-colors text-slate-400 hover:text-white font-bold text-xs uppercase tracking-widest border border-slate-800"
+              >
+                Cancelar
+              </button>
+              <button 
+                onClick={() => {
+                  const img = new Image();
+                  img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 256;
+                    canvas.height = 256;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return;
+                    
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(0, 0, 256, 256);
+                    
+                    const imgRatio = img.width / img.height;
+                    let drawWidth, drawHeight;
+
+                    if (imgRatio > 1) {
+                      drawHeight = 256;
+                      drawWidth = img.width * (256 / img.height);
+                    } else {
+                      drawWidth = 256;
+                      drawHeight = img.height * (256 / img.width);
+                    }
+
+                    // 1. Center context
+                    ctx.translate(128, 128);
+                    
+                    // 2. Apply CSS Pan (percentage of the image's render size)
+                    const moveX = drawWidth * (cropPanX / 100);
+                    const moveY = drawHeight * (cropPanY / 100);
+                    ctx.translate(moveX, moveY);
+                    
+                    // 3. Apply CSS Zoom
+                    ctx.scale(cropZoom, cropZoom);
+                    
+                    // 4. Draw image centered
+                    ctx.drawImage(img, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+                    
+                    const base64Url = canvas.toDataURL('image/jpeg', 0.85);
+                    if (onProfileChange) {
+                      onProfileChange({ ...profile, picture: base64Url });
+                    }
+                    setCropImage(null);
+                  };
+                  img.src = cropImage;
+                }}
+                className="flex-1 py-3 bg-gvault-accent hover:bg-gvault-accent/80 transition-colors text-black font-black text-xs uppercase tracking-widest"
+              >
+                Guardar Foto
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

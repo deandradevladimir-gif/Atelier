@@ -45,7 +45,7 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
     className:"flex justify-between items-center mb-1",
     children:[
   n.jsx("label",{
-    className:"block text-sm text-slate-400",
+    className:"block text-[11px] text-slate-400",
     children:"Título del Juego *"}),
   n.jsxs("div",{
     className:"flex gap-3",
@@ -62,7 +62,7 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
     className:"col-span-2 sm:col-span-1",
     children:[
   n.jsx("label",{
-    className:"block text-sm text-slate-400 mb-1",
+    className:"block text-[11px] text-slate-400 mb-1",
     children:"Desarrollador"}),
   n.jsx("input",{type:"text",value:q,onChange:D=>p(D.target.value),
     className:"w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white focus:ring-1 focus:ring-gvault-accent focus:outline-none"})]}),
@@ -70,19 +70,19 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
     className:"col-span-2",
     children:[
   n.jsx("label",{
-    className:"block text-sm text-slate-400 mb-2",
+    className:"block text-[11px] text-slate-400 mb-2",
     children:"Géneros"}),
   n.jsx("div",{
     className:"flex flex-wrap gap-2",
     children:["Acción","Aventura","RPG","Deportes","Carreras","Lucha","Shooter","Estrategia","Indie","Terror","Supervivencia","Mundo Abierto","Plataformas","Puzle","Cartas","Simulación","MMO","Casual","Anime"].map(D=>
   n.jsx("button",{onClick:()=>{const W=new Set(d);W.has(D)?W.delete(D):W.add(D),x(W)},
-    className:`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${d.has(D)?"bg-gvault-accent text-white border-gvault-accent shadow-[0_0_10px_rgba(229,26,34,0.3)]":"bg-slate-800/50 text-slate-400 border-slate-700 hover:border-slate-500 hover:text-slate-200"}`,
+    className:`px-3 py-1 rounded-full text-[10px] font-bold border transition-colors ${d.has(D)?"bg-gvault-accent text-white border-gvault-accent shadow-[0_0_10px_rgba(229,26,34,0.3)]":"bg-slate-800/50 text-slate-400 border-slate-700 hover:border-slate-500 hover:text-slate-200"}`,
     children:D},D))})]}),
   n.jsxs("div",{
     className:"col-span-2 sm:col-span-1",
     children:[
   n.jsx("label",{
-    className:"block text-sm text-slate-400 mb-1",
+    className:"block text-[11px] text-slate-400 mb-1",
     children:"Steam AppID (Para Trofeos)"}),
   n.jsx("input",{type:"text",value:g,onChange:D=>y(D.target.value),placeholder:"Ej: 2353060",
     className:"w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white focus:ring-1 focus:ring-gvault-accent focus:outline-none"})]})]}),
@@ -97,10 +97,10 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
   n.jsxs("div",{
     children:[
   n.jsx("div",{
-    className:"text-sm font-bold text-indigo-300",
+    className:"text-[11px] font-bold text-indigo-300",
     children:"Forzar Modo LAN (Goldberg Emu)"}),
   n.jsx("div",{
-    className:"text-xs text-indigo-400/70",
+    className:"text-[10px] text-indigo-400/70",
     children:"Inyecta el parche multijugador automáticamente al abrir el juego. Útil para juegos Steam."})]})]})}),
   n.jsxs("div",{
     className:"bg-orange-900/20 p-4 rounded-xl border border-orange-500/30 flex items-center justify-between",
@@ -108,10 +108,10 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
   n.jsxs("div",{
     children:[
   n.jsx("h3",{
-    className:"text-white font-bold text-sm",
+    className:"text-white font-bold text-[11px]",
     children:"Resubir Prefix a la Nube (Fix)"}),
   n.jsx("p",{
-    className:"text-slate-400 text-xs mt-1",
+    className:"text-slate-400 text-[10px] mt-1",
     children:"Si arreglaste el juego en tu PC local usando Winetricks o similares, usa este botón para sobrescribir la configuración defectuosa en la nube. ¡Atención! Esto actualizará el prefix global del juego en tu Google Drive."})]}),
   n.jsx("button",{onClick:_,disabled:he,
     className:"ml-4 whitespace-nowrap bg-orange-600 hover:bg-orange-500 text-white font-bold py-2 px-4 rounded-lg shadow-lg disabled:opacity-50 transition-colors flex items-center gap-2",
@@ -138,10 +138,10 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
   n.jsxs("div",{
     children:[
   n.jsx("h3",{
-    className:"text-white font-bold text-sm",
+    className:"text-white font-bold text-[11px]",
     children:"Resubir/Actualizar Juego Base a la Nube"}),
   n.jsx("p",{
-    className:"text-slate-400 text-xs mt-1",
+    className:"text-slate-400 text-[10px] mt-1",
     children:"Selecciona una carpeta local limpia de este juego para empaquetarla en .sqfs y sobrescribir el juego base en Google Drive. El progreso se mostrará en la barra de descargas."})]}),
   n.jsxs("button",{onClick:M,
     className:"ml-4 whitespace-nowrap bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition-colors flex items-center gap-2",
@@ -155,34 +155,34 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
     className:"bg-slate-800/30 p-4 rounded-xl border border-slate-700/50 space-y-4",
     children:[
   n.jsx("h3",{
-    className:"text-sm font-bold text-slate-300",
+    className:"text-[11px] font-bold text-slate-300",
     children:"Imágenes (Pegar URLs directas)"}),
   n.jsxs("div",{
     children:[
   n.jsx("label",{
-    className:"block text-xs text-slate-400 mb-1",
+    className:"block text-[10px] text-slate-400 mb-1",
     children:"URL de Portada Vertical (Cover)"}),
   n.jsx("input",{type:"text",value:Y,onChange:D=>X(D.target.value),
-    className:"w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white"})]}),
+    className:"w-full bg-slate-900 border border-slate-700 rounded p-2 text-[11px] text-white"})]}),
   n.jsxs("div",{
     children:[
   n.jsx("label",{
-    className:"block text-xs text-slate-400 mb-1",
+    className:"block text-[10px] text-slate-400 mb-1",
     children:"URL de Fondo (Banner)"}),
   n.jsx("input",{type:"text",value:N,onChange:D=>C(D.target.value),
-    className:"w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white"})]}),
+    className:"w-full bg-slate-900 border border-slate-700 rounded p-2 text-[11px] text-white"})]}),
   n.jsxs("div",{
     children:[
   n.jsx("label",{
-    className:"block text-xs text-slate-400 mb-1",
+    className:"block text-[10px] text-slate-400 mb-1",
     children:"URL de Logo Transparente (Logo)"}),
   n.jsx("input",{type:"text",value:ue,onChange:D=>Z(D.target.value),
-    className:"w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white"})]})]}),de.length>0&&
+    className:"w-full bg-slate-900 border border-slate-700 rounded p-2 text-[11px] text-white"})]})]}),de.length>0&&
   n.jsxs("div",{
     className:"bg-slate-800/30 p-4 rounded-xl border border-slate-700/50",
     children:[
   n.jsxs("h3",{
-    className:"text-sm font-bold text-slate-300 mb-3",
+    className:"text-[11px] font-bold text-slate-300 mb-3",
     children:["Gestión Manual de Logros (",L.size,"/",de.length,")"]}),
   n.jsx("div",{
     className:"max-h-40 overflow-y-auto space-y-2 pr-2 custom-scrollbar",
@@ -198,10 +198,10 @@ const EditGameMetadataModal =({game:r,installDir:c,sgdbApiKey:h,onClose:u,onSucc
     className:"flex-1 overflow-hidden",
     children:[
   n.jsx("div",{
-    className:"text-sm font-medium text-white truncate",
+    className:"text-[11px] font-medium text-white truncate",
     children:D.name}),
   n.jsx("div",{
-    className:"text-xs text-slate-400 truncate",
+    className:"text-[10px] text-slate-400 truncate",
     children:D.description})]})]},D.name))})]}),
   n.jsxs("div",{
     className:"flex gap-4 pt-4 mt-2 border-t border-slate-700",

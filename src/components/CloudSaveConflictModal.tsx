@@ -43,25 +43,25 @@ export const CloudSaveConflictModal: React.FC<CloudSaveConflictModalProps> = ({
 
         <div className="grid md:grid-cols-2 gap-4 mb-8">
           <div className={`relative p-5 rounded-xl border ${localNewer ? 'border-sky-500 bg-sky-500/10' : 'border-white/10 bg-white/5'}`}>
-            {localNewer && <span className="absolute -top-3 left-4 bg-sky-500 text-xs font-bold px-2 py-1 rounded text-white shadow-lg">Más Reciente</span>}
+            {localNewer && <span className="absolute -top-3 left-4 bg-sky-500 text-[10px] font-bold px-2 py-1 rounded text-white shadow-lg">Más Reciente</span>}
             <div className="flex items-center gap-3 mb-2">
               <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
               </svg>
               <h3 className="font-bold text-white">Progreso Local</h3>
             </div>
-            <p className="text-sm text-slate-300 font-mono">{localFmt}</p>
+            <p className="text-[11px] text-slate-300 font-mono">{localFmt}</p>
           </div>
 
           <div className={`relative p-5 rounded-xl border ${cloudNewer ? 'border-orange-500 bg-orange-500/10' : 'border-white/10 bg-white/5'}`}>
-            {cloudNewer && <span className="absolute -top-3 left-4 bg-orange-500 text-xs font-bold px-2 py-1 rounded text-white shadow-lg">Más Reciente</span>}
+            {cloudNewer && <span className="absolute -top-3 left-4 bg-orange-500 text-[10px] font-bold px-2 py-1 rounded text-white shadow-lg">Más Reciente</span>}
             <div className="flex items-center gap-3 mb-2">
               <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
               </svg>
               <h3 className="font-bold text-white">Progreso en Nube</h3>
             </div>
-            <p className="text-sm text-slate-300 font-mono">{cloudFmt}</p>
+            <p className="text-[11px] text-slate-300 font-mono">{cloudFmt}</p>
           </div>
         </div>
 
@@ -72,7 +72,7 @@ export const CloudSaveConflictModal: React.FC<CloudSaveConflictModalProps> = ({
           >
             <div className="flex flex-col items-start">
               <span className="font-bold">Descargar Nube a Local</span>
-              <span className="text-xs opacity-70">Sobrescribirá tus archivos locales actuales</span>
+              <span className="text-[10px] opacity-70">Sobrescribirá tus archivos locales actuales</span>
             </div>
             {isSyncing ? (
               <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
@@ -89,7 +89,7 @@ export const CloudSaveConflictModal: React.FC<CloudSaveConflictModalProps> = ({
           >
             <div className="flex flex-col items-start">
               <span className="font-bold">Subir Local a la Nube</span>
-              <span className="text-xs opacity-70">Sobrescribirá tu progreso guardado en la nube</span>
+              <span className="text-[10px] opacity-70">Sobrescribirá tu progreso guardado en la nube</span>
             </div>
             {!isSyncing && (
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -100,7 +100,7 @@ export const CloudSaveConflictModal: React.FC<CloudSaveConflictModalProps> = ({
 
           <button
             onClick={() => onResolve('ignore')} disabled={isSyncing}
-            className="w-full mt-4 py-3 text-slate-400 hover:text-white text-sm transition-colors"
+            className="w-full mt-4 py-3 text-slate-400 hover:text-white text-[11px] transition-colors"
           >
             Ignorar y jugar de todas formas
           </button>

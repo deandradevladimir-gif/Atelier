@@ -1,15 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { load } from '@tauri-apps/plugin-store';
+import { confirm } from '@tauri-apps/plugin-dialog';
 
 // Components
 import Grid from './components/Grid';
 import GameDetailsPage from './components/GameDetailsPage';
 import MultiplayerPanel from './components/MultiplayerPanel';
-import { DownloadManager } from './components/DownloadManager';
+import MirrorPairingModal from './components/MirrorPairingModal';
 import { ProfileView } from './components/ProfileView';
 import Sidebar from './components/Sidebar';
 import { SetupScreen } from './components/SetupScreen';
+import LibraryView from './components/LibraryView';
+import TransfersModal from './components/TransfersModal';
+import TransferMiniBar from './components/TransferMiniBar';
 
 // Modals
 import SettingsModal from './components/SettingsModal';
@@ -33,14 +38,64 @@ const App: React.FC = () => {
   const [tempUploadDir, setTempUploadDir] = useState<string | null>(null);
   const [bandwidthLimit, setBandwidthLimit] = useState<number>(0);
   const [startInBigPicture, setStartInBigPicture] = useState(false);
-  const [autostart] = useState(false);
+  const [autostart, setAutostart] = useState(false);
   const [sgdbApiKey, setSgdbApiKey] = useState("");
 
   const [isConfiguring, setIsConfiguring] = useState(true);
-  const [transfers] = useState(new Map());
+  const [showPairingModal, setShowPairingModal] = useState(false);
+
+  const [transfers, setTransfers] = useState<Map<string, any>>(new Map());
+
+  useEffect(() => {
+    const unlisten = listen('transfer_progress', (event: any) => {
+      const stats = event.payload;
+      setTransfers(prev => {
+        const newMap = new Map(prev);
+        const existing = newMap.get(stats.game_id);
+        const history = existing ? [...existing.history, stats.speed_mbps].slice(-20) : [stats.speed_mbps];
+        
+        if (stats.progress >= 100) {
+          setTimeout(() => {
+            setTransfers(current => {
+              const updated = new Map(current);
+              updated.delete(stats.game_id);
+              return updated;
+            });
+          }, 3000);
+        }
+        
+        newMap.set(stats.game_id, { stats, history });
+        return newMap;
+      });
+    });
+    return () => {
+      unlisten.then(f => f());
+    };
+  }, []);
+  
+  // History & Transfers
+  const [completedTransfers, setCompletedTransfers] = useState<any[]>(() => {
+    const saved = localStorage.getItem('gvault-transfers-history');
+    if (saved) {
+      try {
+        return JSON.parse(saved).map((t: any) => ({ ...t, date: new Date(t.date) }));
+      } catch(e) {
+        return [];
+      }
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('gvault-transfers-history', JSON.stringify(completedTransfers));
+  }, [completedTransfers]);
+  const cancelledTransfersRef = useRef<Set<string>>(new Set());
+  const playSessionsRef = useRef<Record<string, number>>({});
+  const [processingGames, setProcessingGames] = useState<Set<string>>(new Set());
+  const [runningGames, setRunningGames] = useState<Set<string>>(new Set());
 
   // Tabs & Navigation
-  const [activeTab, setActiveTab] = useState("library");
+  const [activeTab, setActiveTab] = useState<string>("library");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   const [selectedGame, setSelectedGame] = useState<any | null>(null);
@@ -86,8 +141,70 @@ const App: React.FC = () => {
       }
     };
 
+    let unlistenStart: any;
+    let unlistenStop: any;
+
+    const setupListeners = async () => {
+      unlistenStart = await listen("game-started", (e) => {
+        const gameId = e.payload as string;
+        playSessionsRef.current[gameId] = Date.now();
+        setRunningGames(prev => new Set(prev).add(gameId));
+        setProcessingGames(prev => { const s = new Set(prev); s.delete(gameId); return s; });
+      });
+      unlistenStop = await listen("game-stopped", (e) => {
+        const gameId = e.payload as string;
+        const start = playSessionsRef.current[gameId];
+        if (start) {
+          const sessionSeconds = Math.floor((Date.now() - start) / 1000);
+          setGames(currentGames => {
+            const game = currentGames.find(g => g.id === gameId);
+            if (game) {
+              const unlocked = game.metadata?.unlocked_achievements || [];
+              invoke('update_game_stats', {
+                installDir: game._installedDir || libraryDirs[0] || "",
+                gameId: game.id,
+                sessionPlaytimeSeconds: sessionSeconds,
+                unlockedAchievements: unlocked
+              }).catch(console.error);
+              
+              return currentGames.map(g => g.id === gameId ? {
+                ...g,
+                metadata: {
+                  ...g.metadata,
+                  playtime_seconds: (g.metadata?.playtime_seconds || 0) + sessionSeconds,
+                  last_played: new Date().toISOString(),
+                  runner: g.metadata?.runner || 'lutris'
+                }
+              } : g);
+            }
+            return currentGames;
+          });
+          delete playSessionsRef.current[gameId];
+        }
+        setRunningGames(prev => { const s = new Set(prev); s.delete(gameId); return s; });
+      });
+    };
+
+    setupListeners();
     initApp();
+
+    return () => {
+      if (unlistenStart) unlistenStart();
+      if (unlistenStop) unlistenStop();
+    };
   }, []);
+
+  const handleSidebarAction = async (action: string) => {
+    if (action === 'pair_android') {
+      setShowPairingModal(true);
+    } else if (action === 'turn_off_hdmi') {
+      try {
+        await invoke('turn_off_hdmi');
+      } catch (e) {
+        console.error("Failed to turn off HDMI:", e);
+      }
+    }
+  };
 
   const fetchCatalogData = async (dirs: string[], friendList: any[]) => {
     const friendIds = friendList.map(f => f.library_id || f.remote_library_id).filter(Boolean);
@@ -125,47 +242,201 @@ const App: React.FC = () => {
     }
   };
 
+  const handleUpdateSettings = async (dirs: string[], defaultDir: string | null, tempDir: string | null, limit: number, bigPic: boolean, apiKey: string, auto: boolean) => {
+    setLibraryDirs(dirs);
+    if (defaultDir) setDefaultDownloadDir(defaultDir);
+    setTempUploadDir(tempDir);
+    setBandwidthLimit(limit);
+    setStartInBigPicture(bigPic);
+    setSgdbApiKey(apiKey);
+    setAutostart(auto);
+
+    if (store) {
+      await store.set('libraryDirs', dirs);
+      await store.set('defaultDownloadDir', defaultDir);
+      await store.set('tempUploadDir', tempDir);
+      await store.set('bandwidthLimit', limit);
+      await store.set('startInBigPicture', bigPic);
+      await store.set('sgdbApiKey', apiKey);
+      await store.set('autostart', auto);
+      await store.save();
+    }
+    fetchCatalogData(dirs, friends);
+  };
+
   // --- ACTIONS ---
   const handleGameAction = async (action: string, game: any) => {
     console.log("Action:", action, game.title);
     
     if (action === "play") {
-      await invoke("run_lutris_game", {
-        lutrisSlug: game.lutris_slug,
-        installDir: game._installedDir || libraryDirs[0],
-        gameId: game.id,
-        useGoldberg: game.metadata?.use_goldberg || false,
-        steamAppid: game.metadata?.steam_appid || "480",
-        playerName: profile?.name || "Player"
-      });
+      setProcessingGames(prev => new Set(prev).add(game.id));
+      try {
+        await invoke("run_lutris_game", {
+          lutrisSlug: game.lutris_slug,
+          installDir: game._installedDir || libraryDirs[0],
+          gameId: game.id,
+          useGoldberg: game.metadata?.use_goldberg || false,
+          steamAppid: game.metadata?.steam_appid || "480",
+          playerName: profile?.name || "Player"
+        });
+      } catch (e) {
+        setProcessingGames(prev => { const s = new Set(prev); s.delete(game.id); return s; });
+        console.error("Error playing game:", e);
+      }
+    } else if (action === "stop") {
+      setProcessingGames(prev => new Set(prev).add(game.id));
+      try {
+        await invoke("stop_lutris_game", {
+          installDir: game._installedDir || libraryDirs[0],
+          gameId: game.id
+        });
+      } catch (e) {
+        console.error("Error stopping game:", e);
+      } finally {
+        setProcessingGames(prev => { const s = new Set(prev); s.delete(game.id); return s; });
+      }
     } else if (action === "download") {
-      // Trigger download
-      await invoke("download_game", {
+      const installDir = defaultDownloadDir || libraryDirs[0];
+      if (!installDir) {
+        alert("Por favor, añade un directorio de biblioteca en los Ajustes antes de descargar un juego.");
+        setShowSettings(true);
+        return;
+      }
+      
+      // Clear from history when starting a new download
+      setCompletedTransfers(prev => prev.filter(t => !(t.id === game.id && t.type === "download")));
+      
+      invoke("download_game", {
+        installDir: installDir,
         gameId: game.id,
-        libraryDir: defaultDownloadDir || libraryDirs[0]
+        cloudSqfs: game.cloud_paths?.sqfs_file || "",
+        cloudPrefix: game.cloud_paths?.prefix_file || null,
+        cloudLutris: game.cloud_paths?.lutris_config || null,
+        cloudRunner: game.cloud_paths?.runner_file || null,
+        cloudSqfsChunks: game.cloud_paths?.sqfs_chunks || null,
+        bwLimit: null,
+        friendLibraryId: game.friend_library_id || null
+      }).then(() => {
+        console.log("Download finished successfully");
+      }).catch(e => {
+        if (cancelledTransfersRef.current.has(game.id)) {
+          console.log("Download cancelled by user:", game.id);
+          cancelledTransfersRef.current.delete(game.id);
+        } else {
+          console.error("Error starting download:", e);
+          alert("Error al iniciar la descarga: " + e);
+          setCompletedTransfers(prev => [{ id: game.id, type: "download", date: new Date(), success: false, payload: true }, ...prev]);
+        }
       });
     } else if (action === "config") {
       setConfiguringLutrisGame(game);
     } else if (action === "edit") {
       setEditingGame(game);
     } else if (action === "delete") {
-      await invoke("delete_local_game", {
-        gameId: game.id,
-        installDir: game._installedDir
-      });
-      fetchCatalogData(libraryDirs, friends); // Refresh
+      const confirmed = await confirm(`¿Estás seguro de que deseas desinstalar ${game.title} de tu disco local?\n\nEsto eliminará permanentemente todos los archivos del juego en este equipo.`, { title: "Desinstalar Juego", kind: "warning" });
+      if (!confirmed) return;
+      setProcessingGames(prev => new Set(prev).add(game.id));
+      try {
+        await invoke("delete_local_game", {
+          gameId: game.id,
+          installDir: game._installedDir
+        });
+        await fetchCatalogData(libraryDirs, friends); // Refresh
+      } finally {
+        setProcessingGames(prev => {
+          const s = new Set(prev);
+          s.delete(game.id);
+          return s;
+        });
+      }
     } else if (action === "delete_cloud") {
-      await invoke("delete_cloud_game", { gameId: game.id });
-      fetchCatalogData(libraryDirs, friends);
+      const confirmed = await confirm(`¿Estás seguro de que deseas eliminar ${game.title} de la nube (Google Drive)?\n\nEsta acción es irreversible y afectará a todos los dispositivos vinculados.`, { title: "Eliminar de la Nube", kind: "warning" });
+      if (!confirmed) return;
+      setProcessingGames(prev => new Set(prev).add(game.id));
+      try {
+        await invoke("delete_cloud_game", { gameId: game.id });
+        await fetchCatalogData(libraryDirs, friends);
+      } finally {
+        setProcessingGames(prev => {
+          const s = new Set(prev);
+          s.delete(game.id);
+          return s;
+        });
+      }
+    } else if (action === "cancel_transfer") {
+      handleCancelTransfer(game.id);
     }
   };
 
+  const handleCancelTransfer = async (gameId: string) => {
+    const confirmed = await confirm("¿Estás seguro de que deseas cancelar y eliminar esta transferencia en curso?", { title: "Cancelar Transferencia", kind: "warning" });
+    if (!confirmed) return;
+    try {
+      const t = transfers.get(gameId);
+      if (t) {
+        cancelledTransfersRef.current.add(gameId);
+        setCompletedTransfers(prev => [{ id: gameId, type: t.stats.is_upload ? "upload" : "download", date: new Date(), success: false, payload: true }, ...prev]);
+        await invoke('cancel_transfer', { gameId, isUpload: t.stats.is_upload, tempDir: null });
+        setTransfers(prev => {
+          const m = new Map(prev);
+          m.delete(gameId);
+          return m;
+        });
+      }
+    } catch (e) {
+      console.error("Error cancelando:", e);
+    }
+  };
+
+  const handlePauseTransfer = async (gameId: string, pause: boolean) => {
+    try {
+      if (pause) {
+        await invoke('pause_download', { gameId });
+      } else {
+        await invoke('resume_download', { gameId });
+      }
+      setTransfers(prev => {
+        const m = new Map(prev);
+        const t = m.get(gameId);
+        if (t) {
+          m.set(gameId, { ...t, isPaused: pause });
+        }
+        return m;
+      });
+    } catch (e) {
+      console.error("Error pausando:", e);
+    }
+  };
+
+  const handleRetryTransfer = (_payload: any, type: string, gameId: string) => {
+    const game = games.find(g => g.id === gameId);
+    if (game) {
+      if (type === "download") {
+        handleGameAction("download", game);
+      } else {
+        // Handle upload retry if needed
+      }
+    }
+  };
+
+  const gamesWithTransfers = games.map(g => {
+    if (processingGames.has(g.id)) return { ...g, currentState: GameState.SYNCING };
+    if (runningGames.has(g.id)) return { ...g, currentState: GameState.RUNNING };
+    if (transfers.has(g.id)) {
+      const t = transfers.get(g.id);
+      return { 
+        ...g, 
+        currentState: t?.stats?.is_upload ? GameState.UPLOADING : GameState.DOWNLOADING,
+        downloadProgress: t?.stats?.progress || 0
+      };
+    }
+    return g;
+  });
+
   const getFilteredGames = () => {
-    let filtered = [...games];
+    let filtered = [...gamesWithTransfers];
     
     if (activeTab === "library") {
-      filtered = filtered.filter(g => g.category !== "emulator");
-      
       if (selectedCategory !== "all") {
         if (selectedCategory === "installed") {
           filtered = filtered.filter(g => [GameState.LOCAL, GameState.MOUNTED, GameState.RUNNING].includes(g.currentState));
@@ -191,10 +462,17 @@ const App: React.FC = () => {
   if (isConfiguring) {
     return <SetupScreen onSetupComplete={async () => {
       setIsConfiguring(false);
-      const dirs = (await store.get('libraryDirs') as string[]) || [];
+      const dirs = (await store?.get('libraryDirs') as string[]) || [];
       fetchCatalogData(dirs, friends);
     }} />;
   }
+
+  // Si no hay perfil (ej. en desarrollo o si se saltó el login), creamos uno falso para no romper la UI
+  const currentProfile = profile || {
+    name: "Administrador",
+    email: "admin@ludus.local",
+    picture: "/ludus-logo.png" // Usamos el logo de Ludus como foto por defecto
+  };
 
   const emulatorPlatforms = Array.from(new Set(games.filter(g => g.category === "emulator").map(g => g.platform || "Emulador"))).sort();
 
@@ -202,25 +480,96 @@ const App: React.FC = () => {
     <div className="flex flex-col h-screen bg-gvault-dark text-slate-100 overflow-hidden relative font-sans selection:bg-gvault-accent/30 selection:text-white">
       
       {/* TOP BAR */}
-      <header className="h-20 shrink-0 border-b-2 border-gvault-ornate flex items-center justify-between px-8 bg-black/90 backdrop-blur-md z-30 shadow-[0_4px_30px_rgba(0,0,0,0.8)]">
-        <div className="flex items-center gap-6">
-          <h1 className="text-3xl font-display font-black text-white tracking-widest uppercase drop-shadow-[0_2px_2px_rgba(229,26,34,0.8)]">LUDUS</h1>
+      <header className="h-[72px] shrink-0 border-b-[2px] border-gvault-ornate/40 flex items-center justify-between px-6 bg-black z-30 shadow-lg relative">
+        <div className="flex items-center gap-8 h-full">
+          <div className="flex items-center gap-3 cursor-pointer h-full" onClick={() => { setActiveTab("library"); setSelectedGame(null); }}>
+            <img src="/ludus-logo.png" alt="LUDUS Logo" className="w-12 h-12 object-contain drop-shadow-[0_0_8px_rgba(229,26,34,0.8)]" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+            <h1 className="text-[28px] font-display font-bold tracking-[0.15em] text-white" style={{ textShadow: '0 0 10px rgba(229,26,34,0.8), 2px 2px 0px rgba(229,26,34,1)' }}>LUDUS</h1>
+          </div>
           
-          <nav className="flex bg-gvault-card/80 border border-white/10 rounded-md p-1 ml-6 shadow-inner gap-1">
-            <button onClick={() => { setActiveTab("library"); setSelectedGame(null); setSelectedPlatform(null); }} className={`px-6 py-1.5 rounded-sm text-sm font-bold tracking-wide uppercase transition-all duration-300 ${activeTab === "library" && !selectedGame ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] scale-105" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>Biblioteca</button>
-            <button onClick={() => { setActiveTab("downloads"); setSelectedGame(null); }} className={`px-6 py-1.5 rounded-sm text-sm font-bold tracking-wide uppercase transition-all duration-300 ${activeTab === "downloads" && !selectedGame ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] scale-105" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>Gestor de Red</button>
-            <button onClick={() => { setActiveTab("profile"); setSelectedGame(null); }} className={`px-6 py-1.5 rounded-sm text-sm font-bold tracking-wide uppercase transition-all duration-300 ${activeTab === "profile" && !selectedGame ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] scale-105" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>Mi Perfil</button>
-            <button onClick={() => { setActiveTab("multiplayer"); setSelectedGame(null); }} className={`px-6 py-1.5 rounded-sm text-sm font-bold tracking-wide uppercase transition-all duration-300 ${activeTab === "multiplayer" && !selectedGame ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] scale-105" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>Multijugador</button>
+          <nav className="flex items-center bg-[#111] border border-white/5 rounded-md p-1 ml-4 shadow-inner">
+            {[
+              { id: "library", label: "BIBLIOTECA" },
+              { id: "downloads", label: "GESTOR DE RED", badge: transfers.size > 0 ? transfers.size : null },
+              { id: "profile", label: "MI PERFIL" },
+              { id: "multiplayer", label: "MULTIJUGADOR" }
+            ].map(tab => {
+              const isActive = activeTab === tab.id && !selectedGame;
+              return (
+                <button 
+                  key={tab.id}
+                  onClick={() => { setActiveTab(tab.id); setSelectedGame(null); setSelectedPlatform(null); }} 
+                  className={`px-8 h-[34px] text-[11px] font-black tracking-[0.1em] uppercase transition-all duration-300 flex items-center justify-center ${
+                    isActive 
+                    ? "bg-[#e51a22] text-white shadow-[0_0_15px_rgba(229,26,34,0.4)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" 
+                    : "bg-transparent text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                  {tab.badge && (
+                    <span className="ml-2 bg-white text-black text-[10px] px-1.5 py-0.5 font-bold [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
         </div>
 
-        <div className="flex items-center gap-4">
-          <button onClick={() => setShowUploadModal(true)} className="w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-gvault-accent transition-colors shadow-md">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+        <div className="flex items-center gap-6 h-full">
+          <button 
+            className="text-slate-400 hover:text-gvault-ornate transition-all duration-500 hover:scale-110 active:rotate-180 active:scale-90" 
+            title="Sincronizar Biblioteca"
+            onClick={() => fetchCatalogData(libraryDirs, friends)}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 21v-5h5"></path>
+            </svg>
           </button>
-          <button onClick={() => setShowSettings(true)} className="w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-gvault-accent transition-colors shadow-md">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          
+          <button onClick={() => setShowUploadModal(true)} className="px-5 h-[34px] text-[10px] font-bold uppercase tracking-[0.15em] text-gvault-ornate bg-black border-[1px] border-gvault-ornate hover:bg-gvault-ornate hover:text-black transition-colors [clip-path:polygon(8%_0,100%_0,92%_100%,0%_100%)] flex items-center gap-2">
+            <span className="text-[11px] leading-none">+</span> SUBIR JUEGO
           </button>
+          
+          {/* Storage Bar + Administrar Button inside a pill */}
+          <button onClick={() => setShowStorageManager(true)} className="flex items-center bg-[#0a0a0a] border border-white/10 rounded-sm h-[34px] overflow-hidden group hover:border-gvault-ornate/50 transition-colors [clip-path:polygon(3%_0,100%_0,97%_100%,0%_100%)]">
+            <div className="px-4 h-full flex items-center border-r border-white/10 bg-[#111]">
+              {/* Fake Storage Bar */}
+              <div className="w-12 h-1.5 bg-[#222] rounded-full overflow-hidden">
+                <div className="bg-[#e51a22] h-full w-[45%]"></div>
+              </div>
+            </div>
+            <div className="px-5 h-full flex items-center text-[10px] font-bold tracking-[0.15em] text-gvault-ornate bg-[#0a0a0a] group-hover:bg-white/5 transition-colors">
+              ADMINISTRAR
+            </div>
+          </button>
+          
+          <div className="flex items-center gap-4 text-[12px] font-medium text-slate-400 pl-2">
+            <span>{games.filter(g => g.currentState === GameState.LOCAL).length} Instalados / {games.length} en Total ({friends.length} de amigos)</span>
+            {currentProfile.picture ? (
+              <img 
+                src={currentProfile.picture} 
+                alt="Profile" 
+                onClick={() => setShowSettings(true)}
+                className="w-9 h-9 rounded-full object-cover ml-2 border-[2px] border-gvault-ornate/80 shadow-[0_0_10px_rgba(212,175,55,0.3)] cursor-pointer hover:scale-110 transition-transform" 
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement?.classList.add('fallback-avatar');
+                }}
+              />
+            ) : (
+              <div 
+                onClick={() => setShowSettings(true)}
+                className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center ml-2 border-[2px] border-gvault-ornate/80 shadow-[0_0_10px_rgba(212,175,55,0.3)] cursor-pointer hover:scale-110 transition-transform"
+              >
+                <span className="text-white text-[10px] font-black">{currentProfile.name ? currentProfile.name.charAt(0).toUpperCase() : "2"}</span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -234,40 +583,67 @@ const App: React.FC = () => {
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
             activeTab={activeTab}
-            setActiveTab={setActiveTab}
+            setActiveTab={(t) => { setActiveTab(t); setSelectedCategory("all"); }}
+            onSidebarAction={handleSidebarAction}
+            onSelectGame={setSelectedGame}
           />
         )}
 
         {/* MAIN VIEWS */}
-        <div className="flex-1 overflow-y-auto relative bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-black to-black">
+        <div className="flex-1 overflow-y-auto relative bg-texture">
           
           {selectedGame ? (
             <GameDetailsPage
-              game={selectedGame}
+              game={transfers.has(selectedGame.id) ? { ...selectedGame, currentState: GameState.DOWNLOADING } : selectedGame}
               onBack={() => setSelectedGame(null)}
               onAction={handleGameAction}
               ownerName={friends.find(f => f.library_id === selectedGame.friend_library_id)?.name}
               ownerPhoto={friends.find(f => f.library_id === selectedGame.friend_library_id)?.picture}
             />
           ) : activeTab === "downloads" ? (
-            <div className="p-8"><DownloadManager transfers={transfers} onCancel={() => {}} /></div>
+            <div className="p-8">
+              <TransfersModal 
+                transfers={transfers} 
+                queue={[]} 
+                games={gamesWithTransfers} 
+                completedTransfers={completedTransfers} 
+                onCancel={handleCancelTransfer} 
+                onPause={handlePauseTransfer} 
+                onRetry={handleRetryTransfer} 
+                onClearHistory={async () => {
+                  const confirmed = await confirm("¿Estás seguro de que deseas vaciar todo el historial de transferencias?", { title: "Vaciar Historial", kind: "warning" });
+                  if (confirmed) {
+                    setCompletedTransfers([]);
+                  }
+                }} 
+              />
+            </div>
           ) : activeTab === "profile" ? (
-            <ProfileView profile={profile} games={games.filter(g => !g.friend_library_id)} friends={friends} />
+            <ProfileView 
+              profile={currentProfile} 
+              onProfileChange={(p) => {
+                setProfile(p);
+                invoke('save_user_profile', { profile: p }).catch(console.error);
+              }}
+              games={games.filter(g => !g.friend_library_id)} 
+              friends={friends} 
+            />
           ) : activeTab === "multiplayer" ? (
             <MultiplayerPanel />
           ) : activeTab === "library" ? (
-            <div className="p-8 max-w-[1600px] mx-auto w-full">
-              <h2 className="text-3xl font-black text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] mb-8">
-                {selectedCategory === "all" ? "Todos los Juegos" : selectedCategory === "installed" ? "Instalados" : selectedCategory === "recent" ? "Recientes" : selectedCategory === "unplayed" ? "Nunca Jugados" : selectedCategory.replace("genre_", "")}
-              </h2>
-              {getFilteredGames().length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[50vh] text-slate-500 font-mono">
-                  <p>No se encontraron juegos.</p>
-                </div>
-              ) : (
-                <Grid games={getFilteredGames()} friends={friends} onGameAction={handleGameAction} onSelectGame={setSelectedGame} />
-              )}
-            </div>
+            <LibraryView 
+              games={getFilteredGames()} 
+              friends={friends} 
+              onGameAction={handleGameAction} 
+              onSelectGame={setSelectedGame}
+              categoryTitle={
+                selectedCategory === "all" ? "Todos los Juegos" : 
+                selectedCategory === "installed" ? "Instalados" : 
+                selectedCategory === "recent" ? "Recientes" : 
+                selectedCategory === "unplayed" ? "Nunca Jugados" : 
+                selectedCategory.replace("genre_", "")
+              }
+            />
           ) : activeTab === "emulators" ? (
             <div className="p-8 max-w-[1600px] mx-auto w-full">
               {selectedPlatform === null ? (
@@ -290,7 +666,7 @@ const App: React.FC = () => {
               ) : (
                 <div className="pb-12">
                   <div className="flex items-center gap-4 mb-8">
-                    <button onClick={() => setSelectedPlatform(null)} className="text-gvault-ornate hover:text-white flex items-center gap-2 bg-black px-4 py-2 border-[1px] border-gvault-ornate/50 uppercase text-xs font-black tracking-widest [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] hover:bg-gvault-ornate hover:text-black transition-colors">
+                    <button onClick={() => setSelectedPlatform(null)} className="text-gvault-ornate hover:text-white flex items-center gap-2 bg-black px-4 py-2 border-[1px] border-gvault-ornate/50 uppercase text-[10px] font-black tracking-widest [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] hover:bg-gvault-ornate hover:text-black transition-colors">
                       <span>←</span> VOLVER A CONSOLAS
                     </button>
                     <h2 className="text-3xl font-black text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">{selectedPlatform}</h2>
@@ -303,10 +679,12 @@ const App: React.FC = () => {
         </div>
       </div>
 
+      <TransferMiniBar transfers={transfers} />
+
       {/* --- MODALS --- */}
       {showSettings && (
         <SettingsModal
-          profile={profile}
+          profile={currentProfile}
           libraryDirs={libraryDirs}
           defaultDownloadDir={defaultDownloadDir}
           tempUploadDir={tempUploadDir}
@@ -315,7 +693,7 @@ const App: React.FC = () => {
           autostart={autostart}
           sgdbApiKey={sgdbApiKey}
           onClose={() => setShowSettings(false)}
-          onUpdateDirs={() => {}}
+          onUpdateDirs={handleUpdateSettings}
           onResetCredentials={() => {}}
           onLogout={() => {}}
         />
@@ -369,6 +747,8 @@ const App: React.FC = () => {
           onClose={() => setShowStorageManager(false)}
         />
       )}
+
+      {showPairingModal && <MirrorPairingModal onClose={() => setShowPairingModal(false)} />}
 
     </div>
   );

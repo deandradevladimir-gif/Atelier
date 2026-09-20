@@ -562,3 +562,49 @@ pub async fn remove_friend_access(friend_email: String) -> Result<(), String> {
 
     Ok(())
 }
+
+#[tauri::command]
+pub async fn fetch_blocked_users() -> Result<String, String> {
+    if let Ok(Some(gvault_id)) = get_folder_id("G-Vault").await {
+        if let Ok(token) = get_rclone_access_token().await {
+            let client = reqwest::Client::new();
+            
+            let query = format!("'{}' in parents and name = 'blocked_users.json' and trashed = false", gvault_id);
+            let q_encoded = urlencoding::encode(&query);
+            let url = format!("https://www.googleapis.com/drive/v3/files?q={}&fields=files(id)", q_encoded);
+            
+            if let Ok(res) = client.get(&url).bearer_auth(&token).send().await {
+                if let Ok(search_json) = res.json::<serde_json::Value>().await {
+                    if let Some(files) = search_json.get("files").and_then(|f| f.as_array()) {
+                        if let Some(first) = files.first() {
+                            if let Some(file_id) = first.get("id").and_then(|v| v.as_str()) {
+                                let file_url = format!("https://www.googleapis.com/drive/v3/files/{}?alt=media", file_id);
+                                if let Ok(content_res) = client.get(&file_url).bearer_auth(&token).send().await {
+                                    if content_res.status().is_success() {
+                                        if let Ok(text) = content_res.text().await {
+                                            return Ok(text);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok("[]".to_string())
+}
+
+#[tauri::command]
+pub async fn sync_blocked_users(blocked_json: String) -> Result<(), String> {
+    let blocked: Vec<serde_json::Value> = serde_json::from_str(&blocked_json)
+        .map_err(|e| e.to_string())?;
+
+    let valid_json = serde_json::to_string(&blocked).map_err(|e| e.to_string())?;
+    let gvault_id = ensure_folder("G-Vault").await?;
+    upload_json_to_folder(&gvault_id, "blocked_users.json", &valid_json).await?;
+
+    Ok(())
+}
+

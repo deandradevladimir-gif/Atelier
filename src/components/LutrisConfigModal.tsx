@@ -29,7 +29,7 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"text-2xl font-black text-white",
     children:"Configuración Avanzada"}),
   n.jsxs("p",{
-    className:"text-sm text-slate-400 mt-1 font-mono",
+    className:"text-[11px] text-slate-400 mt-1 font-mono",
     children:[c,".yml"]})]}),
   n.jsx("button",{onClick:u,
     className:"text-slate-400 hover:text-white text-2xl transition-colors",
@@ -38,13 +38,13 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"flex border-b border-slate-700 bg-slate-800/30",
     children:[
   n.jsx("button",{onClick:()=>d("wine"),
-    className:`flex-1 py-3 text-sm font-bold uppercase tracking-wider ${p==="wine"?"text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10":"text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"}`,
+    className:`flex-1 py-3 text-[11px] font-bold uppercase tracking-wider ${p==="wine"?"text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10":"text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"}`,
     children:"Gráficos / Motor"}),
   n.jsx("button",{onClick:()=>d("system"),
-    className:`flex-1 py-3 text-sm font-bold uppercase tracking-wider ${p==="system"?"text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10":"text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"}`,
+    className:`flex-1 py-3 text-[11px] font-bold uppercase tracking-wider ${p==="system"?"text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10":"text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"}`,
     children:"Sistema / Entorno"}),
   n.jsx("button",{onClick:()=>d("overrides"),
-    className:`flex-1 py-3 text-sm font-bold uppercase tracking-wider ${p==="overrides"?"text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10":"text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"}`,
+    className:`flex-1 py-3 text-[11px] font-bold uppercase tracking-wider ${p==="overrides"?"text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10":"text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"}`,
     children:"DLL Overrides"})]}),
   n.jsx("div",{
     className:"p-6 overflow-y-auto flex-1 custom-scrollbar",
@@ -74,7 +74,7 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"font-bold text-slate-200",
     children:"DXVK"}),
   n.jsx("div",{
-    className:"text-xs text-slate-400",
+    className:"text-[10px] text-slate-400",
     children:"DirectX 9/10/11 a Vulkan"})]})]}),
   n.jsxs("label",{
     className:"flex items-center space-x-3 p-4 bg-slate-800/50 rounded-xl border border-slate-700 cursor-pointer hover:border-slate-500 transition-colors",
@@ -87,7 +87,7 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"font-bold text-slate-200",
     children:"VKD3D"}),
   n.jsx("div",{
-    className:"text-xs text-slate-400",
+    className:"text-[10px] text-slate-400",
     children:"DirectX 12 a Vulkan"})]})]}),
   n.jsxs("label",{
     className:"flex items-center space-x-3 p-4 bg-slate-800/50 rounded-xl border border-slate-700 cursor-pointer hover:border-slate-500 transition-colors",
@@ -100,7 +100,7 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"font-bold text-slate-200",
     children:"Esync"}),
   n.jsx("div",{
-    className:"text-xs text-slate-400",
+    className:"text-[10px] text-slate-400",
     children:"Mejora rendimiento (eventfd)"})]})]}),
   n.jsxs("label",{
     className:"flex items-center space-x-3 p-4 bg-slate-800/50 rounded-xl border border-slate-700 cursor-pointer hover:border-slate-500 transition-colors",
@@ -113,12 +113,12 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"font-bold text-slate-200",
     children:"Fsync"}),
   n.jsx("div",{
-    className:"text-xs text-slate-400",
+    className:"text-[10px] text-slate-400",
     children:"Mejora rendimiento (futex)"})]})]})]}),
   n.jsxs("div",{
     children:[
   n.jsx("label",{
-    className:"block text-sm font-bold text-slate-300 mb-2",
+    className:"block text-[11px] font-bold text-slate-300 mb-2",
     children:"Selección de GPU Dedicada"}),
   n.jsxs("select",{onChange:_=>{Ne(_.target.value),_.target.value="",alert("Variables inyectadas en la pestaña 'Sistema / Entorno'.")},
     className:"w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-slate-200 focus:outline-none focus:border-gvault-accent focus:ring-1 focus:ring-gvault-accent",defaultValue:"",
@@ -132,7 +132,7 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
   n.jsxs("div",{
     children:[
   n.jsx("label",{
-    className:"block text-sm font-bold text-slate-300 mb-2",
+    className:"block text-[11px] font-bold text-slate-300 mb-2",
     children:"Argumentos del Juego (Game Arguments)"}),
   n.jsx("input",{type:"text",value:Z,onChange:_=>L(_.target.value),placeholder:"Ej: -windowed -noborder",
     className:"w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-slate-200 focus:outline-none focus:border-gvault-accent focus:ring-1 focus:ring-gvault-accent font-mono"})]})]}),p==="system"&&
@@ -142,10 +142,10 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"flex justify-between items-center mb-4",
     children:[
   n.jsx("p",{
-    className:"text-sm text-slate-400",
+    className:"text-[11px] text-slate-400",
     children:"Variables de Entorno que se inyectarán antes de lanzar el juego."}),
   n.jsx("button",{onClick:oe,
-    className:"px-3 py-1 bg-gvault-accent/20 text-gvault-accent rounded hover:bg-gvault-accent/30 text-sm font-bold",
+    className:"px-3 py-1 bg-gvault-accent/20 text-gvault-accent rounded hover:bg-gvault-accent/30 text-[11px] font-bold",
     children:"+ Añadir"})]}),
   n.jsxs("div",{
     className:"space-y-2",
@@ -157,9 +157,9 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"flex gap-2",
     children:[
   n.jsx("input",{value:_.key,onChange:D=>he(M,"key",D.target.value),placeholder:"WINEFSYNC",
-    className:"w-1/3 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent font-mono text-sm"}),
+    className:"w-1/3 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent font-mono text-[11px]"}),
   n.jsx("input",{value:_.value,onChange:D=>he(M,"value",D.target.value),placeholder:"1",
-    className:"flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent font-mono text-sm"}),
+    className:"flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent font-mono text-[11px]"}),
   n.jsx("button",{onClick:()=>Me(M),
     className:"w-10 bg-red-900/30 text-red-400 border border-red-900/50 rounded-lg hover:bg-red-900/50 flex items-center justify-center font-bold",
     children:"×"})]},M))]})]}),p==="overrides"&&
@@ -169,10 +169,10 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"flex justify-between items-center mb-4",
     children:[
   n.jsxs("p",{
-    className:"text-sm text-slate-400",
+    className:"text-[11px] text-slate-400",
     children:["Reemplazos de DLL de Wine (ej: dsound -",">"," n,b)."]}),
   n.jsx("button",{onClick:Ce,
-    className:"px-3 py-1 bg-gvault-accent/20 text-gvault-accent rounded hover:bg-gvault-accent/30 text-sm font-bold",
+    className:"px-3 py-1 bg-gvault-accent/20 text-gvault-accent rounded hover:bg-gvault-accent/30 text-[11px] font-bold",
     children:"+ Añadir"})]}),
   n.jsxs("div",{
     className:"space-y-2",
@@ -184,9 +184,9 @@ const LutrisConfigModal =({gameId:r,lutrisSlug:c,installDir:h,onClose:u})=>{cons
     className:"flex gap-2",
     children:[
   n.jsx("input",{value:_.key,onChange:D=>we(M,"key",D.target.value),placeholder:"dsound",
-    className:"w-1/3 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent font-mono text-sm"}),
+    className:"w-1/3 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent font-mono text-[11px]"}),
   n.jsxs("select",{value:_.value,onChange:D=>we(M,"value",D.target.value),
-    className:"flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent text-sm",
+    className:"flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-gvault-accent text-[11px]",
     children:[
   n.jsx("option",{value:"n,b",
     children:"Nativo, luego Builtin (n,b)"}),

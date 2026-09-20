@@ -15,7 +15,8 @@ const Ul = async (opts: any) => { console.log('Mock Dialog Open', opts); return 
 const Xi = async (msg: any, opts: any) => { console.log('Mock Dialog Msg', msg, opts); return true; };
 const wt = ({text, children}: any) => n.jsxs(n.Fragment, { children: [children, n.jsx("span", { style: {display: "none"}, children: text })]});
 
-const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k.useState(!1),[S,U]=k.useState<string | null>(null),[q,p]=k.useState(!1),[d,x]=k.useState(""),[g,y]=k.useState("");k.useEffect(()=>{v("get_local_ip").then((C: any)=>x(C)).catch(console.error);v("get_master_key").then((C: any)=>y(C)).catch(console.error)},[]);const N=async()=>{if(c.length!==4){U("El PIN debe tener exactamente 4 dígitos numéricos.");return}w(!0),U(null);try{await v("pair_sunshine",{pin:c});p(!0);setTimeout(()=>r(),2e3)}catch(C){U(String(C));w(!1)}};return 
+const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k.useState(!1),[S,U]=k.useState<string | null>(null),[q,p]=k.useState(!1),[d,x]=k.useState(""),[g,y]=k.useState("");k.useEffect(()=>{v("get_local_ip").then((C: any)=>x(C)).catch(console.error);v("get_master_key").then((C: any)=>y(C)).catch(console.error)},[]);const N=async()=>{if(c.length!==4){U("El PIN debe tener exactamente 4 dígitos numéricos.");return}w(!0),U(null);try{await v("pair_sunshine",{pin:c});p(!0);setTimeout(()=>r(),2e3)}catch(C){U(String(C));w(!1)}};
+  return (
   n.jsx("div",{
     className:"fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200",
     children:
@@ -31,7 +32,7 @@ const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k
     className:"text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-blue-500 tracking-tight",
     children:"Vincular Android"}),
   n.jsx("p",{
-    className:"text-slate-400 text-sm mt-1",
+    className:"text-slate-400 text-[11px] mt-1",
     children:"Conecta la app Ludus Mirror con tu PC"}),
   n.jsx("button",{onClick:r,
     className:"absolute top-6 right-6 text-slate-400 hover:text-white transition-colors",
@@ -67,10 +68,10 @@ const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k
   n.jsx("div",{
     className:"absolute top-0 w-full h-1 bg-gvault-accent"}),
   n.jsx("h3",{
-    className:"text-gvault-accent font-black uppercase tracking-widest text-xs mb-2 text-center drop-shadow-md",
+    className:"text-gvault-accent font-black uppercase tracking-widest text-[10px] mb-2 text-center drop-shadow-md",
     children:"Acceso Remoto (Fuera de Casa)"}),
   n.jsxs("p",{
-    className:"text-slate-400 text-xs text-center mb-4 max-w-[280px]",
+    className:"text-slate-400 text-[10px] text-center mb-4 max-w-[280px]",
     children:["Escanea este código desde la app ",
   n.jsx("strong",{
     children:"Ludus Mirror"})," para vincular permanentemente este PC a tu celular."]}),
@@ -88,7 +89,7 @@ const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k
     className:"text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1",
     children:"Código Manual"}),
   n.jsx("p",{
-    className:"font-mono font-bold text-white tracking-widest text-sm",
+    className:"font-mono font-bold text-white tracking-widest text-[11px]",
     children:g.replace("LUDUS-","")})]}),
   n.jsxs("div",{
     className:"text-right",
@@ -97,16 +98,16 @@ const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k
     className:"text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1",
     children:"IP Remota"}),
   n.jsx("p",{
-    className:"font-mono font-bold text-green-400 tracking-widest text-sm",
+    className:"font-mono font-bold text-green-400 tracking-widest text-[11px]",
     children:"10.42.0.1"})]})]})]}),
   n.jsxs("div",{
     className:"bg-black/40 border border-white/5 rounded-xl p-4 mb-2",
     children:[
   n.jsx("h3",{
-    className:"text-slate-300 font-bold text-xs uppercase tracking-widest mb-2",
+    className:"text-slate-300 font-bold text-[10px] uppercase tracking-widest mb-2",
     children:"Juego Local (En la misma casa)"}),
   n.jsx("p",{
-    className:"text-slate-400 text-xs mb-4",
+    className:"text-slate-400 text-[10px] mb-4",
     children:"Abre Ludus Mirror en tu misma red WiFi y digita el PIN de 4 números que aparezca en la app."}),
   n.jsx("input",{type:"text",maxLength:4,placeholder:"Ej: 1234",value:c,onChange:(C: any)=>h(C.target.value.replace(/[^0-9]/g,"")),
     className:"w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono text-center text-3xl tracking-[1em] placeholder:tracking-normal transition-colors"}),
@@ -122,10 +123,10 @@ const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k
     className:"text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1",
     children:"Tu IP Local (En casa):"}),
   n.jsx("p",{
-    className:"font-mono text-gvault-accent font-bold tracking-wider text-xs",
+    className:"font-mono text-gvault-accent font-bold tracking-wider text-[10px]",
     children:d})]})})})]}),S&&
   n.jsxs("div",{
-    className:"bg-red-900/30 border border-red-500/50 text-red-200 px-4 py-3 rounded-lg text-sm flex gap-2 items-start",
+    className:"bg-red-900/30 border border-red-500/50 text-red-200 px-4 py-3 rounded-lg text-[11px] flex gap-2 items-start",
     children:[
   n.jsx("svg",{
     className:"w-5 h-5 flex-shrink-0 mt-0.5 text-red-400",viewBox:"0 0 20 20",fill:"currentColor",
@@ -150,6 +151,8 @@ const MirrorPairingModal =({onClose:r}: any)=>{const[c,h]=k.useState(""),[u,w]=k
   n.jsx("circle",{
     className:"opacity-25",cx:"12",cy:"12",r:"10",stroke:"currentColor",strokeWidth:"4"}),
   n.jsx("path",{
-    className:"opacity-75",fill:"currentColor",d:"M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"})]}),"Conectando..."]}):"Vincular Dispositivo"})]})]})})}
+    className:"opacity-75",fill:"currentColor",d:"M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"})]}),"Conectando..."]}):"Vincular Dispositivo"})]})]})})
+  );
+}
 
 export default MirrorPairingModal;

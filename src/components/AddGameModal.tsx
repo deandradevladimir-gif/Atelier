@@ -53,10 +53,10 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"max-h-60 overflow-y-auto custom-scrollbar",
     children:W.length===0?
   n.jsx("div",{
-    className:"p-4 text-xs font-bold text-slate-400 uppercase tracking-widest",
+    className:"p-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest",
     children:"No se encontraron juegos sideloaded en Heroic."}):W.map((ce,Ut)=>
   n.jsxs("button",{onClick:()=>Nt(ce),
-    className:"w-full text-left px-4 py-3 hover:bg-gvault-accent hover:text-white text-slate-300 text-xs font-bold uppercase tracking-widest border-b border-gvault-ornate/10 transition-colors flex items-center gap-3",
+    className:"w-full text-left px-4 py-3 hover:bg-gvault-accent hover:text-white text-slate-300 text-[10px] font-bold uppercase tracking-widest border-b border-gvault-ornate/10 transition-colors flex items-center gap-3",
     children:[ce.cover&&
   n.jsx("img",{src:ce.cover,alt:"",
     className:"w-8 h-12 object-cover opacity-70"}),
@@ -67,10 +67,10 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"flex gap-2 mb-6 relative z-10 px-8",
     children:[
   n.jsx("button",{onClick:()=>Ce("pc"),
-    className:`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-all duration-300 ${he==="pc"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`,
+    className:`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${he==="pc"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`,
     children:"Juego de PC"}),
   n.jsx("button",{onClick:()=>Ce("emulator"),
-    className:`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-all duration-300 ${he==="emulator"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`,
+    className:`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${he==="emulator"?"bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]":"bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`,
     children:"Emulador / Consola"})]}),
   n.jsxs("div",{
     className:"space-y-8 overflow-y-auto custom-scrollbar px-8 pb-8 flex-1 relative z-10",
@@ -87,10 +87,10 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
   n.jsxs("div",{
     children:[
   n.jsx("h4",{
-    className:"text-gvault-accent font-black uppercase tracking-widest text-sm mb-1",
+    className:"text-gvault-accent font-black uppercase tracking-widest text-[11px] mb-1",
     children:"Gestión de Almacenamiento"}),
   n.jsxs("p",{
-    className:"text-slate-300 text-xs font-bold leading-relaxed",
+    className:"text-slate-300 text-[10px] font-bold leading-relaxed",
     children:["Recuerda que Google Drive gratuito ofrece ",
   n.jsx("strong",{
     className:"text-white",
@@ -105,7 +105,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"flex justify-between items-center mb-2",
     children:[
   n.jsx("label",{
-    className:"block text-xs font-black text-gvault-ornate uppercase tracking-widest",
+    className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest",
     children:"Título del Juego *"}),
   n.jsx("button",{onClick:et,
     className:"text-[10px] text-gvault-accent font-black uppercase tracking-widest hover:text-white transition-colors",
@@ -116,7 +116,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]",
     children:[
   n.jsx("label",{
-    className:"block text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Desarrollador"}),
   n.jsx("input",{type:"text",value:q,onChange:ce=>p(ce.target.value),
     className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-display tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600",placeholder:"EJ: SUPERGIANT GAMES"})]})]}),
@@ -127,7 +127,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:`bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] ${he==="emulator"?"col-span-2":""}`,
     children:[
   n.jsx("label",{
-    className:"block text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Identificador Único (Slug) *"}),
   n.jsx("input",{type:"text",value:d,onChange:ce=>x(ce.target.value.toLowerCase().replace(/\s+/g,"-")),
     className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600",placeholder:"ej: hades"})]}),he==="pc"&&
@@ -135,7 +135,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]",
     children:[
   n.jsx("label",{
-    className:"block text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Steam App ID (Trofeos)"}),
   n.jsx("input",{type:"text",value:g,onChange:ce=>y(ce.target.value),
     className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600",placeholder:"EJ: 1145360"})]})]}),(he==="pc"||he==="emulator"&&!Ne)&&
@@ -146,7 +146,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]",
     children:[
   n.jsx("label",{
-    className:"block text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Ruta del Ejecutable (ROM) *"}),
   n.jsx("input",{type:"text",value:Y,onChange:ce=>X(ce.target.value),
     className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600",placeholder:he==="pc"?"EJ: x64/Hades.exe":"EJ: Resident Evil 3.cue"})]})}),he==="pc"&&
@@ -154,10 +154,10 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]",
     children:[
   n.jsx("label",{
-    className:"block text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Runner de Lutris *"}),
   n.jsxs("select",{value:N,onChange:ce=>C(ce.target.value),
-    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white font-black uppercase tracking-widest focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] cursor-pointer text-xs",
+    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white font-black uppercase tracking-widest focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] cursor-pointer text-[10px]",
     children:[
   n.jsx("option",{value:"wine",
     children:"Wine (Windows)"}),
@@ -167,10 +167,10 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]",
     children:[
   n.jsx("label",{
-    className:"block text-xs font-black text-gvault-ornate uppercase tracking-widest mb-2",
+    className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2",
     children:"Plataforma / Consola *"}),
   n.jsxs("select",{value:ee,onChange:ce=>we(ce.target.value),
-    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white font-black uppercase tracking-widest focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] cursor-pointer text-xs",
+    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white font-black uppercase tracking-widest focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] cursor-pointer text-[10px]",
     children:[
   n.jsx("option",{value:"Nintendo Switch",
     children:"Nintendo Switch (Eden)"}),
@@ -196,7 +196,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] space-y-4",
     children:[
   n.jsx("h3",{
-    className:"text-xs font-black text-gvault-accent uppercase tracking-widest border-b border-gvault-accent/30 pb-2",
+    className:"text-[10px] font-black text-gvault-accent uppercase tracking-widest border-b border-gvault-accent/30 pb-2",
     children:"Imágenes Personalizadas (Opcional)"}),
   n.jsxs("div",{
     children:[
@@ -204,21 +204,21 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-1",
     children:"URL de Portada Vertical (Cover)"}),
   n.jsx("input",{type:"text",value:L,onChange:ce=>$(ce.target.value),
-    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-2 text-white font-mono text-xs focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] placeholder-slate-700",placeholder:"https://..."})]}),
+    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-2 text-white font-mono text-[10px] focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] placeholder-slate-700",placeholder:"https://..."})]}),
   n.jsxs("div",{
     children:[
   n.jsx("label",{
     className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-1",
     children:"URL de Fondo (Banner)"}),
   n.jsx("input",{type:"text",value:ue,onChange:ce=>Z(ce.target.value),
-    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-2 text-white font-mono text-xs focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] placeholder-slate-700",placeholder:"https://..."})]}),
+    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-2 text-white font-mono text-[10px] focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] placeholder-slate-700",placeholder:"https://..."})]}),
   n.jsxs("div",{
     children:[
   n.jsx("label",{
     className:"block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-1",
     children:"URL de Logo Transparente (Logo)"}),
   n.jsx("input",{type:"text",value:de,onChange:ce=>ge(ce.target.value),
-    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-2 text-white font-mono text-xs focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] placeholder-slate-700",placeholder:"https://..."})]})]}),
+    className:"w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-2 text-white font-mono text-[10px] focus:outline-none focus:border-gvault-accent [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] placeholder-slate-700",placeholder:"https://..."})]})]}),
   n.jsxs("div",{
     className:"pt-2 space-y-4",
     children:[he==="emulator"&&
@@ -226,7 +226,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:`w-full text-left px-6 py-4 flex justify-between items-center transition-colors border-[2px] ${le&&Ne?"bg-gvault-accent/20 border-gvault-accent text-white":"bg-black/60 border-gvault-ornate/50 text-slate-300 hover:border-gvault-ornate"} [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]`,
     children:[
   n.jsx("span",{
-    className:"truncate pr-4 font-mono text-xs tracking-widest uppercase",
+    className:"truncate pr-4 font-mono text-[10px] tracking-widest uppercase",
     children:le&&Ne?`ROM: ${le}`:"1A. Seleccionar Archivo ROM (Para .iso, .nsp, etc)"}),
   n.jsx("span",{
     className:"font-black text-xl text-gvault-accent",
@@ -235,7 +235,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:`w-full text-left px-6 py-4 flex justify-between items-center transition-colors border-[2px] ${le&&!Ne?"bg-gvault-accent/20 border-gvault-accent text-white":"bg-black/60 border-gvault-ornate/50 text-slate-300 hover:border-gvault-ornate"} [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]`,
     children:[
   n.jsx("span",{
-    className:"truncate pr-4 font-mono text-xs tracking-widest uppercase",
+    className:"truncate pr-4 font-mono text-[10px] tracking-widest uppercase",
     children:le&&!Ne?`Carpeta: ${le}`:he==="pc"?"1. Seleccionar Carpeta del Juego":"1B. Seleccionar Carpeta del Juego (Para PS3, WiiU)"}),
   n.jsx("span",{
     className:"font-black text-xl text-gvault-accent",
@@ -244,7 +244,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:`w-full text-left px-6 py-4 flex justify-between items-center transition-colors border-[2px] ${oe?"bg-gvault-accent/20 border-gvault-accent text-white":"bg-black/60 border-gvault-ornate/50 text-slate-300 hover:border-gvault-ornate"} [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]`,
     children:[
   n.jsx("span",{
-    className:"truncate pr-4 font-mono text-xs tracking-widest uppercase",
+    className:"truncate pr-4 font-mono text-[10px] tracking-widest uppercase",
     children:oe?`Prefix: ${oe}`:"2. Seleccionar Carpeta del Prefix de Wine"}),
   n.jsx("span",{
     className:"font-black text-xl text-gvault-accent",
@@ -256,7 +256,7 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
     className:"font-black text-[10px] text-gvault-ornate uppercase tracking-widest",
     children:"Disco de Trabajo Temporal (Para compilar)"}),
   n.jsx("span",{
-    className:"font-mono text-xs tracking-widest uppercase mt-2 truncate",
+    className:"font-mono text-[10px] tracking-widest uppercase mt-2 truncate",
     children:M})]})]}),he==="pc"&&
   n.jsx("div",{
     className:"bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]",
@@ -270,13 +270,13 @@ const AddGameModal =({installDir:r,tempUploadDir:c,sgdbApiKey:h,onClose:u,onStar
   n.jsx("input",{type:"checkbox",checked:B,onChange:ce=>K(ce.target.checked),
     className:"appearance-none w-6 h-6 border-[2px] border-gvault-ornate/50 bg-black checked:bg-gvault-accent checked:border-gvault-accent transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] cursor-pointer"}),B&&
   n.jsx("span",{
-    className:"absolute text-white text-sm font-black pointer-events-none",
+    className:"absolute text-white text-[11px] font-black pointer-events-none",
     children:"✓"})]}),
   n.jsxs("div",{
     className:"flex flex-col",
     children:[
   n.jsx("span",{
-    className:"text-xs font-black text-gvault-ornate uppercase tracking-widest group-hover:text-white transition-colors",
+    className:"text-[10px] font-black text-gvault-ornate uppercase tracking-widest group-hover:text-white transition-colors",
     children:"Empaquetar versión de Wine personalizada"}),
   n.jsx("span",{
     className:"text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1",

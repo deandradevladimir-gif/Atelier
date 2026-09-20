@@ -1773,6 +1773,7 @@ async fn run_emulator_game(
 
 #[tauri::command]
 async fn run_lutris_game(
+    app_handle: tauri::AppHandle,
     lutris_slug: String,
     install_dir: Option<String>,
     game_id: Option<String>,
@@ -1914,10 +1915,20 @@ async fn run_lutris_game(
         .spawn()
         .map_err(|e| e.to_string())?;
 
+    if let Some(ref id) = game_id {
+        use tauri::Emitter;
+        let _ = app_handle.emit("game-started", id.clone());
+    }
+    
+    let gid = game_id.clone();
     std::thread::spawn(move || {
         let _ = lutris_child.wait();
         if let Some(mut amx) = antimicrox_child {
             let _ = amx.kill();
+        }
+        if let Some(id) = gid {
+            use tauri::Emitter;
+            let _ = app_handle.emit("game-stopped", id);
         }
     });
 
@@ -4552,6 +4563,16 @@ fn is_autostart_enabled() -> bool {
     std::path::Path::new(&desktop_file).exists()
 }
 
+#[tauri::command]
+fn turn_off_hdmi() -> Result<(), String> {
+    std::process::Command::new("sh")
+        .arg("-c")
+        .arg("xrandr | grep ' connected' | grep -i 'hdmi' | awk '{print $1}' | xargs -I {} xrandr --output {} --off")
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -4756,6 +4777,8 @@ pub fn run() {
             social::fetch_friends,
             social::sync_friends,
             social::remove_friend_access,
+            social::fetch_blocked_users,
+            social::sync_blocked_users,
             download_save,
             upload_save,
             get_save_status,

@@ -14,12 +14,12 @@ const Ul = async (opts) => { console.log('Mock Dialog Open', opts); return null;
 const Xi = async (msg, opts) => { console.log('Mock Dialog Msg', msg, opts); return true; };
 const wt = ({text, children}) => n.jsxs(n.Fragment, { children: [children, n.jsx("span", { style: {display: "none"}, children: text })]});
 
-const TransferMiniBar =({transfers:r})=>{if(r.size===0)return null;const c=Array.from(r.values()),h=c[0].stats;return 
-  n.jsxs("div",{
+const TransferMiniBar =({transfers:r})=>{if(r.size===0)return null;const c=Array.from(r.values()),h=c[0].stats;
+  return n.jsxs("div",{
     className:"h-12 bg-slate-900 border-t border-slate-800 flex items-center px-4 justify-between flex-shrink-0 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]",
     children:[
   n.jsxs("div",{
-    className:"flex items-center gap-4 text-sm flex-1",
+    className:"flex items-center gap-4 text-[11px] flex-1",
     children:[
   n.jsxs("div",{
     className:"text-gvault-accent font-medium flex items-center gap-2",
@@ -41,10 +41,10 @@ const TransferMiniBar =({transfers:r})=>{if(r.size===0)return null;const c=Array
   n.jsx("div",{
     className:"bg-gvault-accent h-full transition-all duration-300 ease-out",style:{width:`${h.progress}%`}})}),
   n.jsxs("div",{
-    className:"text-slate-400 font-mono text-xs w-32",
+    className:"text-slate-400 font-mono text-[10px] w-32",
     children:[h.speed_mbps.toFixed(1)," MB/s"]})]}),
   n.jsxs("div",{
-    className:"text-slate-500 text-xs",
+    className:"text-slate-500 text-[10px]",
     children:[c.length," ",c.length===1?h.is_upload?"subida activa":"descarga activa":h.is_upload?"subidas activas":"descargas activas"]})]})}
 
 export default TransferMiniBar;
