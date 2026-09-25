@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GameUIState as Game, GameInstallState } from '../types/game';
+import { invoke } from '@tauri-apps/api/core';
 
 interface StorageManagerModalProps {
   onClose: () => void;
@@ -10,20 +11,32 @@ interface StorageManagerModalProps {
 
 const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, games, libraryDirs, onDeleteGame }) => {
   const [activeTab, setActiveTab] = useState<'cloud' | 'local'>('cloud');
+  const [diskTotal, setDiskTotal] = useState<number>(libraryDirs.length > 0 ? libraryDirs.length * 2000.0 : 2000.0);
+  const [diskUsed, setDiskUsed] = useState<number>(0);
+
+  useEffect(() => {
+    if (libraryDirs.length > 0) {
+      invoke('get_disk_usage', { dirs: libraryDirs })
+        .then((res: any) => {
+          setDiskTotal(res.total_bytes / (1024 * 1024 * 1024));
+          setDiskUsed(res.used_bytes / (1024 * 1024 * 1024));
+        })
+        .catch(console.error);
+    }
+  }, [libraryDirs]);
 
   const cloudGames = games.filter(g => g.currentState === GameInstallState.CLOUD);
-  const localGames = games.filter(g => g.currentState === GameInstallState.LOCAL || g.currentState === GameInstallState.RUNNING);
+  const localGames = games.filter(g => g.currentState === GameInstallState.LOCAL || g.currentState === GameInstallState.RUNNING || g.currentState === GameInstallState.MOUNTED);
 
   const totalCloudUsed = cloudGames.reduce((acc, g) => acc + (g.metadata?.compressed_size_gb || 0), 0);
   const totalCloudAllocated = 5120.0; // 5TB Google Drive
   const cloudPercent = Math.min(100, (totalCloudUsed / totalCloudAllocated) * 100);
 
-  const totalLocalUsed = localGames.reduce((acc, g) => acc + (g.metadata?.compressed_size_gb || 0), 0);
-  const totalLocalAllocated = libraryDirs.length > 0 ? libraryDirs.length * 2000.0 : 2000.0; // 2TB per disk
-  const localPercent = Math.min(100, (totalLocalUsed / totalLocalAllocated) * 100);
+  const totalLocalUsedByGames = localGames.reduce((acc, g) => acc + (g.metadata?.compressed_size_gb || 0), 0);
+  const localPercent = Math.min(100, (diskUsed / (diskTotal || 1)) * 100);
 
   const currentGames = activeTab === 'cloud' ? cloudGames : localGames;
-  const currentUsed = activeTab === 'cloud' ? totalCloudUsed : totalLocalUsed;
+  const currentUsed = activeTab === 'cloud' ? totalCloudUsed : totalLocalUsedByGames;
   
   const currentPercent = activeTab === 'cloud' ? cloudPercent : localPercent;
 
@@ -78,22 +91,23 @@ const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, game
               </span>
             ) : (
               <span className="text-gvault-ornate text-[10px] font-bold tracking-widest">
-                ESPACIO UTILIZADO POR JUEGOS: {currentUsed.toFixed(1)} GB
+                JUEGOS: {currentUsed.toFixed(1)} GB | DISCO: {diskUsed.toFixed(1)} GB / {diskTotal.toFixed(1)} GB
               </span>
             )}
           </div>
-          {activeTab === 'cloud' && (
-            <>
-              <div className="w-full h-3 bg-black/50 border border-white/10 relative overflow-hidden [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]">
-                <div className="absolute top-0 left-0 h-full bg-gvault-accent transition-all duration-500" style={{ width: `${currentPercent}%` }}></div>
-              </div>
-              <div className="flex justify-end mt-2">
-                <span className="text-[10px] text-blue-400 font-bold uppercase tracking-widest">
-                  {currentPercent.toFixed(1)}% UTILIZADO
-                </span>
-              </div>
-            </>
-          )}
+          <>
+            <div className="w-full h-3 bg-black/50 border border-white/10 relative overflow-hidden [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]">
+              <div className="absolute top-0 left-0 h-full bg-gvault-accent transition-all duration-500" style={{ width: `${currentPercent}%` }}></div>
+              {activeTab === 'local' && (
+                <div className="absolute top-0 left-0 h-full bg-blue-500/50 transition-all duration-500" style={{ width: `${Math.min(100, (currentUsed / (diskTotal || 1)) * 100)}%` }}></div>
+              )}
+            </div>
+            <div className="flex justify-end mt-2">
+              <span className="text-[10px] text-blue-400 font-bold uppercase tracking-widest">
+                {currentPercent.toFixed(1)}% {activeTab === 'local' ? 'DEL DISCO UTILIZADO' : 'UTILIZADO'}
+              </span>
+            </div>
+          </>
         </div>
 
         {/* Games List */}

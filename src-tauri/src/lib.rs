@@ -9,6 +9,7 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
+use sysinfo::Disks;
 use tar::Archive;
 use tauri::{
     menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem},
@@ -4166,6 +4167,51 @@ fn get_displays() -> Result<Vec<String>, String> {
     Ok(displays)
 }
 
+#[derive(serde::Serialize)]
+struct DiskUsage {
+    total_bytes: u64,
+    used_bytes: u64,
+}
+
+#[tauri::command]
+fn get_disk_usage(dirs: Vec<String>) -> Result<DiskUsage, String> {
+    let disks = Disks::new_with_refreshed_list();
+    let mut total_bytes = 0;
+    let mut used_bytes = 0;
+    let mut processed_disks = std::collections::HashSet::new();
+
+    for dir in dirs {
+        let path = std::path::Path::new(&dir);
+        let mut best_match: Option<&sysinfo::Disk> = None;
+        let mut best_match_len = 0;
+
+        for disk in disks.list() {
+            let mount_point = disk.mount_point();
+            if path.starts_with(mount_point) {
+                let len = mount_point.as_os_str().len();
+                if len > best_match_len {
+                    best_match_len = len;
+                    best_match = Some(disk);
+                }
+            }
+        }
+
+        if let Some(disk) = best_match {
+            let mount_path = disk.mount_point().to_string_lossy().to_string();
+            if !processed_disks.contains(&mount_path) {
+                processed_disks.insert(mount_path);
+                total_bytes += disk.total_space();
+                used_bytes += disk.total_space() - disk.available_space();
+            }
+        }
+    }
+
+    Ok(DiskUsage {
+        total_bytes,
+        used_bytes,
+    })
+}
+
 #[tauri::command]
 fn get_local_ip() -> Result<String, String> {
     let output = std::process::Command::new("sh")
@@ -4961,7 +5007,7 @@ pub fn run() {
             toggle_autostart,
             is_autostart_enabled,
             get_local_ip, get_displays, disable_external_displays, restore_displays, turn_off_hdmi, turn_on_hdmi,
-            force_reinstall_network, start_background_easytier, check_path_exists])
+            force_reinstall_network, start_background_easytier, check_path_exists, get_disk_usage])
 
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
