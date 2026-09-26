@@ -210,17 +210,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               >
                 Jugar
               </button>
-              <Tooltip content="Montar disco">
-                <button
-                  onClick={(e) => { e.stopPropagation(); onAction("mount", game); }}
-                  className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-ornate text-gvault-ornate hover:text-black [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                </button>
-              </Tooltip>
+
               <Tooltip content="Borrar del disco">
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("delete", game); }}
@@ -260,17 +250,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                   </svg>
                 </button>
               </Tooltip>
-              <Tooltip content="Desmontar">
-                <button
-                  onClick={(e) => { e.stopPropagation(); onAction("unmount", game); }}
-                  className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                  </svg>
-                </button>
-              </Tooltip>
+
             </>
           )}
 

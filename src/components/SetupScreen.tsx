@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { AtelierLogo } from './AtelierLogo';
 
 interface SetupScreenProps {
   onSetupComplete: (sgdbKey: string) => void;
@@ -38,13 +39,11 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
         
         {/* Header Logo & Title */}
         <div className="text-center mb-12 mt-8 flex flex-col items-center">
-          <div className="w-28 h-28 mx-auto mb-8 rounded-3xl shadow-[0_0_40px_rgba(56,189,248,0.2)] bg-black flex items-center justify-center border border-slate-700/50 relative overflow-hidden">
-             {/* Simulating the logo visually */}
-             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-transparent z-0"></div>
-             <img src="/ludus-logo.png" alt="LUDUS" className="w-full h-full object-cover scale-110 z-10 drop-shadow-2xl" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+          <div className="w-28 h-28 mx-auto mb-8 rounded-3xl shadow-[0_0_40px_var(--color-gvault-accent)] bg-black flex items-center justify-center border border-gvault-accent/50 relative overflow-hidden [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+             <AtelierLogo className="w-24 h-24 absolute z-10 drop-shadow-2xl" />
           </div>
-          <h1 className="text-5xl font-black mb-4 text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 tracking-tight">
-            Bienvenido a LUDUS
+          <h1 className="text-5xl font-display font-black mb-4 text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-gvault-ornate tracking-widest uppercase">
+            Bienvenido a ATELIER
           </h1>
           <p className="text-slate-400 text-xl">Configuración Inicial: Tus Propias Llaves</p>
         </div>
@@ -55,7 +54,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
           <div className="mb-12">
             <h2 className="text-3xl font-bold text-white mb-6 tracking-tight">¿Por qué necesito hacer esto?</h2>
             <p className="text-slate-300 text-lg leading-relaxed">
-              Para garantizar tu máxima privacidad y asegurar que la aplicación siempre funcione al máximo de velocidad (sin bloqueos por uso masivo), Ludus se conecta directamente a <strong className="font-bold text-white">tu propia cuenta de Google Drive</strong> usando una vía privada. Para esto, necesitas crear tus propias credenciales en Google Cloud (es gratis y toma 2 minutos).
+              Para garantizar tu máxima privacidad y asegurar que la aplicación siempre funcione al máximo de velocidad (sin bloqueos por uso masivo), Atelier se conecta directamente a <strong className="font-bold text-white">tu propia cuenta de Google Drive</strong> usando una vía privada. Para esto, necesitas crear tus propias credenciales en Google Cloud (es gratis y toma 2 minutos).
             </p>
           </div>
 
@@ -88,7 +87,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
           <div className="bg-slate-900/50 border border-slate-700/50 rounded-2xl p-10 mb-12">
             <h3 className="text-xl font-bold text-red-500 mb-6">Integración con SteamGridDB (Opcional)</h3>
             <p className="text-slate-300 mb-8 text-base leading-relaxed">
-              Ludus puede descargar automáticamente portadas, banners y logos para tus juegos. Para habilitarlo, crea una clave de API gratuita en <a href="https://steamgriddb.com/profile/preferences/api" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">steamgriddb.com/profile/preferences/api</a> e ingrésala abajo.
+              Atelier puede descargar automáticamente portadas, banners y logos para tus juegos. Para habilitarlo, crea una clave de API gratuita en <a href="https://steamgriddb.com/profile/preferences/api" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">steamgriddb.com/profile/preferences/api</a> e ingrésala abajo.
             </p>
             <div>
               <label className="block text-[11px] font-bold text-slate-400 mb-3">SteamGridDB API Key (Bearer Token)</label>

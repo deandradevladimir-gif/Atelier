@@ -2,11 +2,46 @@
 @import "tailwindcss";
 
 @theme {
-  --color-gvault-dark: #050505;
-  --color-gvault-card: #0a0a0a;
-  --color-gvault-accent: #e51a22;
-  --color-gvault-ornate: #d4af37;
-  --font-display: "Cinzel", serif;
+  --color-gvault-dark: var(--theme-dark);
+  --color-gvault-card: var(--theme-card);
+  --color-gvault-accent: var(--theme-accent);
+  --color-gvault-ornate: var(--theme-ornate);
+  --color-gvault-text-on-accent: var(--theme-text-on-accent);
+  --font-display: var(--theme-font);
+  --theme-logo-filter: var(--logo-filter);
+}
+
+:root {
+  /* Tema P33R (Persona 5 + Expedition 33) */
+  --theme-dark: #050505;
+  --theme-card: #0a0a0a;
+  --theme-accent: #e51a22;
+  --theme-ornate: #d4af37;
+  --theme-text-on-accent: #ffffff;
+  --theme-font: "Cinzel", serif;
+  --logo-filter: none;
+}
+
+[data-theme="POGR"] {
+  /* Tema POGR (Persona 3 Reload + God of War) */
+  --theme-dark: #020617; /* Slate 950 - Dark ocean */
+  --theme-card: #0f172a; /* Slate 900 */
+  --theme-accent: #0ea5e9; /* Sky 500 - P3 Azure Blue */
+  --theme-ornate: #94a3b8; /* Frost/Silver from Leviathan Axe */
+  --theme-text-on-accent: #ffffff;
+  --theme-font: "Cinzel", serif;
+  --logo-filter: hue-rotate(210deg) saturate(1.2);
+}
+
+[data-theme="P2077R"] {
+  /* Tema P2077R (Persona 4 + Cyberpunk 2077) */
+  --theme-dark: #09090b; /* Zinc 950 */
+  --theme-card: #18181b; /* Zinc 900 */
+  --theme-accent: #fce300; /* Cyberpunk/P4 Yellow */
+  --theme-ornate: #00f0ff; /* Neon Cyan */
+  --theme-text-on-accent: #000000;
+  --theme-font: "Cinzel", serif;
+  --logo-filter: hue-rotate(60deg) saturate(2);
 }
 
 #root {

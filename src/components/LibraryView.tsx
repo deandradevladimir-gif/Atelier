@@ -93,7 +93,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
       
       {/* Novedades y Recientes (Only show if we are not deep into a platform and searching) */}
       {!selectedPlatform && !searchQuery && (
-        <RecentGamesCarousel games={games} onAction={onGameAction} />
+        <RecentGamesCarousel games={games} onAction={onGameAction} onSelectGame={onSelectGame} />
       )}
 
       {/* Separator */}

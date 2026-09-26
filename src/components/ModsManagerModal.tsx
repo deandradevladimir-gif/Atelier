@@ -9,9 +9,14 @@ interface ModsManagerModalProps {
   onModsUpdated: (enabledMods: string[]) => void;
 }
 
+interface ModInfo {
+  name: string;
+  is_local: boolean;
+}
+
 export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClose, onModsUpdated }) => {
   const [tab, setTab] = useState<'mods'|'gamepad'>('mods');
-  const [availableMods, setAvailableMods] = useState<string[]>([]);
+  const [availableMods, setAvailableMods] = useState<ModInfo[]>([]);
   const [enabledMods, setEnabledMods] = useState<string[]>(game.metadata.enabled_mods || []);
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -41,7 +46,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
   const fetchCloudMods = async () => {
     try {
       setLoading(true);
-      const mods = await invoke<string[]>('fetch_cloud_mods', { installDir: game._installedDir || '', gameId: game.id });
+      const mods = await invoke<ModInfo[]>('fetch_cloud_mods', { installDir: game._installedDir || '', gameId: game.id });
       setAvailableMods(mods);
     } catch (e) {
       console.error('Error fetching mods:', e);
@@ -113,60 +118,93 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
 
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[200] backdrop-blur-sm">
-      <div className="bg-gvault-card border border-slate-700 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-        <div className="p-6 border-b border-slate-700 bg-slate-800/50 flex justify-between items-center">
+      <div className="bg-black border-[2px] border-gvault-ornate w-full max-w-2xl overflow-hidden shadow-[0_0_50px_rgba(197,160,89,0.15)] flex flex-col max-h-[90vh]">
+        <div className="p-6 border-b-[2px] border-gvault-ornate/40 flex justify-between items-center relative">
+          <div className="absolute top-0 left-0 w-2 h-full bg-gvault-ornate/50" />
           <div>
-            <h2 className="text-2xl font-black text-white uppercase tracking-widest">Extras & Mods</h2>
-            <p className="text-[11px] text-slate-400 mt-1 font-mono">Gestor de Parches y Joysticks</p>
+            <h2 className="text-3xl font-black font-display text-white uppercase tracking-[0.2em] drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">
+              GESTOR DE EXTRAS
+            </h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white text-2xl transition-colors">×</button>
+          <button onClick={onClose} className="text-gvault-ornate hover:text-white text-2xl transition-colors font-bold">×</button>
         </div>
 
-        <div className="flex border-b border-slate-700 bg-slate-800/30">
-          <button onClick={() => setTab('mods')} className={`flex-1 py-3 text-[11px] font-bold uppercase tracking-wider ${tab === 'mods' ? 'text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'}`}>Mods / Parches</button>
-          <button onClick={() => setTab('gamepad')} className={`flex-1 py-3 text-[11px] font-bold uppercase tracking-wider ${tab === 'gamepad' ? 'text-gvault-accent border-b-2 border-gvault-accent bg-gvault-accent/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'}`}>Virtual Gamepad</button>
+        <div className="flex border-b-[1px] border-gvault-ornate/30 px-6 pt-4 gap-4">
+          <button onClick={() => setTab('mods')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'mods' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MODS</button>
+          <button onClick={() => setTab('gamepad')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'gamepad' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MANDOS</button>
         </div>
 
-        <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+        <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-8 bg-black/50">
           {tab === 'mods' && (
             <>
               {loading ? (
                 <div className="flex justify-center items-center py-12"><div className="animate-spin w-8 h-8 border-4 border-gvault-accent border-t-transparent rounded-full"/></div>
               ) : (
-                <div className="space-y-4">
-                  <div className="bg-slate-900/50 p-4 border border-slate-700 rounded-xl">
-                    <h3 className="font-bold text-white mb-2 uppercase tracking-widest text-[10px]">Añadir Nuevo Mod</h3>
-                    <div className="flex gap-2">
-                      <input type="text" value={uploadModName} onChange={e => setUploadModName(e.target.value)} placeholder="Nombre del Mod (ej: HD_Textures)" className="flex-1 bg-slate-800 border border-slate-700 p-2 rounded text-[11px] text-white" disabled={isProcessing}/>
-                      <button onClick={uploadNewMod} disabled={!uploadModName || isProcessing} className="px-4 py-2 bg-gvault-accent hover:bg-blue-600 text-white font-bold text-[10px] uppercase tracking-widest rounded disabled:opacity-50">{isProcessing ? 'Procesando...' : 'Empaquetar y Subir'}</button>
+                <div className="space-y-8">
+                  <div className="border border-gvault-ornate/40 p-5 relative">
+                    <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                    <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-5">EMPAQUETAR MODIFICACIONES LOCALES</h3>
+                    <div className="flex gap-4 items-center">
+                      <input 
+                        type="text" 
+                        value={uploadModName} 
+                        onChange={e => setUploadModName(e.target.value)} 
+                        placeholder="Nombre corto del Mod (ej: TexturasHI)" 
+                        className="flex-1 bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c]" 
+                        disabled={isProcessing}
+                      />
+                      <button 
+                        onClick={uploadNewMod} 
+                        disabled={!uploadModName || isProcessing} 
+                        className="px-6 py-3 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[10px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50"
+                      >
+                        {isProcessing ? 'PROCESANDO...' : 'SUBIR MOD'}
+                      </button>
                     </div>
-                    {isProcessing && <p className="text-[10px] text-gvault-accent mt-2">{progressMsg}</p>}
+                    {isProcessing && <p className="text-[10px] text-gvault-accent mt-3 font-bold uppercase tracking-widest">{progressMsg}</p>}
                   </div>
 
-                  <div>
-                    <h3 className="font-bold text-slate-300 mb-3 uppercase tracking-widest text-[10px]">Mods Disponibles</h3>
-                    {availableMods.length === 0 ? (
-                      <p className="text-slate-500 text-[11px]">No hay mods disponibles para este juego.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {availableMods.map(mod => {
-                          const isGamepad = mod.startsWith('Gamepad_');
+                  <div className="border border-gvault-ornate/40 p-5 relative">
+                    <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                    <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-5">MODS EN LA NUBE</h3>
+                    <div className="space-y-3">
+                      {availableMods.filter(m => !m.name.startsWith('Gamepad_')).length === 0 ? (
+                        <p className="text-[#8e9bb0] text-[10px] uppercase font-bold tracking-wider">No hay mods guardados en la nube.</p>
+                      ) : (
+                        availableMods.map(modInfo => {
+                          const isGamepad = modInfo.name.startsWith('Gamepad_');
                           if (isGamepad) return null;
+                          const mod = modInfo.name;
                           const isEnabled = enabledMods.includes(mod);
                           return (
-                            <div key={mod} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-700 rounded-lg">
-                              <div className="flex items-center gap-3">
-                                <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod)} className="w-4 h-4 accent-gvault-accent" />
-                                <span className="text-[11px] font-mono text-white">{mod}</span>
+                            <div key={mod} className="flex items-center justify-between py-4 border-[1px] border-gvault-ornate/30 px-5 bg-[#050505]">
+                              <div className="flex items-center gap-5">
+                                <label className="flex items-center cursor-pointer relative">
+                                  <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod)} className="peer sr-only" />
+                                  <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                                    {isEnabled && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
+                                  </div>
+                                </label>
+                                <span className="text-[15px] font-black tracking-[0.2em] text-[#d4d4d4] uppercase">{mod}</span>
+                                {!modInfo.is_local && (
+                                  <span className="px-3 py-1 bg-[#3a0b0f] text-[#ff4b4b] border-[1px] border-[#ff4b4b]/30 text-[9px] font-black uppercase tracking-widest rounded-sm">
+                                    NO DESCARGADO
+                                  </span>
+                                )}
                               </div>
-                              <button onClick={() => downloadCloudMod(mod)} className="text-[10px] text-slate-400 hover:text-white px-3 py-1 bg-slate-800 rounded">
-                                Descargar
-                              </button>
+                              {!modInfo.is_local && (
+                                <button 
+                                  onClick={() => downloadCloudMod(mod)} 
+                                  className="px-8 py-3 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[10px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                                >
+                                  DESCARGAR
+                                </button>
+                              )}
                             </div>
                           );
-                        })}
-                      </div>
-                    )}
+                        })
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -174,39 +212,82 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
           )}
 
           {tab === 'gamepad' && (
-            <div className="space-y-6">
-              <div className="bg-slate-900/50 p-4 border border-slate-700 rounded-xl space-y-4">
-                <h3 className="font-bold text-white uppercase tracking-widest text-[10px]">Crear Configuración de Mando</h3>
-                <p className="text-[10px] text-slate-400">Si el juego no detecta tu mando, puedes emular uno de Xbox 360 (x360ce) o usar un mapeador de teclado a mando.</p>
+            <div className="space-y-8">
+              <div className="border border-gvault-ornate/40 p-5 relative">
+                <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-1">CREAR NUEVA CONFIGURACIÓN</h3>
+                <p className="text-[10px] text-[#8e9bb0] uppercase tracking-wider font-bold mb-5">ADAPTA TU MANDO A ESTE JUEGO. SE GUARDARÁ EN LA NUBE PARA USARLA CUANDO QUIERAS.</p>
                 
-                <div className="flex gap-4">
-                  <label className="flex items-center gap-2 text-[11px] text-slate-300">
-                    <input type="radio" checked={gamepadMode === 'x360ce'} onChange={() => setGamepadMode('x360ce')} className="accent-gvault-accent" />
-                    x360ce (Emulador Xbox)
-                  </label>
+                <div className="flex gap-4 items-center">
+                  <div className="flex-1 relative">
+                    <select 
+                      value={gamepadMode} 
+                      onChange={e => setGamepadMode(e.target.value)} 
+                      className="w-full bg-[#1a1a1a] appearance-none border-l-[2px] border-gvault-accent border-y-[1px] border-r-[1px] border-gvault-ornate/30 p-3 text-[12px] text-white outline-none cursor-pointer pr-10"
+                    >
+                      <option value="native" className="bg-[#1a1a1a] text-white">Nativo (Forzar Lutris/joy.cpl)</option>
+                      <option value="x360ce" className="bg-[#1a1a1a] text-white">x360ce (Mandos Genéricos)</option>
+                      <option value="antimicrox" className="bg-[#1a1a1a] text-white">AntiMicroX (Mapeo a Teclado)</option>
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gvault-ornate">
+                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                    </div>
+                  </div>
+                  
+                  <input 
+                    type="text" 
+                    value={gamepadName} 
+                    onChange={e => setGamepadName(e.target.value)} 
+                    placeholder="Nombre (ej: Mando PS4)" 
+                    className="flex-1 bg-transparent border-b-[1px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c]" 
+                    disabled={isProcessing}
+                  />
+                  
+                  <button 
+                    onClick={createGamepadConfig} 
+                    disabled={!gamepadName || isProcessing} 
+                    className="px-6 py-3 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[10px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50"
+                  >
+                    GUARDAR
+                  </button>
                 </div>
-                
-                <div className="flex gap-2">
-                  <input type="text" value={gamepadName} onChange={e => setGamepadName(e.target.value)} placeholder="Nombre para este layout (ej: Layout_Volante)" className="flex-1 bg-slate-800 border border-slate-700 p-2 rounded text-[11px] text-white" disabled={isProcessing}/>
-                  <button onClick={createGamepadConfig} disabled={!gamepadName || isProcessing} className="px-4 py-2 bg-gvault-accent hover:bg-blue-600 text-white font-bold text-[10px] uppercase tracking-widest rounded disabled:opacity-50">Crear Layout</button>
-                </div>
-                {isProcessing && <p className="text-[10px] text-gvault-accent mt-2">{progressMsg}</p>}
+                {isProcessing && <p className="text-[10px] text-gvault-accent mt-3 font-bold uppercase tracking-widest">{progressMsg}</p>}
               </div>
 
-              <div>
-                <h3 className="font-bold text-slate-300 mb-3 uppercase tracking-widest text-[10px]">Layouts Guardados</h3>
-                <div className="space-y-2">
-                  {availableMods.filter(m => m.startsWith('Gamepad_')).length === 0 ? (
-                    <p className="text-slate-500 text-[11px]">No hay layouts guardados.</p>
+              <div className="border border-gvault-ornate/40 p-5 relative">
+                <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-5">CONFIGURACIONES EN LA NUBE</h3>
+                <div className="space-y-3">
+                  {availableMods.filter(m => m.name.startsWith('Gamepad_')).length === 0 ? (
+                    <p className="text-[#8e9bb0] text-[10px] uppercase font-bold tracking-wider">No hay layouts guardados en la nube.</p>
                   ) : (
-                    availableMods.filter(m => m.startsWith('Gamepad_')).map(mod => {
+                    availableMods.filter(m => m.name.startsWith('Gamepad_')).map(modInfo => {
+                      const mod = modInfo.name;
                       const isEnabled = enabledMods.includes(mod);
                       return (
-                        <div key={mod} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-700 rounded-lg">
-                          <div className="flex items-center gap-3">
-                            <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod, true)} className="w-4 h-4 accent-gvault-accent" />
-                            <span className="text-[11px] font-mono text-white">{mod.replace('Gamepad_', '')}</span>
+                        <div key={mod} className="flex items-center justify-between py-3 border-b-[1px] border-gvault-ornate/20">
+                          <div className="flex items-center gap-4">
+                            <label className="flex items-center cursor-pointer relative">
+                              <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod, true)} className="peer sr-only" />
+                              <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                                {isEnabled && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
+                              </div>
+                            </label>
+                            <span className="text-[14px] font-black tracking-[0.2em] text-[#d4d4d4] uppercase">{mod.replace('Gamepad_', '')}</span>
+                            {!modInfo.is_local && (
+                              <span className="px-2 py-1 bg-[#3a0b0f] text-[#ff4b4b] border-[1px] border-[#ff4b4b]/30 text-[8px] font-black uppercase tracking-widest rounded-sm">
+                                NO DESCARGADO
+                              </span>
+                            )}
                           </div>
+                          {!modInfo.is_local && (
+                            <button 
+                              onClick={() => downloadCloudMod(mod)} 
+                              className="px-6 py-2 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[10px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                            >
+                              DESCARGAR
+                            </button>
+                          )}
                         </div>
                       );
                     })
@@ -217,8 +298,8 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
           )}
         </div>
         
-        <div className="mt-auto pt-6 border-t-2 border-gvault-ornate/50 flex justify-end p-6 bg-slate-900/80">
-          <button onClick={onClose} className="px-8 py-3 bg-gvault-accent hover:bg-white text-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_20px_rgba(229,26,34,0.5)] transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">Cerrar</button>
+        <div className="mt-auto pt-6 border-t-[2px] border-gvault-ornate/40 flex justify-end p-6 bg-black">
+          <button onClick={onClose} className="px-10 py-3 bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">CERRAR</button>
         </div>
       </div>
     </div>

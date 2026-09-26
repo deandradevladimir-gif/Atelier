@@ -57,7 +57,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
   const searchSteamGridDB = async () => {
     if (!title) { alert('Por favor ingresa un título para buscar.'); return; }
-    if (!sgdbApiKey) { alert('Necesitas configurar tu API Key de SteamGridDB en la configuración (engranaje) primero.'); return; }
+    if (!sgdbApiKey) { alert('Necesitas configurar tu API Key de SteamGridDB en la configuración primero.'); return; }
     try {
       const res = await invoke<string>('search_steamgriddb', { title, apiKey: sgdbApiKey });
       const data = JSON.parse(res);
@@ -77,7 +77,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
     if (!title) { alert('El título es obligatorio.'); return; }
     setIsSaving(true);
     try {
-      await invoke('edit_game_metadata', {
+      const result = await invoke<string>('edit_game_metadata', {
         installDir,
         gameId: game.id,
         title,
@@ -90,9 +90,14 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
         unlockedAchievements: Array.from(unlockedAchievements),
         useGoldberg,
       });
+      
+      if (result) {
+        alert('AVISO:\n' + result);
+      }
+      
       onSuccess();
     } catch (e) {
-      alert('Error al guardar: ' + e);
+      alert('Error crítico al guardar: ' + e);
       setIsSaving(false);
     }
   };
@@ -153,144 +158,175 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
   const GENRE_OPTIONS = ['Acción', 'Aventura', 'RPG', 'Estrategia', 'Simulación', 'Deportes', 'Carreras', 'Plataformas', 'Puzzle', 'Terror', 'Indie', 'Multijugador'];
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-      <div className="bg-gvault-card border border-slate-700 rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl relative">
-        <h2 className="text-2xl font-bold text-white mb-6">Editar Metadata del Juego</h2>
-
-        {isSaving ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="w-16 h-16 border-4 border-gvault-accent border-t-transparent rounded-full animate-spin mb-6" />
-            <p className="text-lg text-slate-300 animate-pulse text-center">Guardando en Google Drive...</p>
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[200] backdrop-blur-sm">
+      <div className="bg-black border-[2px] border-gvault-ornate w-full max-w-2xl overflow-hidden shadow-[0_0_50px_rgba(197,160,89,0.15)] flex flex-col max-h-[90vh]">
+        <div className="p-6 border-b-[2px] border-gvault-ornate/40 flex justify-between items-center relative">
+          <div className="absolute top-0 left-0 w-2 h-full bg-gvault-ornate/50" />
+          <div>
+            <h2 className="text-3xl font-black font-display text-white uppercase tracking-[0.2em] drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">
+              EDITAR METADATA
+            </h2>
+            <p className="text-[11px] text-gvault-ornate mt-1 font-mono uppercase tracking-widest">{game.title}</p>
           </div>
-        ) : (
-          <div className="space-y-6">
-            {/* Title + Developer */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2 sm:col-span-1">
-                <div className="flex justify-between items-center mb-1">
-                  <label className="block text-[11px] text-slate-400">Título del Juego *</label>
-                  <div className="flex gap-3">
-                    <button onClick={searchSteamGridDB} className="text-[10px] text-gvault-accent font-black uppercase tracking-widest hover:text-white transition-colors">
-                      Autocomplete SGDB
+          <button onClick={onClose} className="text-gvault-ornate hover:text-white text-2xl transition-colors font-bold">×</button>
+        </div>
+
+        <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-8 bg-black/50">
+          {isSaving ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="w-16 h-16 border-4 border-gvault-accent border-t-transparent rounded-full animate-spin mb-6" />
+              <p className="text-[12px] text-gvault-ornate uppercase tracking-widest font-black animate-pulse text-center">GUARDANDO EN GOOGLE DRIVE...</p>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              
+              <div className="border border-gvault-ornate/40 p-5 relative space-y-4">
+                <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                <div className="flex justify-between items-center">
+                  <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px]">DATOS PRINCIPALES</h3>
+                  <div className="flex gap-2">
+                    <button onClick={searchSteamGridDB} className="px-3 py-1 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+                      SGDB
                     </button>
-                    <button onClick={searchSteam} className="text-[10px] text-blue-400 font-black uppercase tracking-widest hover:text-white transition-colors">
-                      Steam
+                    <button onClick={searchSteam} className="px-3 py-1 bg-[#111] border-[1px] border-[#3b82f6]/50 hover:bg-[#3b82f6] hover:text-white text-[#3b82f6] font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+                      STEAM
                     </button>
                   </div>
                 </div>
-                <input
-                  type="text" value={title} onChange={e => setTitle(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-gvault-accent"
-                />
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <label className="block text-[11px] text-slate-400 mb-1">Desarrollador</label>
-                <input
-                  type="text" value={developer} onChange={e => setDeveloper(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-gvault-accent"
-                />
-              </div>
-            </div>
-
-            {/* Steam AppID */}
-            <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Steam AppID</label>
-              <input
-                type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-gvault-accent font-mono"
-                placeholder="ej: 292030"
-              />
-            </div>
-
-            {/* Use Goldberg */}
-            <div className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-              <input
-                type="checkbox" id="goldberg" checked={useGoldberg} onChange={e => setUseGoldberg(e.target.checked)}
-                className="w-4 h-4 accent-gvault-accent"
-              />
-              <label htmlFor="goldberg" className="text-[11px] text-slate-300 cursor-pointer">
-                Usar Goldberg Emulator (Steam multi-local)
-              </label>
-            </div>
-
-            {/* Image URLs */}
-            <div className="space-y-3">
-              <h3 className="text-[11px] font-bold text-slate-300 uppercase tracking-widest">Imágenes</h3>
-              {[
-                { label: 'Banner (Hero)', value: banner, set: setBanner },
-                { label: 'Cover (600x900)', value: cover, set: setCover },
-                { label: 'Logo', value: logo, set: setLogo },
-              ].map(({ label, value, set }) => (
-                <div key={label}>
-                  <label className="block text-[10px] text-slate-500 mb-1">{label}</label>
-                  <input
-                    type="text" value={value} onChange={e => set(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-[11px] focus:outline-none focus:border-gvault-accent font-mono"
-                  />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">TÍTULO DEL JUEGO *</label>
+                    <input
+                      type="text" value={title} onChange={e => setTitle(e.target.value)}
+                      className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">DESARROLLADOR</label>
+                    <input
+                      type="text" value={developer} onChange={e => setDeveloper(e.target.value)}
+                      className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">STEAM APPID</label>
+                    <input
+                      type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)}
+                      placeholder="Ej: 292030"
+                      className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
+                    />
+                  </div>
                 </div>
-              ))}
-            </div>
-
-            {/* Genres */}
-            <div>
-              <label className="block text-[11px] text-slate-400 mb-2">Géneros</label>
-              <div className="flex flex-wrap gap-2">
-                {GENRE_OPTIONS.map(g => (
-                  <button
-                    key={g} onClick={() => toggleGenre(g)}
-                    className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-colors ${genres.has(g) ? 'bg-gvault-accent text-white border-transparent' : 'border-slate-700 text-slate-400 hover:border-gvault-accent'}`}
-                  >
-                    {g}
-                  </button>
-                ))}
               </div>
-            </div>
 
-            {/* Achievements */}
-            {availableAchievements.length > 0 && (
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-2">Logros Desbloqueados ({unlockedAchievements.size}/{availableAchievements.length})</label>
-                <div className="max-h-40 overflow-y-auto space-y-1 custom-scrollbar pr-1">
-                  {availableAchievements.map((ach: any) => (
-                    <div key={ach.name} className="flex items-center gap-2">
+              <div className="border border-gvault-ornate/40 p-5 relative">
+                <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">IMÁGENES Y ARTE</h3>
+                <div className="space-y-4">
+                  {[
+                    { label: 'BANNER (HERO)', value: banner, set: setBanner },
+                    { label: 'COVER (600x900)', value: cover, set: setCover },
+                    { label: 'LOGO', value: logo, set: setLogo },
+                  ].map(({ label, value, set }) => (
+                    <div key={label}>
+                      <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">{label}</label>
                       <input
-                        type="checkbox" checked={unlockedAchievements.has(ach.name)}
-                        onChange={() => toggleAchievement(ach.name)}
-                        className="accent-gvault-accent"
+                        type="text" value={value} onChange={e => set(e.target.value)}
+                        className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[10px] text-white outline-none placeholder:text-[#3d495c] font-mono"
                       />
-                      <span className="text-[10px] text-slate-300">{ach.displayName || ach.name}</span>
                     </div>
                   ))}
                 </div>
               </div>
-            )}
 
-            {/* Wine/Prefix actions */}
-            <div className="border-t border-slate-700 pt-4 space-y-2">
-              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3">Acciones Avanzadas (Wine)</h3>
-              <button
-                onClick={syncCloudPrefix} disabled={isSyncingPrefix}
-                className="w-full text-left px-4 py-2 rounded-lg border border-slate-700 text-[11px] text-slate-300 hover:bg-slate-700 transition-colors disabled:opacity-50"
-              >
-                {isSyncingPrefix ? 'Subiendo Prefix...' : '☁️ Subir Prefix de Wine a la nube'}
-              </button>
-              <button
-                onClick={repackAndUploadBaseGame}
-                className="w-full text-left px-4 py-2 rounded-lg border border-amber-900/50 text-[11px] text-amber-400 hover:bg-amber-900/20 transition-colors"
-              >
-                📦 Reempaquetar y subir juego base a la nube
-              </button>
+              <div className="border border-gvault-ornate/40 p-5 relative">
+                <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">GÉNEROS</h3>
+                <div className="flex flex-wrap gap-3">
+                  {GENRE_OPTIONS.map(g => (
+                    <button
+                      key={g} onClick={() => toggleGenre(g)}
+                      className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] border-[1px] ${genres.has(g) ? 'bg-gvault-accent border-gvault-accent text-white' : 'bg-[#111] border-gvault-ornate/30 text-gvault-ornate/60 hover:border-gvault-ornate hover:text-gvault-ornate'}`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {availableAchievements.length > 0 && (
+                <div className="border border-gvault-ornate/40 p-5 relative">
+                  <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
+                  <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">LOGROS ({unlockedAchievements.size}/{availableAchievements.length})</h3>
+                  <div className="max-h-40 overflow-y-auto space-y-2 custom-scrollbar pr-2">
+                    {availableAchievements.map((ach: any) => {
+                      const isUnlocked = unlockedAchievements.has(ach.name);
+                      return (
+                        <div key={ach.name} className="flex items-center gap-4 py-2 border-b-[1px] border-gvault-ornate/10 hover:bg-white/5 transition-colors px-2">
+                          <label className="flex items-center cursor-pointer relative shrink-0">
+                            <input type="checkbox" checked={isUnlocked} onChange={() => toggleAchievement(ach.name)} className="peer sr-only" />
+                            <div className="w-4 h-4 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                              {isUnlocked && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
+                            </div>
+                          </label>
+                          {ach.icon && (
+                            <img src={ach.icon} alt={ach.name} className={`w-8 h-8 object-cover border-[1px] border-gvault-ornate/40 transition-all shrink-0 ${!isUnlocked ? 'grayscale opacity-50' : 'shadow-[0_0_8px_rgba(212,175,55,0.2)]'}`} />
+                          )}
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[11px] text-[#d4d4d4] uppercase font-bold tracking-wider truncate">{ach.displayName || ach.name}</span>
+                            {ach.description && <span className="text-[9px] text-[#8e9bb0] italic truncate" title={ach.description}>{ach.description}</span>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="border border-[#ff4b4b]/40 p-5 relative">
+                <div className="absolute top-0 left-0 w-1 h-full bg-[#ff4b4b]/50" />
+                <h3 className="font-black text-[#ff4b4b] uppercase tracking-widest text-[11px] mb-4">OPCIONES AVANZADAS</h3>
+                <div className="space-y-4">
+                  <label className="flex items-center gap-4 p-4 border-[1px] border-gvault-ornate/30 bg-[#050505] cursor-pointer hover:border-gvault-ornate transition-colors">
+                    <input type="checkbox" checked={useGoldberg} onChange={e => setUseGoldberg(e.target.checked)} className="peer sr-only" />
+                    <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                      {useGoldberg && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
+                    </div>
+                    <div>
+                      <div className="font-black tracking-widest text-white uppercase text-[11px]">USAR GOLDBERG EMULATOR</div>
+                      <div className="text-[9px] text-[#8e9bb0] uppercase font-bold tracking-wider">Habilita multijugador local Steam (LAN)</div>
+                    </div>
+                  </label>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <button
+                      onClick={syncCloudPrefix} disabled={isSyncingPrefix}
+                      className="px-4 py-3 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] disabled:opacity-50"
+                    >
+                      {isSyncingPrefix ? 'SUBIENDO...' : 'SUBIR PREFIX DE WINE'}
+                    </button>
+                    <button
+                      onClick={repackAndUploadBaseGame}
+                      className="px-4 py-3 bg-[#3a0b0f] border-[1px] border-[#ff4b4b]/50 hover:bg-[#ff4b4b] hover:text-white text-[#ff4b4b] font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
+                    >
+                      REEMPAQUETAR JUEGO BASE
+                    </button>
+                  </div>
+                </div>
+              </div>
+
             </div>
-          </div>
-        )}
-
+          )}
+        </div>
+        
         {!isSaving && (
-          <div className="p-4 border-t border-slate-700 bg-slate-800/80 flex justify-end gap-3 mt-6 -mx-6 -mb-6 rounded-b-2xl">
-            <button onClick={onClose} className="px-6 py-2 rounded-lg font-bold text-slate-300 hover:bg-slate-700 transition-colors">
-              Cancelar
+          <div className="mt-auto pt-6 border-t-[2px] border-gvault-ornate/40 flex justify-end gap-4 p-6 bg-black">
+            <button onClick={onClose} className="px-10 py-3 bg-[#111] border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-ornate hover:text-black font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+              CANCELAR
             </button>
-            <button onClick={handleSave} className="px-6 py-2 rounded-lg font-bold bg-gvault-accent hover:bg-gvault-accent/90 text-white shadow-lg shadow-gvault-accent/20 transition-all">
-              Guardar Cambios
+            <button onClick={handleSave} className="px-10 py-3 bg-gvault-accent text-white hover:bg-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_20px_rgba(229,26,34,0.5)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+              GUARDAR CAMBIOS
             </button>
           </div>
         )}

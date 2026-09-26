@@ -21,11 +21,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
   return (
     <div className="min-h-screen bg-gvault-dark flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 p-8 rounded-2xl max-w-md w-full shadow-2xl text-center">
-        <div className="w-24 h-24 mx-auto mb-6 bg-slate-800 rounded-2xl flex items-center justify-center border border-slate-700 shadow-[0_0_15px_rgba(56,189,248,0.3)]">
-          <span className="text-4xl font-black text-gvault-accent">L</span>
+      <div className="bg-gvault-card border border-gvault-ornate/20 p-8 rounded-2xl max-w-md w-full shadow-2xl text-center [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
+        <div className="w-24 h-24 mx-auto mb-6 bg-black rounded-2xl flex items-center justify-center border border-gvault-accent/50 shadow-[0_0_20px_var(--color-gvault-accent)]">
+          <span className="text-5xl font-display font-black text-gvault-accent">L</span>
         </div>
-        <h1 className="text-3xl font-black text-white mb-2 tracking-tight">Bienvenido a Ludus</h1>
+        <h1 className="text-3xl font-display font-black text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-gvault-ornate mb-2 tracking-widest uppercase">Bienvenido a Atelier</h1>
         <p className="text-slate-400 mb-8">Inicia sesión con Google Drive para continuar</p>
         
         {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-6 text-[11px]">{error}</div>}

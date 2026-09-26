@@ -1,6 +1,7 @@
 // @ts-nocheck
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { ModsManagerModal } from './ModsManagerModal';
 
 export enum GameState {
   CLOUD = "CLOUD",
@@ -30,6 +31,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
   const [isLoadingSteam, setIsLoadingSteam] = useState(false);
   const [showExtras, setShowExtras] = useState(false); // Used for EditGameModal (cg) in original code
   const [isManuallyMounted, setIsManuallyMounted] = useState(false);
+  const [steamFetchError, setSteamFetchError] = useState<string | null>(null);
 
   useEffect(() => {
     if (game && (game.currentState === GameState.LOCAL || game.currentState === GameState.MOUNTED)) {
@@ -40,26 +42,40 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
   }, [game]);
 
   useEffect(() => {
-    const appid = game.metadata?.steam_appid;
-    if (appid) {
+    const rawAppid = game.metadata?.steam_appid;
+    if (rawAppid) {
+      const appid = rawAppid.toString().trim();
       setIsLoadingSteam(true);
-      invoke("fetch_steam_app_details", { appid: appid.toString() })
+      setSteamFetchError(null);
+      invoke("fetch_steam_app_details", { appid })
         .then((res: any) => {
-          const parsed = JSON.parse(res);
-          const data = parsed[appid]?.data;
-          if (data) {
-            setSteamData(data);
-            if (data.movies && data.movies.length > 0) {
-              const movie = data.movies[0];
-              const url = movie.webm?.max || movie.mp4?.max || `https://video.akamai.steamstatic.com/store_trailers/${movie.id}/movie_max.mp4`;
-              setCurrentMedia({ type: "video", url: url.replace("http://", "https://") });
-            } else if (data.screenshots && data.screenshots.length > 0 && data.screenshots[0].path_full) {
-              setCurrentMedia({ type: "image", url: data.screenshots[0].path_full.replace("http://", "https://") });
+          try {
+            const parsed = JSON.parse(res);
+            // Steam might return the data under a different appid key than the one requested if there are redirects
+            const firstApp = Object.values(parsed)[0] as any;
+            const data = firstApp?.data;
+            if (data) {
+              setSteamData(data);
+              if (data.movies && data.movies.length > 0) {
+                const movie = data.movies[0];
+                const url = movie.webm?.max || movie.mp4?.max || `https://video.akamai.steamstatic.com/store_trailers/${movie.id}/movie_max.mp4`;
+                setCurrentMedia({ type: "video", url: url.replace("http://", "https://") });
+              } else if (data.screenshots && data.screenshots.length > 0 && data.screenshots[0].path_full) {
+                setCurrentMedia({ type: "image", url: data.screenshots[0].path_full.replace("http://", "https://") });
+              }
+            } else {
+              setSteamFetchError(`Data empty. Raw response: ${res.substring(0, 150)}`);
             }
+          } catch (e: any) {
+            setSteamFetchError("Parse error: " + e.message + "\nRes: " + res.substring(0, 100));
           }
         })
-        .catch(console.error)
+        .catch((e: any) => {
+          setSteamFetchError("Fetch error: " + e);
+        })
         .finally(() => setIsLoadingSteam(false));
+    } else {
+      setSteamFetchError("No Steam AppID in game metadata");
     }
   }, [game]);
 
@@ -306,6 +322,11 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
             <div className="bg-black/60 p-6 border-[1px] border-gvault-ornate/40 shadow-xl relative">
               <div className="absolute top-0 left-0 w-2 h-full bg-gvault-ornate/50" />
               <p className="text-slate-300 text-[11px] leading-relaxed mb-6 font-medium" dangerouslySetInnerHTML={{ __html: steamData?.short_description || "Juego en tu bóveda." }} />
+              {steamFetchError && (
+                <div className="bg-red-500/20 text-red-300 text-xs p-2 rounded mb-6 border border-red-500/50">
+                  ⚠️ Steam Sync Error: {steamFetchError}
+                </div>
+              )}
               
               <div className="space-y-3 text-[10px]">
                 {steamData?.release_date?.date && (
@@ -332,24 +353,6 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                     {g}
                   </span>
                 ))}
-              </div>
-
-              <div className="mt-6 flex flex-wrap gap-2">
-                <button
-                  className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px]"
-                  onClick={() => onAction("config", game)}
-                >
-                  Ajustes
-                </button>
-                {game.category !== "emulator" && (
-                  <button
-                    className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex-1 min-w-[200px] flex items-center justify-center gap-2"
-                    onClick={syncLutrisConfig}
-                    title="Subir YAML de Lutris actualizado a G-Vault"
-                  >
-                    Sync Lutris Config
-                  </button>
-                )}
               </div>
             </div>
 
@@ -378,7 +381,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                 `}
               >
                 <div className="absolute inset-0 bg-white/20 -translate-x-full group-hover:translate-x-full transition-transform duration-500 skew-x-12" />
-                <span className="relative z-10 drop-shadow-md flex items-center">
+                <span className="relative z-10 drop-shadow-md flex items-center justify-center w-full">
                   {isSyncing && (
                     <svg className="w-8 h-8 animate-spin text-gvault-accent mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -418,6 +421,15 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                         </button>
                       </div>
                       <div className="flex justify-between gap-2">
+                        {game.category !== "emulator" && (
+                          <button
+                            onClick={syncLutrisConfig}
+                            className="flex-1 py-2 bg-black border-[1px] border-gvault-ornate/50 text-[9px] font-black uppercase tracking-widest text-gvault-ornate hover:bg-gvault-ornate hover:text-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
+                            title="Subir YAML de Lutris actualizado a G-Vault"
+                          >
+                            SYNC LUTRIS
+                          </button>
+                        )}
                         <button
                           onClick={async () => {
                             try {
@@ -466,8 +478,17 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
         </div>
       </div>
 
-      {/* El modal cg no lo tenemos completamente, pero sabemos que edita mods de lutris. Lo omitimos o llamamos a EditGameModal si existe. */}
-      {/* {showExtras && <EditGameModal game={game} onClose={() => setShowExtras(false)} />} */}
+      {showExtras && (
+        <ModsManagerModal 
+          game={game} 
+          onClose={() => setShowExtras(false)} 
+          onModsUpdated={(enabledMods) => {
+            if (onUpdateGame) {
+              onUpdateGame({ ...game, _enabledMods: enabledMods });
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

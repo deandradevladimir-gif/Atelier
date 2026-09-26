@@ -8,7 +8,7 @@ const MultiplayerPanel = () => {
   const [mode, setMode] = useState("select");
   const [hostNetworkName, setHostNetworkName] = useState(() => {
     const gen = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `LUDUS-${gen()}-${gen()}-${gen()}`;
+    return `ATELIER-${gen()}-${gen()}-${gen()}`;
   });
   const [hostNetworkSecret, setHostNetworkSecret] = useState(() => {
     const gen = () => Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -397,7 +397,7 @@ const MultiplayerPanel = () => {
                     e.stopPropagation();
                     const gen = () => Math.random().toString(36).substring(2, 6).toUpperCase();
                     const pwd = `${gen()}-${gen()}-${gen()}`;
-                    setHostNetworkName(`LUDUS-${pwd}`);
+                    setHostNetworkName(`ATELIER-${pwd}`);
                     setHostNetworkSecret(pwd);
                   }} className="text-[10px] font-black text-gvault-ornate hover:text-white flex items-center bg-black px-4 py-2 border border-gvault-ornate transition-colors w-full justify-center uppercase tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="mr-3">
@@ -457,7 +457,7 @@ const MultiplayerPanel = () => {
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div>
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Nombre de la Red del Amigo</label>
-                  <input type="text" value={joinNetworkName} placeholder="ludus-abcd" onChange={e => setJoinNetworkName(e.target.value)} className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
+                  <input type="text" value={joinNetworkName} placeholder="atelier-abcd" onChange={e => setJoinNetworkName(e.target.value)} className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent transition-colors font-mono tracking-wider [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner" />
                 </div>
                 <div>
                   <label className="text-[10px] text-gvault-ornate uppercase font-black tracking-widest mb-2 block">Contraseña</label>

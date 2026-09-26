@@ -22,12 +22,12 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
         <button 
           onClick={() => { setActiveTab("library"); onSelectCategory(id); }}
           className={`w-[105%] -ml-6 pl-10 pr-6 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex justify-between items-center mb-4 mt-2
-            ${isActive ? "text-white bg-gvault-accent border-l-[4px] border-gvault-ornate shadow-lg [clip-path:polygon(0_0,100%_0,95%_100%,0_100%)]" : "text-slate-400 hover:text-white hover:bg-slate-900"}
+            ${isActive ? "text-gvault-text-on-accent bg-gvault-accent border-l-[4px] border-gvault-ornate shadow-lg [clip-path:polygon(0_0,100%_0,95%_100%,0_100%)]" : "text-slate-400 hover:text-white hover:bg-slate-900"}
           `}
         >
           <span>{label}</span>
           {count !== undefined && (
-            <span className={`text-[10px] px-2 py-0.5 rounded-full ${isActive ? "border border-red-500 bg-red-900/50" : "border border-slate-700 text-slate-500"}`}>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full ${isActive ? "border border-gvault-text-on-accent bg-black/20 text-gvault-text-on-accent shadow-inner" : "border border-slate-700 text-slate-500"}`}>
               {count}
             </span>
           )}
@@ -62,7 +62,7 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
         <button 
           onClick={() => { setActiveTab("library"); onSelectCategory("all"); }} 
           className={`w-full text-left px-5 py-3 text-[12px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-3 rounded-md
-          ${activeTab === "library" ? "bg-gvault-accent text-white shadow-lg" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
+          ${activeTab === "library" ? "bg-gvault-accent text-gvault-text-on-accent shadow-lg" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
           MI BIBLIOTECA
@@ -70,7 +70,7 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
         <button 
           onClick={() => { setActiveTab("emulators"); }} 
           className={`w-full text-left px-5 py-3 text-[12px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-3 rounded-md
-          ${activeTab === "emulators" ? "bg-gvault-accent text-white shadow-lg" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
+          ${activeTab === "emulators" ? "bg-gvault-accent text-gvault-text-on-accent shadow-lg" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           EMULADORES

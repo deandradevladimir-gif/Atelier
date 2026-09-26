@@ -4,9 +4,10 @@ import { Game, GameState } from '../types';
 interface RecentGamesCarouselProps {
   games: Game[];
   onAction: (action: string, game: Game) => void;
+  onSelectGame: (game: Game) => void;
 }
 
-const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onAction }) => {
+const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onAction, onSelectGame }) => {
   const recentGames = [...games]
     .filter(g => g.metadata.last_played || g.metadata.date_added)
     .sort((a, b) => {
@@ -29,7 +30,7 @@ const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onActi
           <div
             key={game.id}
             className="snap-start flex-shrink-0 w-[420px] h-[230px] relative group cursor-pointer"
-            onClick={() => onAction('play', game)}
+            onClick={() => onSelectGame(game)}
           >
             {/* Border Wrapper to support clip-path with border */}
             <div className="absolute inset-0 [clip-path:polygon(0_0,100%_0,93%_100%,0_100%)] bg-gvault-ornate/40 group-hover:bg-gvault-ornate transition-colors duration-500 p-[1px]">
@@ -78,10 +79,10 @@ const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onActi
                     className="bg-gvault-accent hover:bg-white text-white hover:text-black px-10 py-2.5 text-[11px] font-black uppercase tracking-[0.15em] shadow-[0_5px_10px_rgba(229,26,34,0.3)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onAction(game.currentState === GameState.LOCAL ? 'play' : 'download', game);
+                      onSelectGame(game);
                     }}
                   >
-                    {game.currentState === GameState.LOCAL ? 'JUGAR' : 'INSTALAR'}
+                    VER DETALLES
                   </button>
                 </div>
               </div>

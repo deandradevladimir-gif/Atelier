@@ -5,16 +5,17 @@ import { load } from '@tauri-apps/plugin-store';
 import { confirm } from '@tauri-apps/plugin-dialog';
 
 // Components
-import Grid from './components/Grid';
 import GameDetailsPage from './components/GameDetailsPage';
 import MultiplayerPanel from './components/MultiplayerPanel';
 import MirrorPairingModal from './components/MirrorPairingModal';
 import { ProfileView } from './components/ProfileView';
+import { EmulatorManager } from './components/EmulatorManager';
 import Sidebar from './components/Sidebar';
 import { SetupScreen } from './components/SetupScreen';
 import LibraryView from './components/LibraryView';
 import TransfersModal from './components/TransfersModal';
 import TransferMiniBar from './components/TransferMiniBar';
+import { AtelierLogo } from './components/AtelierLogo';
 
 // Modals
 import SettingsModal from './components/SettingsModal';
@@ -299,7 +300,8 @@ const App: React.FC = () => {
             installDir: game._installedDir || libraryDirs[0],
             gameId: game.id,
             platform: game.platform || "",
-            executablePath: game.executable_path || game.metadata?.executable_path || ""
+            executablePath: game.executable_path || game.metadata?.executable_path || "",
+            sgdbApiKey: sgdbApiKey
           });
         } else {
           const actualLutrisSlug = game.lutris_slug || game.metadata?.lutris_slug || game.id;
@@ -319,7 +321,8 @@ const App: React.FC = () => {
             gameId: game.id,
             useGoldberg: game.metadata?.use_goldberg || false,
             steamAppid: game.metadata?.steam_appid || "480",
-            playerName: profile?.name || "Player"
+            playerName: profile?.name || "Player",
+            enabledMods: game._enabledMods || game.metadata?.enabled_mods || []
           });
         }
       } catch (e) {
@@ -530,11 +533,9 @@ const App: React.FC = () => {
   // Si no hay perfil (ej. en desarrollo o si se saltó el login), creamos uno falso para no romper la UI
   const currentProfile = profile || {
     name: "Administrador",
-    email: "admin@ludus.local",
-    picture: "/ludus-logo.png" // Usamos el logo de Ludus como foto por defecto
+    email: "admin@atelier.local",
+    picture: "/atelier-logo.jpeg" // Usamos el logo de Atelier como foto por defecto
   };
-
-  const emulatorPlatforms = Array.from(new Set(games.filter(g => g.category === "emulator").map(g => g.platform || "Emulador"))).sort();
 
   return (
     <div className="flex flex-col h-screen bg-gvault-dark text-slate-100 overflow-hidden relative font-sans selection:bg-gvault-accent/30 selection:text-white">
@@ -543,8 +544,10 @@ const App: React.FC = () => {
       <header className="h-[72px] shrink-0 border-b-[2px] border-gvault-ornate/40 flex items-center justify-between px-6 bg-black z-30 shadow-lg relative">
         <div className="flex items-center gap-8 h-full">
           <div className="flex items-center gap-3 cursor-pointer h-full" onClick={() => { setActiveTab("library"); setSelectedGame(null); }}>
-            <img src="/ludus-logo.png" alt="LUDUS Logo" className="w-12 h-12 object-contain drop-shadow-[0_0_8px_rgba(229,26,34,0.8)]" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-            <h1 className="text-[28px] font-display font-bold tracking-[0.15em] text-white" style={{ textShadow: '0 0 10px rgba(229,26,34,0.8), 2px 2px 0px rgba(229,26,34,1)' }}>LUDUS</h1>
+            <div className="w-12 h-12 flex items-center justify-center drop-shadow-[0_0_8px_var(--color-gvault-accent)]">
+              <AtelierLogo className="w-full h-full" />
+            </div>
+            <h1 className="text-[28px] font-display font-bold tracking-[0.15em] text-white" style={{ textShadow: '0 0 10px var(--color-gvault-accent), 2px 2px 0px var(--color-gvault-accent)' }}>ATELIER</h1>
           </div>
           
           <nav className="flex items-center bg-[#111] border border-white/5 rounded-md p-1 ml-4 shadow-inner">
@@ -561,7 +564,7 @@ const App: React.FC = () => {
                   onClick={() => { setActiveTab(tab.id); setSelectedGame(null); setSelectedPlatform(null); }} 
                   className={`px-8 h-[34px] text-[11px] font-black tracking-[0.1em] uppercase transition-all duration-300 flex items-center justify-center ${
                     isActive 
-                    ? "bg-[#e51a22] text-white shadow-[0_0_15px_rgba(229,26,34,0.4)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" 
+                    ? "bg-gvault-accent text-gvault-text-on-accent shadow-[0_0_15px_var(--color-gvault-accent)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" 
                     : "bg-transparent text-slate-400 hover:text-white"
                   }`}
                 >
@@ -599,7 +602,7 @@ const App: React.FC = () => {
             <div className="px-4 h-full flex items-center border-r border-white/10 bg-[#111]">
               {/* Fake Storage Bar */}
               <div className="w-12 h-1.5 bg-[#222] rounded-full overflow-hidden">
-                <div className="bg-[#e51a22] h-full w-[45%]"></div>
+                <div className="bg-gvault-accent h-full w-[45%]"></div>
               </div>
             </div>
             <div className="px-5 h-full flex items-center text-[10px] font-bold tracking-[0.15em] text-gvault-ornate bg-[#0a0a0a] group-hover:bg-white/5 transition-colors">
@@ -704,36 +707,7 @@ const App: React.FC = () => {
               }
             />
           ) : activeTab === "emulators" ? (
-            <div className="p-8 max-w-[1600px] mx-auto w-full">
-              {selectedPlatform === null ? (
-                <>
-                  <h2 className="text-3xl font-black text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] mb-8">Consolas Clásicas</h2>
-                  {emulatorPlatforms.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-[50vh] text-slate-500 font-mono">
-                      <p>No se encontraron emuladores.</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                      {emulatorPlatforms.map(p => (
-                        <div key={p} onClick={() => setSelectedPlatform(p)} className="bg-gvault-card border-[2px] border-gvault-ornate/30 flex flex-col justify-center items-center cursor-pointer transition-all hover:border-gvault-ornate hover:shadow-[0_0_20px_rgba(197,160,89,0.15)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] aspect-[3/4] overflow-hidden relative group">
-                          <h3 className="text-3xl font-black font-display uppercase tracking-widest text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.8)] z-10">{p}</h3>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="pb-12">
-                  <div className="flex items-center gap-4 mb-8">
-                    <button onClick={() => setSelectedPlatform(null)} className="text-gvault-ornate hover:text-white flex items-center gap-2 bg-black px-4 py-2 border-[1px] border-gvault-ornate/50 uppercase text-[10px] font-black tracking-widest [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] hover:bg-gvault-ornate hover:text-black transition-colors">
-                      <span>←</span> VOLVER A CONSOLAS
-                    </button>
-                    <h2 className="text-3xl font-black text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">{selectedPlatform}</h2>
-                  </div>
-                  <Grid games={getFilteredGames()} friends={friends} onGameAction={handleGameAction} onSelectGame={setSelectedGame} />
-                </div>
-              )}
-            </div>
+            <EmulatorManager sgdbApiKey={sgdbApiKey} />
           ) : null}
         </div>
       </div>

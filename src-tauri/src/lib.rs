@@ -1608,7 +1608,7 @@ fn get_system_emulator(platform: &str) -> Option<String> {
     None
 }
 
-async fn ensure_emulator_installed(app: &tauri::AppHandle, platform: &str) -> Result<String, String> {
+async fn ensure_emulator_installed(app: &tauri::AppHandle, platform: &str, sgdb_api_key: &str) -> Result<String, String> {
     if let Some(sys_bin) = get_system_emulator(platform) {
         return Ok(sys_bin);
     }
@@ -1621,7 +1621,20 @@ async fn ensure_emulator_installed(app: &tauri::AppHandle, platform: &str) -> Re
     
     let emu_path = format!("{}/{}", emu_dir, info.executable);
     
+    let auto_id = info.name.to_lowercase().replace(" ", "-");
+    let default_cli = match platform {
+        "PS3" => "--no-gui \"%ROM%\"",
+        "Nintendo Switch" => "-f -g \"%ROM%\"",
+        "PS4" => "\"%ROM%\"",
+        "PS2" => "-fullscreen -batch \"%ROM%\"",
+        "PS1" => "-batch -fullscreen \"%ROM%\"",
+        "Wii" | "Wii U" => "-e \"%ROM%\"",
+        _ => "-fullscreen \"%ROM%\""
+    };
+
+    let sgdb_api_key_clone = sgdb_api_key.to_string();
     if std::path::Path::new(&emu_path).exists() {
+        check_and_add_profile(&auto_id, &info.name, platform, emu_path.clone(), default_cli, &sgdb_api_key_clone).await;
         return Ok(emu_path);
     }
     
@@ -1688,7 +1701,92 @@ async fn ensure_emulator_installed(app: &tauri::AppHandle, platform: &str) -> Re
         is_upload: false,
     });
     
+    check_and_add_profile(&auto_id, &info.name, platform, emu_path.clone(), default_cli, &sgdb_api_key_clone).await;
     Ok(emu_path)
+}
+
+async fn check_and_add_profile(auto_id: &str, info_name: &str, platform: &str, path_to_add: String, default_cli: &str, sgdb_api_key: &str) {
+    let mut emulators: Vec<EmulatorProfile> = get_local_emulators().unwrap_or_default();
+    if !emulators.iter().any(|e| e.id == auto_id) {
+        let mut logo_url = None;
+        if !sgdb_api_key.is_empty() {
+            if let Ok(res) = search_steamgriddb(info_name.to_string(), sgdb_api_key.to_string()).await {
+                if let Ok(json) = serde_json::from_str::<serde_json::Value>(&res) {
+                    if let Some(logo) = json.get("logo").and_then(|l| l.as_str()) {
+                        logo_url = Some(logo.to_string());
+                    }
+                }
+            }
+        }
+        emulators.push(EmulatorProfile {
+            id: auto_id.to_string(),
+            name: info_name.to_string(),
+            platform: platform.to_string(),
+            executable_path: path_to_add,
+            cli_arguments: default_cli.to_string(),
+            requires_wine: false,
+            logo_url,
+            custom_bg: None,
+        });
+        let home = std::env::var("HOME").unwrap_or_default();
+        let path = format!("{}/.config/ludus/emulators.json", home);
+        if let Ok(data) = serde_json::to_string_pretty(&emulators) {
+            let _ = std::fs::write(&path, data);
+        }
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+pub struct EmulatorProfile {
+    pub id: String,
+    pub name: String,
+    pub platform: String,
+    pub executable_path: String,
+    pub cli_arguments: String,
+    pub requires_wine: bool,
+    pub logo_url: Option<String>,
+    pub custom_bg: Option<String>,
+}
+
+#[tauri::command]
+fn get_local_emulators() -> Result<Vec<EmulatorProfile>, String> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let path = format!("{}/.config/ludus/emulators.json", home);
+    if !std::path::Path::new(&path).exists() {
+        return Ok(Vec::new());
+    }
+    let data = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&data).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn save_emulator_profile(profile: EmulatorProfile) -> Result<(), String> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let path = format!("{}/.config/ludus/emulators.json", home);
+    let mut emulators: Vec<EmulatorProfile> = get_local_emulators().unwrap_or_default();
+    
+    if let Some(existing) = emulators.iter_mut().find(|e| e.id == profile.id) {
+        *existing = profile;
+    } else {
+        emulators.push(profile);
+    }
+    
+    let data = serde_json::to_string_pretty(&emulators).map_err(|e| e.to_string())?;
+    std::fs::write(&path, data).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn delete_emulator_profile(id: String) -> Result<(), String> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let path = format!("{}/.config/ludus/emulators.json", home);
+    let mut emulators: Vec<EmulatorProfile> = get_local_emulators().unwrap_or_default();
+    
+    emulators.retain(|e| e.id != id);
+    
+    let data = serde_json::to_string_pretty(&emulators).map_err(|e| e.to_string())?;
+    std::fs::write(&path, data).map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -1698,20 +1796,34 @@ async fn run_emulator_game(
     game_id: String,
     platform: String,
     executable_path: String,
+    sgdb_api_key: String,
 ) -> Result<(), String> {
-    // 1. Download emulator if missing
-    let emu_path = ensure_emulator_installed(&app, &platform).await?;
-    
-    // 2. Determine target file/folder
-    let mut cmd = std::process::Command::new(&emu_path);
-    
-    // Only pass rom path if executable_path is not empty (empty means we just want to config the emulator)
+    // 1. Determine if we have a custom emulator profile
+    let mut custom_profile = None;
+    if let Ok(profiles) = get_local_emulators() {
+        if let Some(profile) = profiles.into_iter().find(|p| p.id == platform || p.platform == platform) {
+            custom_profile = Some(profile);
+        }
+    }
+
+    let emu_path = if let Some(ref profile) = custom_profile {
+        let path = profile.executable_path.clone();
+        if !std::path::Path::new(&path).exists() {
+            return Err(format!("El ejecutable del emulador personalizado no existe: {}", path));
+        }
+        path
+    } else {
+        // Fallback to auto-download/system
+        ensure_emulator_installed(&app, &platform, &sgdb_api_key).await?
+    };
+
+    // 2. Prepare Rom Path
+    let mut rom_path = String::new();
     if !executable_path.is_empty() {
         let real_sqfs_path = format!("{}/sqfs/{}.sqfs", install_dir, game_id);
-        let mut rom_path = format!("{}/{}", install_dir, executable_path);
-        
+        rom_path = format!("{}/{}", install_dir, executable_path);
+
         if std::path::Path::new(&real_sqfs_path).exists() {
-            // Check if it's an actual SquashFS image
             let mut is_squashfs = false;
             if let Ok(mut file) = std::fs::File::open(&real_sqfs_path) {
                 use std::io::Read;
@@ -1724,15 +1836,11 @@ async fn run_emulator_game(
             }
 
             if is_squashfs {
-                // Montar el squashfs usando squashfuse
                 let mount_ro = format!("{}/.local/share/ludus/mounts/{}_ro", std::env::var("HOME").unwrap_or_default(), game_id);
                 let _ = std::process::Command::new("fusermount").args(["-u", "-z", &mount_ro]).output();
                 let _ = std::fs::create_dir_all(&mount_ro);
-                
-                let output1 = std::process::Command::new("squashfuse")
-                    .args([&real_sqfs_path, &mount_ro])
-                    .output();
-                
+
+                let output1 = std::process::Command::new("squashfuse").args([&real_sqfs_path, &mount_ro]).output();
                 if let Ok(out) = output1 {
                     if !out.status.success() {
                         return Err(format!("Error montando el juego: {}", String::from_utf8_lossy(&out.stderr)));
@@ -1740,10 +1848,8 @@ async fn run_emulator_game(
                 } else {
                     return Err("No se pudo ejecutar squashfuse".to_string());
                 }
-                
                 rom_path = format!("{}/{}", mount_ro, executable_path);
             } else {
-                // Es un archivo único directo, usar el truco del hardlink
                 if std::path::Path::new(&rom_path).exists() {
                     let _ = std::fs::remove_file(&rom_path);
                 }
@@ -1752,26 +1858,82 @@ async fn run_emulator_game(
                 }
             }
         }
-        
-        if emu_path.to_lowercase().contains("pcsx2") {
-            cmd.args(["-fullscreen", "-slowboot", "-batch"]);
-        } else if emu_path.to_lowercase().contains("yuzu") || emu_path.to_lowercase().contains("ryujinx") || emu_path.to_lowercase().contains("eden") {
-            cmd.arg("-f");
+    }
+
+    // 3. Launch Command
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(mut perms) = std::fs::metadata(&emu_path).map(|m| m.permissions()) {
+            perms.set_mode(0o755);
+            let _ = std::fs::set_permissions(&emu_path, perms);
+        }
+    }
+    let mut cmd;
+    if let Some(profile) = custom_profile {
+        if profile.requires_wine {
+            cmd = std::process::Command::new("wine");
+            cmd.arg(&emu_path);
+        } else {
+            cmd = std::process::Command::new(&emu_path);
         }
         
-        cmd.arg(&rom_path);
+        if !executable_path.is_empty() {
+            let mut parsed_args = Vec::new();
+            let mut current_arg = String::new();
+            let mut in_quotes = false;
+            
+            for c in profile.cli_arguments.chars() {
+                match c {
+                    '"' => in_quotes = !in_quotes,
+                    ' ' if !in_quotes => {
+                        if !current_arg.is_empty() {
+                            parsed_args.push(current_arg.clone());
+                            current_arg.clear();
+                        }
+                    }
+                    _ => current_arg.push(c),
+                }
+            }
+            if !current_arg.is_empty() {
+                parsed_args.push(current_arg);
+            }
+            
+            let final_args: Vec<String> = parsed_args.into_iter().map(|arg| arg.replace("%ROM%", &rom_path)).collect();
+            cmd.args(final_args);
+        }
+    } else {
+        cmd = std::process::Command::new(&emu_path);
+        if !executable_path.is_empty() {
+            if emu_path.to_lowercase().contains("pcsx2") {
+                cmd.args(["-fullscreen", "-slowboot", "-batch"]);
+            } else if emu_path.to_lowercase().contains("yuzu") || emu_path.to_lowercase().contains("ryujinx") || emu_path.to_lowercase().contains("eden") {
+                cmd.arg("-f");
+            }
+            cmd.arg(&rom_path);
+        }
     }
-    
-    // 3. Launch Emulator
-    let child = cmd.spawn()
-        .map_err(|e| format!("Error iniciando emulador: {}", e))?;
-        
+
+    cmd.env_remove("LD_LIBRARY_PATH");
+
+    let mut child = cmd.spawn().map_err(|e| format!("Error iniciando emulador: {}", e))?;
     let child_pid = child.id();
     if let Ok(mut map) = get_pids().lock() {
         map.insert(game_id.clone(), child_pid);
     }
-    
-    // We just spawn it and return. Ludus will track it via pid.
+
+    use tauri::Emitter;
+    let _ = app.emit("game-started", game_id.clone());
+
+    let app_clone = app.clone();
+    std::thread::spawn(move || {
+        let _ = child.wait();
+        if let Ok(mut map) = get_pids().lock() {
+            map.remove(&game_id);
+        }
+        let _ = app_clone.emit("game-stopped", game_id);
+    });
+
     Ok(())
 }
 
@@ -1821,6 +1983,7 @@ async fn run_lutris_game(
     use_goldberg: Option<bool>,
     steam_appid: Option<String>,
     player_name: Option<String>,
+    enabled_mods: Option<Vec<String>>,
 ) -> Result<(), String> {
     let _home = std::env::var("HOME").unwrap_or_default();
     
@@ -1847,7 +2010,8 @@ async fn run_lutris_game(
         // --- 2. MOUNT SQFS IF EXISTS ---
         let sqfs_path = format!("{}/sqfs/{}.sqfs", dir, id);
         if Path::new(&sqfs_path).exists() {
-            let _ = mount_game(dir.clone(), id.clone(), vec![]).await;
+            let mods_to_mount = enabled_mods.unwrap_or_default();
+            let _ = mount_game(dir.clone(), id.clone(), mods_to_mount).await;
         }
 
         if root_path.as_os_str().is_empty() {
@@ -2120,16 +2284,17 @@ async fn download_own_catalog() -> Result<serde_json::Value, String> {
 }
 
 async fn upload_own_catalog(catalog: &serde_json::Value) -> Result<(), String> {
-    if let Ok(Some(gvault_id)) = social::get_folder_id("G-Vault").await {
-        social::upload_json_to_folder(&gvault_id, "catalogo.json", &catalog.to_string()).await?;
-        
-        let config_dir = get_app_dir();
-        let cache_path = format!("{}/catalog_cache.json", config_dir);
-        let _ = std::fs::write(&cache_path, serde_json::to_string(catalog).unwrap_or_default());
-        
-        Ok(())
-    } else {
-        Err("G-Vault folder not found".to_string())
+    let config_dir = get_app_dir();
+    let cache_path = format!("{}/catalog_cache.json", config_dir);
+    let _ = std::fs::write(&cache_path, serde_json::to_string(catalog).unwrap_or_default());
+
+    match social::get_folder_id("G-Vault").await {
+        Ok(Some(gvault_id)) => {
+            social::upload_json_to_folder(&gvault_id, "catalogo.json", &catalog.to_string()).await?;
+            Ok(())
+        },
+        Ok(None) => Err("G-Vault folder not found".to_string()),
+        Err(e) => Err(e)
     }
 }
 
@@ -2142,11 +2307,20 @@ async fn fetch_catalog(friend_library_ids: Option<Vec<String>>) -> Result<String
     });
     let config_dir = get_app_dir();
     let cache_path = format!("{}/catalog_cache.json", config_dir);
-    let mut catalog = serde_json::json!({
-        "version": "1.1",
-        "last_updated": "",
-        "games": []
-    });
+    
+    let mut catalog = if let Ok(cached) = std::fs::read_to_string(&cache_path) {
+        serde_json::from_str::<serde_json::Value>(&cached).unwrap_or_else(|_| serde_json::json!({
+            "version": "1.1",
+            "last_updated": "",
+            "games": []
+        }))
+    } else {
+        serde_json::json!({
+            "version": "1.1",
+            "last_updated": "",
+            "games": []
+        })
+    };
 
     if let Ok(token) = social::get_rclone_access_token().await {
         let client = reqwest::Client::new();
@@ -2291,13 +2465,9 @@ async fn fetch_catalog(friend_library_ids: Option<Vec<String>>) -> Result<String
             }
         }
     } else {
-        // Fallback to cache if no token (offline mode)
-        if let Ok(cached) = std::fs::read_to_string(&cache_path) {
-            let mut json = serde_json::from_str::<serde_json::Value>(&cached).unwrap_or(catalog);
-            if let Some(obj) = json.as_object_mut() {
-                obj.insert("is_offline".to_string(), serde_json::Value::Bool(true));
-            }
-            catalog = json;
+        // Fallback to offline flag
+        if let Some(obj) = catalog.as_object_mut() {
+            obj.insert("is_offline".to_string(), serde_json::Value::Bool(true));
         }
     }
 
@@ -2931,7 +3101,7 @@ async fn edit_game_metadata(
     steam_appid: String,
     unlocked_achievements: Vec<String>,
     use_goldberg: bool,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let tmp_dir = format!("{}/{}_edit", get_tmp_dir(&install_dir), game_id);
     std::fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
 
@@ -2997,11 +3167,14 @@ async fn edit_game_metadata(
         return Err("Formato de catálogo inválido.".to_string());
     }
 
-    upload_own_catalog(&catalog_json).await?;
+    let warning = match upload_own_catalog(&catalog_json).await {
+        Ok(_) => String::new(),
+        Err(e) => format!("Guardado local exitoso, pero falló la sincronización con la nube: {}", e),
+    };
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
 
-    Ok(())
+    Ok(warning)
 }
 
 #[tauri::command]
@@ -4687,11 +4860,17 @@ async fn launch_emulator_config(emulator_name: String) -> Result<(), String> {
     
     let mut cmd = Command::new(emu_path);
     cmd.stdout(Stdio::null()).stderr(Stdio::null());
+    cmd.env_remove("LD_LIBRARY_PATH");
     
     match cmd.spawn() {
         Ok(_) => Ok(()),
         Err(e) => Err(format!("Failed to launch emulator config: {}", e)),
     }
+}
+
+#[tauri::command]
+fn open_url(url: String) {
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
 }
 
 #[tauri::command]
@@ -4943,6 +5122,10 @@ pub fn run() {
             sync_lutris_config,
             run_lutris_game,
             run_emulator_game,
+            get_local_emulators,
+            save_emulator_profile,
+            open_url,
+            delete_emulator_profile,
             authenticate_drive,
             fetch_catalog,
             search_steam_game,

@@ -37,6 +37,12 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 }) => {
   const [category, setCategory] = useState<'pc' | 'emulator'>('pc');
   const [heroicGames, setHeroicGames] = useState<any[]>([]);
+  const [localEmulators, setLocalEmulators] = useState<any[]>([]);
+
+  React.useEffect(() => {
+    invoke('get_local_emulators').then((res: any) => setLocalEmulators(res)).catch(console.error);
+  }, []);
+
   const [showHeroic, setShowHeroic] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -256,14 +262,24 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           {/* Platform (emulator) */}
           {category === 'emulator' && (
             <div>
-              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Plataforma</label>
-              <select value={platform} onChange={e => setPlatform(e.target.value)}
-                style={{ colorScheme: 'dark' }}
-                className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate cursor-pointer">
-                {['Nintendo Switch', 'PS2', 'PS3', 'PS1', 'GBA', 'NDS', 'Wii'].map(p => (
-                  <option key={p} value={p} className="bg-black text-slate-200">{p}</option>
+              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Emulador Requerido (ID) *</label>
+              <input 
+                type="text" 
+                value={platform} 
+                onChange={e => setPlatform(e.target.value)} 
+                list="local-emulators"
+                placeholder="Ej: pcsx2, rpcs3..."
+                className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" 
+              />
+              <datalist id="local-emulators">
+                {localEmulators.map(emu => (
+                  <option key={emu.id} value={emu.id}>{emu.name}</option>
                 ))}
-              </select>
+                <option value="pcsx2">PCSX2</option>
+                <option value="rpcs3">RPCS3</option>
+                <option value="yuzu">Yuzu</option>
+                <option value="dolphin">Dolphin</option>
+              </datalist>
             </div>
           )}
 
