@@ -1,5 +1,5 @@
 import React from 'react';
-import { Game, GameState } from '../types';
+import { Game } from '../types';
 
 interface RecentGamesCarouselProps {
   games: Game[];
@@ -7,7 +7,7 @@ interface RecentGamesCarouselProps {
   onSelectGame: (game: Game) => void;
 }
 
-const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onAction, onSelectGame }) => {
+const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onSelectGame }) => {
   const recentGames = [...games]
     .filter(g => g.metadata.last_played || g.metadata.date_added)
     .sort((a, b) => {

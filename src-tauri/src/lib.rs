@@ -210,7 +210,7 @@ async fn start_google_login(_app: AppHandle) -> Result<UserProfile, String> {
     let client_secret = creds.client_secret;
     let redirect_uri = "http://127.0.0.1:3456";
     let auth_url = format!(
-        "https://accounts.google.com/o/oauth2/v2/auth?client_id={}&redirect_uri={}&response_type=code&scope=email%20profile",
+        "https://accounts.google.com/o/oauth2/v2/auth?client_id={}&redirect_uri={}&response_type=code&scope=email%20profile&prompt=select_account",
         client_id, redirect_uri
     );
 
@@ -312,31 +312,37 @@ fn verify_password(password: String, hash: String) -> bool {
 
 #[tauri::command]
 async fn fetch_user_profile() -> Result<Option<UserProfile>, String> {
-    let folder_id = crate::social::ensure_folder("G-Vault").await?;
-    let rclone_path = crate::social::get_rclone_bin();
-    let output = Command::new(&rclone_path)
-        .args(&[
-            "cat".to_string(),
-            format!("{}:user_profile.json", get_remote_name()),
-            "--drive-root-folder-id".to_string(),
-            folder_id,
-        ])
-        .output()
-        .map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                format!("Dependencia faltante: No se encontró 'rclone'. Por favor instálalo.")
-            } else {
-                e.to_string()
+    if let Ok(Some(gvault_id)) = crate::social::get_folder_id("G-Vault").await {
+        if let Ok(token) = crate::social::get_rclone_access_token().await {
+            let client = reqwest::Client::new();
+            
+            let query = format!("'{}' in parents and name = 'user_profile.json' and trashed = false", gvault_id);
+            let q_encoded = urlencoding::encode(&query);
+            let url = format!("https://www.googleapis.com/drive/v3/files?q={}&fields=files(id)", q_encoded);
+            
+            if let Ok(res) = client.get(&url).bearer_auth(&token).send().await {
+                if let Ok(search_json) = res.json::<serde_json::Value>().await {
+                    if let Some(files) = search_json.get("files").and_then(|f| f.as_array()) {
+                        if let Some(first) = files.first() {
+                            if let Some(file_id) = first.get("id").and_then(|v| v.as_str()) {
+                                let file_url = format!("https://www.googleapis.com/drive/v3/files/{}?alt=media", file_id);
+                                if let Ok(content_res) = client.get(&file_url).bearer_auth(&token).send().await {
+                                    if content_res.status().is_success() {
+                                        if let Ok(text) = content_res.text().await {
+                                            if let Ok(profile) = serde_json::from_str::<UserProfile>(&text) {
+                                                return Ok(Some(profile));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-        })?;
-
-    if output.status.success() {
-        let content = String::from_utf8_lossy(&output.stdout);
-        let profile: UserProfile = serde_json::from_str(&content).map_err(|e| e.to_string())?;
-        Ok(Some(profile))
-    } else {
-        Ok(None)
+        }
     }
+    Ok(None)
 }
 
 #[tauri::command]
@@ -2209,7 +2215,7 @@ async fn authenticate_drive() -> Result<(), String> {
         ])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
         .spawn()
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
@@ -3397,6 +3403,10 @@ async fn delete_google_credentials() -> Result<(), String> {
     let _output = Command::new(&rclone_bin)
         .args(["config", "delete", &get_remote_name()])
         .output();
+
+    // 3. Borrar la caché local de catálogo para que no aparezcan juegos de la cuenta vieja
+    let cache_path = format!("{}/catalog_cache.json", get_app_dir());
+    let _ = std::fs::remove_file(&cache_path);
 
     Ok(())
 }
@@ -5176,6 +5186,7 @@ pub fn run() {
             social::get_pending_requests,
             social::get_accepted_friends,
             social::accept_friend,
+            social::reject_friend,
             social::fetch_friends,
             social::sync_friends,
             social::remove_friend_access,

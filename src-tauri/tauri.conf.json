@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Ludus",
+  "productName": "Atelier",
   "version": "1.0.1",
   "identifier": "com.ludus.dev",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Ludus",
+        "title": "Atelier",
         "width": 1280,
         "height": 800,
         "minWidth": 800,

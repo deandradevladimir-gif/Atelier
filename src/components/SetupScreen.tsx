@@ -34,7 +34,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-slate-100 p-12 overflow-y-auto font-sans flex flex-col items-center justify-center">
+    <div className="min-h-screen bg-[#050505] text-neutral-100 p-12 overflow-y-auto font-sans flex flex-col items-center justify-center">
       <div className="max-w-4xl w-full mx-auto flex flex-col items-center">
         
         {/* Header Logo & Title */}
@@ -45,11 +45,11 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
           <h1 className="text-5xl font-display font-black mb-4 text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-gvault-ornate tracking-widest uppercase">
             Bienvenido a ATELIER
           </h1>
-          <p className="text-slate-400 text-xl">Configuración Inicial: Tus Propias Llaves</p>
+          <p className="text-neutral-400 text-xl">Configuración Inicial: Tus Propias Llaves</p>
         </div>
 
         {/* Main Content Box */}
-        <div className="bg-[#0a0a0a] border border-slate-800 rounded-3xl p-12 shadow-2xl mb-12 w-full">
+        <div className="bg-[#0a0a0a] border border-neutral-800 rounded-3xl p-12 shadow-2xl mb-12 w-full">
           
           <div className="mb-12">
             <h2 className="text-3xl font-bold text-white mb-6 tracking-tight">¿Por qué necesito hacer esto?</h2>
@@ -59,11 +59,11 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
           </div>
 
           {/* Tutorial Step by Step */}
-          <div className="bg-slate-900/50 border border-slate-700/50 rounded-2xl p-10 mb-10">
-            <h3 className="text-xl font-bold text-red-500 mb-8">Tutorial Paso a Paso</h3>
-            <ol className="space-y-6 text-slate-300 text-base leading-relaxed">
+          <div className="bg-black border border-gvault-accent/30 rounded-2xl p-10 mb-10 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]">
+            <h3 className="text-xl font-bold text-gvault-accent mb-8">Tutorial Paso a Paso</h3>
+            <ol className="space-y-6 text-neutral-300 text-base leading-relaxed">
               <li>
-                1. Ve a la <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline font-semibold">Consola de Google Cloud</a> (activa la Verificación en 2 pasos si te lo pide). Presiona <strong className="text-white font-semibold">Ctrl + O</strong>, haz clic en "<strong className="text-white font-semibold">Proyecto nuevo</strong>", ponle un nombre y dale a <strong className="text-white font-semibold">Crear</strong>. Luego, vuelve a presionar <strong className="text-white font-semibold">Ctrl + O</strong> y selecciona tu nuevo proyecto.
+                1. Ve a la <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer" className="text-gvault-ornate hover:underline font-semibold">Consola de Google Cloud</a> (activa la Verificación en 2 pasos si te lo pide). Presiona <strong className="text-white font-semibold">Ctrl + O</strong>, haz clic en "<strong className="text-white font-semibold">Proyecto nuevo</strong>", ponle un nombre y dale a <strong className="text-white font-semibold">Crear</strong>. Luego, vuelve a presionar <strong className="text-white font-semibold">Ctrl + O</strong> y selecciona tu nuevo proyecto.
               </li>
               <li>
                 2. Busca "<strong className="text-white font-semibold">Google Drive API</strong>" arriba, entra al primer resultado y dale a "<strong className="text-white font-semibold">Habilitar</strong>".
@@ -84,19 +84,19 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
           </div>
 
           {/* SteamGridDB Section */}
-          <div className="bg-slate-900/50 border border-slate-700/50 rounded-2xl p-10 mb-12">
-            <h3 className="text-xl font-bold text-red-500 mb-6">Integración con SteamGridDB (Opcional)</h3>
-            <p className="text-slate-300 mb-8 text-base leading-relaxed">
-              Atelier puede descargar automáticamente portadas, banners y logos para tus juegos. Para habilitarlo, crea una clave de API gratuita en <a href="https://steamgriddb.com/profile/preferences/api" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">steamgriddb.com/profile/preferences/api</a> e ingrésala abajo.
+          <div className="bg-black border border-gvault-accent/30 rounded-2xl p-10 mb-12 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]">
+            <h3 className="text-xl font-bold text-gvault-accent mb-6">Integración con SteamGridDB (Opcional)</h3>
+            <p className="text-neutral-300 mb-8 text-base leading-relaxed">
+              Atelier puede descargar automáticamente portadas, banners y logos para tus juegos. Para habilitarlo, crea una clave de API gratuita en <a href="https://steamgriddb.com/profile/preferences/api" target="_blank" rel="noreferrer" className="text-gvault-ornate hover:underline">steamgriddb.com/profile/preferences/api</a> e ingrésala abajo.
             </p>
             <div>
-              <label className="block text-[11px] font-bold text-slate-400 mb-3">SteamGridDB API Key (Bearer Token)</label>
+              <label className="block text-[11px] font-bold text-neutral-400 mb-3 uppercase tracking-widest">SteamGridDB API Key (Bearer Token)</label>
               <input
                 type="text"
                 placeholder="Ej: f4a8d... (Opcional)"
                 value={sgdbKey}
                 onChange={e => setSgdbKey(e.target.value)}
-                className="w-full bg-[#1e293b] border border-slate-700/80 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-slate-500 font-mono text-base transition-colors shadow-inner"
+                className="w-full bg-[#0a0a0a] border border-neutral-700 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-gvault-accent font-mono text-base transition-colors shadow-inner"
               />
             </div>
           </div>
@@ -104,23 +104,23 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
           {/* Inputs Section */}
           <div className="space-y-8 mb-12">
             <div>
-              <label className="block text-[11px] font-bold text-slate-400 mb-3">Google Client ID</label>
+              <label className="block text-[11px] font-bold text-neutral-400 mb-3 uppercase tracking-widest">Google Client ID</label>
               <input
                 type="text"
                 placeholder="Ej: 1938230...apps.googleusercontent.com"
                 value={clientId}
                 onChange={e => setClientId(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-slate-800 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-slate-600 font-mono text-base transition-colors shadow-inner"
+                className="w-full bg-[#0a0a0a] border border-neutral-700 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-gvault-accent font-mono text-base transition-colors shadow-inner"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-400 mb-3">Google Client Secret</label>
+              <label className="block text-[11px] font-bold text-neutral-400 mb-3 uppercase tracking-widest">Google Client Secret</label>
               <input
                 type="text"
                 placeholder="Ej: G0CSPX-xxxxxx_yyyyyy_zzzzzz"
                 value={clientSecret}
                 onChange={e => setClientSecret(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-slate-800 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-slate-600 font-mono text-base transition-colors shadow-inner"
+                className="w-full bg-[#0a0a0a] border border-neutral-700 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-gvault-accent font-mono text-base transition-colors shadow-inner"
               />
             </div>
           </div>
@@ -139,7 +139,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
             {isSaving ? "Guardando..." : "Guardar y Continuar"}
           </button>
           
-          <p className="text-center text-[11px] text-slate-500 mt-8 px-4">
+          <p className="text-center text-[11px] text-neutral-500 mt-8 px-4">
             Estas claves solo se guardarán localmente en tu computadora. Nunca se enviarán a ningún otro servidor.
           </p>
         </div>

@@ -25,6 +25,8 @@ import { EditGameModal } from './components/EditGameModal';
 import { CloudSaveConflictModal } from './components/CloudSaveConflictModal';
 import StorageManagerModal from './components/StorageManagerModal';
 
+import { LoginScreen } from './components/LoginScreen';
+
 import { GameState } from './types';
 
 const App: React.FC = () => {
@@ -32,6 +34,7 @@ const App: React.FC = () => {
   const [profile, setProfile] = useState<any>(null);
   const [games, setGames] = useState<any[]>([]);
   const [friends, setFriends] = useState<any[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<any[]>([]);
   
   const [store, setStore] = useState<any>(null);
   const [libraryDirs, setLibraryDirs] = useState<string[]>([]);
@@ -43,7 +46,63 @@ const App: React.FC = () => {
   const [sgdbApiKey, setSgdbApiKey] = useState("");
 
   const [isConfiguring, setIsConfiguring] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showPairingModal, setShowPairingModal] = useState(false);
+
+  const handleLoginSuccess = async (userProfile: any) => {
+    setProfile(userProfile);
+    setIsAuthenticated(true);
+    localStorage.setItem("gvault_profile", JSON.stringify(userProfile));
+    
+    // Al iniciar sesión exitosamente, cargamos el catálogo
+    const dirs = (await store?.get('libraryDirs') as string[]) || [];
+    fetchCatalogData(dirs, friends);
+  };
+
+  // Background sync for friends and requests
+  useEffect(() => {
+    if (!isAuthenticated || !profile) return;
+    let isMounted = true;
+
+    const syncSocial = async () => {
+      try {
+        // 1. Pending Requests
+        const reqStr = await invoke<string>('get_pending_requests').catch(() => '[]');
+        if (isMounted && reqStr) {
+          try { setPendingRequests(JSON.parse(reqStr)); } catch (e) { setPendingRequests(reqStr as any); }
+        }
+
+        // 2. Friends
+        const remoteFriendsStr = await invoke<string>('fetch_friends').catch(() => '[]');
+        let remoteFriends: any[] = JSON.parse(remoteFriendsStr || '[]');
+        remoteFriends = remoteFriends.filter(f => f.email !== profile.email);
+        
+        try {
+          const accepted = await invoke<any[]>('get_accepted_friends');
+          const validAccepted = accepted.filter(f => f.email && f.email !== profile.email);
+          const merged = [...remoteFriends, ...validAccepted];
+          const unique = Array.from(new Map(merged.map(item => [item.email, item])).values());
+          
+          if (isMounted) {
+            setFriends(unique);
+            localStorage.setItem("gvault_friends", JSON.stringify(unique));
+          }
+          await invoke('sync_friends', { friendsJson: JSON.stringify(unique) }).catch(console.error);
+        } catch (e) {
+          if (isMounted) setFriends(remoteFriends);
+        }
+      } catch (e) {
+        console.error("Social sync error", e);
+      }
+    };
+
+    syncSocial();
+    const interval = setInterval(syncSocial, 60000); // Sync every minute
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [isAuthenticated, profile]);
 
   const [transfers, setTransfers] = useState<Map<string, any>>(new Map());
 
@@ -119,6 +178,7 @@ const App: React.FC = () => {
     const savedProfile = localStorage.getItem("gvault_profile");
     if (savedProfile) {
       setProfile(JSON.parse(savedProfile));
+      setIsAuthenticated(true);
     }
 
     const initApp = async () => {
@@ -525,16 +585,29 @@ const App: React.FC = () => {
   if (isConfiguring) {
     return <SetupScreen onSetupComplete={async () => {
       setIsConfiguring(false);
-      const dirs = (await store?.get('libraryDirs') as string[]) || [];
-      fetchCatalogData(dirs, friends);
     }} />;
   }
 
-  // Si no hay perfil (ej. en desarrollo o si se saltó el login), creamos uno falso para no romper la UI
+  if (!isAuthenticated) {
+    return <LoginScreen 
+      onLoginSuccess={handleLoginSuccess} 
+      onOfflineLogin={() => {
+        setIsAuthenticated(true);
+        const loadOffline = async () => {
+          const dirs = (await store?.get('libraryDirs') as string[]) || [];
+          fetchCatalogData(dirs, friends);
+        };
+        loadOffline();
+      }} 
+      onResetConfig={() => setIsConfiguring(true)}
+    />;
+  }
+
+  // Si no hay perfil (ej. en desarrollo o modo offline), usamos uno falso para no romper la UI
   const currentProfile = profile || {
-    name: "Administrador",
-    email: "admin@atelier.local",
-    picture: "/atelier-logo.jpeg" // Usamos el logo de Atelier como foto por defecto
+    name: "Vladimir",
+    email: "vladimir@atelier.local",
+    picture: "/atelier-logo.jpeg"
   };
 
   return (
@@ -554,7 +627,7 @@ const App: React.FC = () => {
             {[
               { id: "library", label: "BIBLIOTECA" },
               { id: "downloads", label: "GESTOR DE RED", badge: transfers.size > 0 ? transfers.size : null },
-              { id: "profile", label: "MI PERFIL" },
+              { id: "profile", label: "MI PERFIL", badge: pendingRequests.length > 0 ? pendingRequests.length : null },
               { id: "multiplayer", label: "MULTIJUGADOR" }
             ].map(tab => {
               const isActive = activeTab === tab.id && !selectedGame;
@@ -687,8 +760,14 @@ const App: React.FC = () => {
                 setProfile(p);
                 invoke('save_user_profile', { profile: p }).catch(console.error);
               }}
-              games={games.filter(g => !g.friend_library_id)} 
-              friends={friends} 
+              games={games} 
+              friends={friends}
+              onFriendsChange={(f) => {
+                setFriends(f);
+                localStorage.setItem("gvault_friends", JSON.stringify(f));
+              }}
+              pendingRequests={pendingRequests}
+              onPendingRequestsChange={setPendingRequests}
             />
           ) : activeTab === "multiplayer" ? (
             <MultiplayerPanel />
@@ -727,8 +806,25 @@ const App: React.FC = () => {
           sgdbApiKey={sgdbApiKey}
           onClose={() => setShowSettings(false)}
           onUpdateDirs={handleUpdateSettings}
-          onResetCredentials={() => {}}
-          onLogout={() => {}}
+          onResetCredentials={async () => {
+            try {
+              await invoke('delete_google_credentials');
+              setIsConfiguring(true);
+              setIsAuthenticated(false);
+              setProfile(null);
+              localStorage.removeItem("gvault_profile");
+              setShowSettings(false);
+            } catch (e) {
+              console.error(e);
+              alert("Error al borrar credenciales");
+            }
+          }}
+          onLogout={() => {
+            setIsAuthenticated(false);
+            setProfile(null);
+            localStorage.removeItem("gvault_profile");
+            setShowSettings(false);
+          }}
         />
       )}
 

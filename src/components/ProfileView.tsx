@@ -11,6 +11,8 @@ interface ProfileViewProps {
   friends?: Friend[];
   onFriendsChange?: (friends: Friend[]) => void;
   onProfileChange?: (p: UserProfile) => void;
+  pendingRequests?: any[];
+  onPendingRequestsChange?: (reqs: any[]) => void;
 }
 
 interface SteamAchievement {
@@ -36,9 +38,8 @@ export const RANKS = [
   { xp: 100000, name: "Dios del Gaming" }
 ];
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friends = [], onFriendsChange, onProfileChange }) => {
+export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friends = [], pendingRequests = [], onFriendsChange, onProfileChange, onPendingRequestsChange }) => {
   const [friendList, setFriendList] = useState<Friend[]>(friends);
-  const [pendingRequests, setPendingRequests] = useState<any[]>([]);
   const [emailInput, setEmailInput] = useState('');
   const [showAddFriend, setShowAddFriend] = useState(false);
   const [achievementsMap, setAchievementsMap] = useState<Record<string, SteamAchievement[]>>({});
@@ -46,10 +47,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   const [selectedGameForAch, setSelectedGameForAch] = useState<GameUIState | null>(null);
   const [confirmAction, setConfirmAction] = useState<{type: 'remove' | 'block' | 'reset_picture', email?: string, name?: string} | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isSendingRequest, setIsSendingRequest] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState<any[]>([]);
   const [showXPDetails, setShowXPDetails] = useState(false);
   const [showPictureModal, setShowPictureModal] = useState(false);
+  
+  const [previewUser, setPreviewUser] = useState<Friend | null>(null);
   
   // Crop states
   const [cropImage, setCropImage] = useState<string | null>(null);
@@ -95,13 +99,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           console.warn('get_accepted_friends error:', e);
           setFriendList(remoteFriends);
         }
-
-        try {
-          const pending = await invoke<any[]>('get_pending_requests');
-          setPendingRequests(pending.filter(p => p.email !== profile?.email && !remoteFriends.some(f => f.email === p.email)));
-        } catch (e) {
-          console.error(e);
-        }
       } catch (e) {
         console.error("Error loading friends", e);
       }
@@ -109,14 +106,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   }, [profile?.email]);
 
   useEffect(() => {
-    const gamesWithSteam = games.filter(g => g.metadata?.steam_appid);
+    const myGames = games.filter(g => !g.friend_library_id);
+    const gamesWithSteam = myGames.filter(g => g.metadata?.steam_appid);
     gamesWithSteam.sort((a, b) => (b.metadata?.playtime_seconds || 0) - (a.metadata?.playtime_seconds || 0));
     
-    const selected = gamesWithSteam.length > 0 ? gamesWithSteam[0] : games.sort((a, b) => (b.metadata?.playtime_seconds || 0) - (a.metadata?.playtime_seconds || 0))[0];
+    const selected = gamesWithSteam.length > 0 ? gamesWithSteam[0] : myGames.sort((a, b) => (b.metadata?.playtime_seconds || 0) - (a.metadata?.playtime_seconds || 0))[0];
     setShowcaseGame(selected || null);
 
     // Fetch for top 3 games for progress bars
-    const top3 = games.slice(0, 3);
+    const top3 = myGames.slice(0, 3);
     top3.forEach(game => {
       if (game.metadata?.steam_appid) {
         invoke<string>('fetch_steam_achievements', { appid: game.metadata.steam_appid })
@@ -140,6 +138,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
       alert("No puedes enviarte una solicitud a ti mismo.");
       return;
     }
+    if (isSendingRequest) return;
+    
+    setIsSendingRequest(true);
     try {
       await invoke('send_friend_request', { email: emailInput });
       alert("Solicitud enviada a " + emailInput);
@@ -147,23 +148,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
       setEmailInput('');
     } catch (e) {
       alert("Error al enviar solicitud: " + e);
+    } finally {
+      setIsSendingRequest(false);
     }
   };
 
   const acceptRequest = async (email: string) => {
     try {
-      await invoke('accept_friend_request', { email });
-      setPendingRequests(prev => prev.filter(p => p.email !== email));
+      await invoke('accept_friend', { friendEmail: email, friendLibraryId: "" });
+      if (onPendingRequestsChange) {
+        onPendingRequestsChange(pendingRequests.filter(p => p.email !== email));
+      }
       alert("Amigo aceptado.");
     } catch (e) {
       console.error(e);
     }
   };
 
-  const rejectRequest = async (email: string) => {
-    setPendingRequests(prev => prev.filter(p => p.email !== email));
+  const rejectRequest = async (email: string, remote_social_id: string) => {
+    if (onPendingRequestsChange) {
+      onPendingRequestsChange(pendingRequests.filter(p => p.email !== email));
+    }
     try {
-      await invoke('reject_friend_request', { email });
+      await invoke('reject_friend', { email, remoteSocialId: remote_social_id });
     } catch (e) {
       console.error(e);
     }
@@ -183,12 +190,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
   if (!profile) return null;
 
-  const totalPlaytime = games.reduce((acc, g) => acc + (g.metadata?.playtime_seconds || 0), 0);
+  const myGames = games.filter(g => !g.friend_library_id);
+  const totalPlaytime = myGames.reduce((acc, g) => acc + (g.metadata?.playtime_seconds || 0), 0);
   const totalHours = Math.floor(totalPlaytime / 3600);
-  const localGames = games.filter(g => g.category !== 'emulator').length;
-  const level = Math.floor(10 + totalHours / 10 + localGames / 5);
+  const localGamesCount = myGames.filter(g => g.category !== 'emulator').length;
+  const level = Math.floor(10 + totalHours / 10 + localGamesCount / 5);
 
-  const totalXP = totalHours * 100 + localGames * 500;
+  const totalXP = totalHours * 100 + localGamesCount * 500;
   let rankName = RANKS[0].name;
   for (let i = 0; i < RANKS.length; i++) {
     if (totalXP >= RANKS[i].xp) {
@@ -312,7 +320,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           <div>
             <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">Progreso de Trofeos y Actividad</h2>
             <div className="space-y-3">
-              {games.slice(0, 3).map((game, i) => {
+              {myGames.slice(0, 3).map((game, i) => {
                 const gameAchievements = achievementsMap[game.id] || [];
                 const totalAch = gameAchievements.length;
                 let unlocked = game.metadata?.unlocked_achievements?.length || 0;
@@ -369,7 +377,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
             <div className="space-y-4">
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Propios</span>
-                <span className="text-[12px] font-black text-gvault-ornate">{localGames}</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{localGamesCount}</span>
               </div>
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos de Amigos</span>
@@ -377,7 +385,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
               </div>
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Descargas</span>
-                <span className="text-[12px] font-black text-gvault-ornate">{games.filter(g => g.currentState === GameInstallState.DOWNLOADING).length}</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{myGames.filter(g => g.currentState === GameInstallState.DOWNLOADING).length}</span>
               </div>
             </div>
           </div>
@@ -423,9 +431,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                 />
                 <button 
                   onClick={sendFriendRequest}
-                  className="w-full bg-gvault-accent text-white text-[10px] font-black uppercase tracking-widest py-2"
+                  disabled={isSendingRequest}
+                  className={`w-full text-white text-[10px] font-black uppercase tracking-widest py-2 flex justify-center items-center gap-2 transition-colors ${isSendingRequest ? 'bg-red-800 opacity-70 cursor-wait' : 'bg-gvault-accent hover:bg-red-600'}`}
                 >
-                  Añadir Amigo
+                  {isSendingRequest ? (
+                    <>
+                      <svg className="animate-spin h-3.5 w-3.5 text-white" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Enviando...
+                    </>
+                  ) : 'Añadir Amigo'}
                 </button>
               </div>
             )}
@@ -434,14 +451,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
               <div className="mb-6 space-y-2">
                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Solicitudes Pendientes</p>
                 {pendingRequests.map(p => (
-                  <div key={p.email} className="flex justify-between items-center bg-[#0a0a0a] border border-slate-800 p-2">
-                    <span className="text-[10px] font-medium truncate w-32">{p.name || p.email}</span>
-                    <div className="flex gap-1">
-                      <button onClick={() => acceptRequest(p.email)} className="w-5 h-5 bg-green-900/30 text-green-500 hover:bg-green-800 hover:text-white flex items-center justify-center border border-green-900/50">
-                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                  <div key={p.email} className="flex justify-between items-center bg-[#0a0a0a] border border-slate-800 p-2 group hover:border-gvault-ornate/50 transition-colors">
+                    <div className="flex items-center gap-3 overflow-hidden cursor-pointer" onClick={() => setPreviewUser({name: p.name || p.email, email: p.email, picture: p.picture})}>
+                      {p.picture ? (
+                        <img src={p.picture} alt={p.name} className="w-8 h-8 object-cover border border-gvault-ornate/60 shadow-[0_0_5px_rgba(212,175,55,0.2)] hover:scale-110 transition-transform" onError={(e) => { e.currentTarget.style.display='none'; }} />
+                      ) : (
+                        <div className="w-8 h-8 bg-slate-800 flex items-center justify-center border border-gvault-ornate/60 shadow-[0_0_5px_rgba(212,175,55,0.2)]">
+                          <span className="text-[12px] font-black text-white">{(p.name || p.email).charAt(0).toUpperCase()}</span>
+                        </div>
+                      )}
+                      <span className="text-[10px] font-medium truncate w-32 group-hover:text-white transition-colors">{p.name || p.email}</span>
+                    </div>
+                    <div className="flex gap-1 ml-2">
+                      <button onClick={() => acceptRequest(p.email)} className="w-6 h-6 bg-green-900/30 text-green-500 hover:bg-green-800 hover:text-white flex items-center justify-center border border-green-900/50 transition-all">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
                       </button>
-                      <button onClick={() => rejectRequest(p.email)} className="w-5 h-5 bg-red-900/30 text-red-500 hover:bg-red-800 hover:text-white flex items-center justify-center border border-red-900/50">
-                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      <button onClick={() => rejectRequest(p.email, p.remote_social_id)} className="w-6 h-6 bg-red-900/30 text-red-500 hover:bg-red-800 hover:text-white flex items-center justify-center border border-red-900/50 transition-all">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                       </button>
                     </div>
                   </div>
@@ -458,15 +484,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                   const bgColor = colors[i % colors.length];
                   return (
                   <div key={friend.email} className="flex items-center gap-4 p-3 bg-[#050505] border border-[#1a1a1a] hover:border-gvault-ornate/50 transition-colors group mb-3 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
-                    {friend.picture || friend.photo ? (
-                      <img src={friend.picture || friend.photo} alt={friend.name} className="w-10 h-10 object-cover border border-gvault-ornate shadow-[0_0_8px_rgba(212,175,55,0.4)]" onError={(e) => { e.currentTarget.style.display='none'; e.currentTarget.parentElement?.classList.add('fallback'); }} />
-                    ) : (
-                      <div className={`w-10 h-10 ${bgColor.startsWith('bg-') ? bgColor : `bg-[${bgColor}]`} flex items-center justify-center border border-gvault-ornate shadow-[0_0_8px_rgba(212,175,55,0.4)]`}>
-                        <span className="text-[14px] font-black text-white">{friend.name.charAt(0).toUpperCase()}</span>
-                      </div>
-                    )}
-                    <div className="flex-1 overflow-hidden">
-                      <p className="text-[11px] font-black text-white uppercase tracking-widest truncate">{friend.name}</p>
+                    <div className="cursor-pointer hover:scale-105 transition-transform" onClick={() => setPreviewUser({name: friend.name, email: friend.email, picture: friend.picture || friend.photo || ''})}>
+                      {friend.picture || friend.photo ? (
+                        <img src={friend.picture || friend.photo} alt={friend.name} className="w-10 h-10 object-cover border border-gvault-ornate shadow-[0_0_8px_rgba(212,175,55,0.4)]" onError={(e) => { e.currentTarget.style.display='none'; e.currentTarget.parentElement?.classList.add('fallback'); }} />
+                      ) : (
+                        <div className={`w-10 h-10 ${bgColor.startsWith('bg-') ? bgColor : `bg-[${bgColor}]`} flex items-center justify-center border border-gvault-ornate shadow-[0_0_8px_rgba(212,175,55,0.4)]`}>
+                          <span className="text-[14px] font-black text-white">{friend.name.charAt(0).toUpperCase()}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 overflow-hidden cursor-pointer" onClick={() => setPreviewUser({name: friend.name, email: friend.email, picture: friend.picture || friend.photo || ''})}>
+                      <p className="text-[11px] font-black text-white uppercase tracking-widest truncate group-hover:text-gvault-accent transition-colors">{friend.name}</p>
                       <p className="text-[9px] text-slate-400 uppercase truncate mt-0.5">{friend.email}</p>
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -658,12 +686,76 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
             <div className="mt-4 pt-4 border-t border-[#1a1a1a]">
               <p className="text-[9px] text-slate-500 uppercase tracking-widest leading-relaxed">
-                Gana XP sumando horas de juego ({totalHours}h = {totalHours * 100} XP) y añadiendo juegos a tu colección ({localGames} juegos = {localGames * 500} XP).
+                Gana XP sumando horas de juego ({totalHours}h = {totalHours * 100} XP) y añadiendo juegos a tu colección ({localGamesCount} juegos = {localGamesCount * 500} XP).
               </p>
             </div>
           </div>
         </div>
       )}
+
+      {/* PREVIEW USER MODAL */}
+      {previewUser && (() => {
+        const friendLibId = previewUser.library_id || previewUser.remote_library_id;
+        const fGames = games.filter(g => g.friend_library_id === friendLibId && friendLibId);
+        const fPlaytime = fGames.reduce((acc, g) => acc + (g.metadata?.playtime_seconds || 0), 0);
+        const fHours = Math.floor(fPlaytime / 3600);
+        const fLocalGames = fGames.filter(g => g.category !== 'emulator').length;
+        const fLevel = Math.floor(10 + fHours / 10 + fLocalGames / 5);
+        const fXP = fHours * 100 + fLocalGames * 500;
+        let fRank = RANKS[0].name;
+        for (let i = 0; i < RANKS.length; i++) {
+          if (fXP >= RANKS[i].xp) fRank = RANKS[i].name;
+        }
+
+        return (
+          <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+            <div className="bg-[#050505] border border-gvault-ornate/40 p-10 rounded shadow-2xl flex flex-col items-center gap-6 max-w-sm w-full relative">
+              <button onClick={() => setPreviewUser(null)} className="absolute top-4 right-4 text-neutral-500 hover:text-white transition-colors">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              
+              <div className="w-40 h-40 border-[2px] shadow-[0_0_25px_rgba(212,175,55,0.3)] overflow-hidden bg-[#111] border-gvault-ornate [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center relative group">
+                {previewUser.picture ? (
+                  <img src={previewUser.picture} alt={previewUser.name} className="w-full h-full object-cover" onError={(e) => e.currentTarget.style.display='none'} />
+                ) : (
+                  <span className="text-[4rem] font-black text-white">{previewUser.name.charAt(0).toUpperCase()}</span>
+                )}
+                {/* Level badge */}
+                <div className="absolute -bottom-2 right-2 bg-gvault-accent text-white w-10 h-10 flex items-center justify-center text-sm font-black transform rotate-12 shadow-lg border-2 border-[#111]">
+                  {fLevel}
+                </div>
+              </div>
+
+              <div className="text-center w-full">
+                <h3 className="text-xl font-black font-display text-white uppercase tracking-widest truncate mb-2">{previewUser.name}</h3>
+                <p className="text-xs text-gvault-accent font-bold uppercase tracking-widest truncate mb-4">{previewUser.email}</p>
+                
+                <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 flex flex-col gap-2 rounded">
+                  <div className="flex justify-between items-center border-b border-[#1a1a1a] pb-2">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                      <svg className="w-3 h-3 text-gvault-ornate" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      Rango
+                    </span>
+                    <span className="text-[11px] font-black text-white uppercase tracking-widest">{fRank}</span>
+                  </div>
+                  <div className="flex justify-between items-center border-b border-[#1a1a1a] pb-2">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Compatibles</span>
+                    <span className="text-[11px] font-black text-white uppercase tracking-widest">{fLocalGames}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Horas de Juego</span>
+                    <span className="text-[11px] font-black text-white uppercase tracking-widest">{fHours}h</span>
+                  </div>
+                </div>
+
+                {!friendLibId && (
+                  <p className="text-[9px] text-slate-500 mt-4 leading-relaxed uppercase">Nota: Aún no se ha sincronizado la biblioteca de este usuario o no es tu amigo, por lo que su nivel y rango reales podrían no mostrarse completamente.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* PICTURE PREVIEW MODAL */}
       {showPictureModal && (

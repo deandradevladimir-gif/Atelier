@@ -376,6 +376,29 @@ pub async fn accept_friend(friend_email: String, _friend_library_id: String) -> 
     Ok(())
 }
 
+#[tauri::command]
+pub async fn reject_friend(email: String, remote_social_id: String) -> Result<(), String> {
+    let token = get_rclone_access_token().await?;
+    let client = reqwest::Client::new();
+
+    // Eliminar nuestro acceso a la carpeta compartida por la otra persona (lo quita de Shared with me)
+    if !remote_social_id.is_empty() {
+        let url = format!("https://www.googleapis.com/drive/v3/files/{}", remote_social_id);
+        let _ = client.delete(&url).bearer_auth(&token).send().await;
+    }
+    
+    // Y opcionalmente podemos añadir su email a bloqueados para que no vuelva a aparecer pronto
+    if let Ok(mut blocked) = fetch_blocked_users().await.and_then(|s| serde_json::from_str::<Vec<serde_json::Value>>(&s).map_err(|e| e.to_string())) {
+        let exists = blocked.iter().any(|v| v.get("email").and_then(|e| e.as_str()) == Some(&email));
+        if !exists {
+            blocked.push(serde_json::json!({"email": email, "name": "Rechazado"}));
+            let _ = sync_blocked_users(serde_json::to_string(&blocked).unwrap_or_default()).await;
+        }
+    }
+    
+    Ok(())
+}
+
 /// Escanea carpetas "G-Vault" compartidas con nosotros (no propias) que contengan
 /// un profile.json — esas son personas que aceptaron nuestra solicitud de amistad.
 #[tauri::command]
