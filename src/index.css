@@ -14,7 +14,6 @@
 }
 
 :root {
-  /* Tema P33R (Persona 5 + Expedition 33) */
   --theme-dark: #050505;
   --theme-card: #0a0a0a;
   --theme-header: #000000;
@@ -27,26 +26,32 @@
 }
 
 [data-theme="POGR"] {
-  /* Tema POGR (Persona 3 Reload + God of War) */
-  --theme-dark: #020617; /* Slate 950 - Dark ocean */
-  --theme-card: #0f172a; /* Slate 900 */
+  --theme-dark: #020617;
+  /* Slate 950 - Dark ocean */
+  --theme-card: #0f172a;
+  /* Slate 900 */
   --theme-header: #020617;
-  --theme-accent: #0ea5e9; /* Sky 500 - P3 Azure Blue */
+  --theme-accent: #0ea5e9;
+  /* Sky 500 - P3 Azure Blue */
   --theme-button: #0ea5e9;
-  --theme-ornate: #94a3b8; /* Frost/Silver from Leviathan Axe */
+  --theme-ornate: #94a3b8;
+  /* Frost/Silver from Leviathan Axe */
   --theme-text-on-accent: #ffffff;
   --theme-font: "Cinzel", serif;
   --logo-filter: hue-rotate(210deg) saturate(1.2);
 }
 
 [data-theme="P2077R"] {
-  /* Tema P2077R (Persona 4 + Cyberpunk 2077) */
-  --theme-dark: #09090b; /* Zinc 950 */
-  --theme-card: #18181b; /* Zinc 900 */
+  --theme-dark: #09090b;
+  /* Zinc 950 */
+  --theme-card: #18181b;
+  /* Zinc 900 */
   --theme-header: #000000;
-  --theme-accent: #fce300; /* Cyberpunk/P4 Yellow */
+  --theme-accent: #fce300;
+  /* Cyberpunk/P4 Yellow */
   --theme-button: #fce300;
-  --theme-ornate: #00f0ff; /* Neon Cyan */
+  --theme-ornate: #00f0ff;
+  /* Neon Cyan */
   --theme-text-on-accent: #000000;
   --theme-font: "Cinzel", serif;
   --logo-filter: hue-rotate(60deg) saturate(2);
@@ -55,6 +60,7 @@
 #root {
   zoom: clamp(1, 0.8 + 0.3vw, 1.3);
 }
+
 body {
   background-color: var(--color-gvault-dark);
   color: white;
@@ -67,9 +73,11 @@ body {
   width: 6px;
   height: 6px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-track {
   background: var(--color-gvault-dark);
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: var(--color-gvault-ornate);
 }

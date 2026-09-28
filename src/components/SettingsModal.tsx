@@ -70,6 +70,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   });
   const [newThemeName, setNewThemeName] = useState("");
   const [editingThemeId, setEditingThemeId] = useState<string | null>(null);
+  const [confirmDeleteThemeId, setConfirmDeleteThemeId] = useState<string | null>(null);
 
   const handleSaveTheme = () => {
     if (!newThemeName.trim()) return;
@@ -302,18 +303,43 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             className="p-1 bg-red-500 hover:bg-red-600 text-white rounded cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (window.confirm(`¿Estás seguro de que quieres borrar el tema "${t.name}"?`)) {
-                                const upd = savedThemes.filter(x => x.id !== t.id);
-                                setSavedThemes(upd);
-                                localStorage.setItem("gvault_saved_themes", JSON.stringify(upd));
-                                if (currentTheme === t.id) setCurrentTheme("P33R");
-                                if (editingThemeId === t.id) handleCancelEdit();
-                              }
+                              setConfirmDeleteThemeId(t.id);
                             }}
                           >
                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                           </div>
                         </div>
+
+                        {confirmDeleteThemeId === t.id && (
+                          <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-2 z-20">
+                            <span className="text-[9px] font-bold text-white mb-2 text-center leading-tight">¿Borrar "{t.name}"?</span>
+                            <div className="flex gap-2">
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setConfirmDeleteThemeId(null);
+                                }}
+                                className="px-3 py-1 bg-gvault-dark border border-gvault-ornate/50 text-white text-[9px] rounded font-bold"
+                              >
+                                NO
+                              </button>
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const upd = savedThemes.filter(x => x.id !== t.id);
+                                  setSavedThemes(upd);
+                                  localStorage.setItem("gvault_saved_themes", JSON.stringify(upd));
+                                  if (currentTheme === t.id) setCurrentTheme("P33R");
+                                  if (editingThemeId === t.id) handleCancelEdit();
+                                  setConfirmDeleteThemeId(null);
+                                }}
+                                className="px-3 py-1 bg-red-600 hover:bg-red-500 text-white text-[9px] rounded font-bold"
+                              >
+                                SÍ
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </button>
                     ))}
                   </div>
