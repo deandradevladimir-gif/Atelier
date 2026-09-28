@@ -47,7 +47,7 @@ const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, game
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-white/5">
           <div className="flex items-center gap-3">
-            <svg className="w-8 h-8 text-gvault-accent drop-shadow-[0_0_10px_rgba(229,26,34,0.8)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg className="w-8 h-8 text-gvault-accent drop-shadow-[0_0_15px_var(--color-gvault-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
               <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
               <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
@@ -65,14 +65,14 @@ const StorageManagerModal: React.FC<StorageManagerModalProps> = ({ onClose, game
         <div className="flex px-6 pt-6 gap-2">
           <button 
             onClick={() => setActiveTab('cloud')}
-            className={`flex-1 flex justify-center items-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'cloud' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.3)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
+            className={`flex-1 flex justify-center items-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'cloud' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
             GOOGLE DRIVE
           </button>
           <button 
             onClick={() => setActiveTab('local')}
-            className={`flex-1 flex justify-center items-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'local' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.3)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
+            className={`flex-1 flex justify-center items-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${activeTab === 'local' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-black text-gvault-ornate hover:bg-white/5 border-t border-gvault-ornate/30'}`}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
             DISCO LOCAL

@@ -124,9 +124,9 @@ const LutrisConfigModal: React.FC<LutrisConfigModalProps> = ({ gameId, lutrisSlu
         </div>
 
         <div className="flex border-b-[1px] border-gvault-ornate/30 px-6 pt-4 gap-4">
-          <button onClick={() => setTab('wine')} className={`px-8 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'wine' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>GRÁFICOS / MOTOR</button>
-          <button onClick={() => setTab('system')} className={`px-8 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'system' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>SISTEMA / ENTORNO</button>
-          <button onClick={() => setTab('overrides')} className={`px-8 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'overrides' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>DLL OVERRIDES</button>
+          <button onClick={() => setTab('wine')} className={`px-8 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'wine' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>GRÁFICOS / MOTOR</button>
+          <button onClick={() => setTab('system')} className={`px-8 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'system' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>SISTEMA / ENTORNO</button>
+          <button onClick={() => setTab('overrides')} className={`px-8 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'overrides' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>DLL OVERRIDES</button>
         </div>
 
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-8 bg-black/50">
@@ -140,7 +140,7 @@ const LutrisConfigModal: React.FC<LutrisConfigModalProps> = ({ gameId, lutrisSlu
                     <label className="flex items-center space-x-4 p-4 border-[1px] border-gvault-ornate/40 bg-[#0a0a0a] cursor-pointer hover:border-gvault-ornate transition-colors relative">
                       <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/30" />
                       <input type="checkbox" checked={dxvk} onChange={e => setDxvk(e.target.checked)} className="peer sr-only" />
-                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center shrink-0">
+                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center shrink-0">
                         {dxvk && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                       </div>
                       <div>
@@ -152,7 +152,7 @@ const LutrisConfigModal: React.FC<LutrisConfigModalProps> = ({ gameId, lutrisSlu
                     <label className="flex items-center space-x-4 p-4 border-[1px] border-gvault-ornate/40 bg-[#0a0a0a] cursor-pointer hover:border-gvault-ornate transition-colors relative">
                       <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/30" />
                       <input type="checkbox" checked={vkd3d} onChange={e => setVkd3d(e.target.checked)} className="peer sr-only" />
-                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center shrink-0">
+                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center shrink-0">
                         {vkd3d && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                       </div>
                       <div>
@@ -164,7 +164,7 @@ const LutrisConfigModal: React.FC<LutrisConfigModalProps> = ({ gameId, lutrisSlu
                     <label className="flex items-center space-x-4 p-4 border-[1px] border-gvault-ornate/40 bg-[#0a0a0a] cursor-pointer hover:border-gvault-ornate transition-colors relative">
                       <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/30" />
                       <input type="checkbox" checked={esync} onChange={e => setEsync(e.target.checked)} className="peer sr-only" />
-                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center shrink-0">
+                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center shrink-0">
                         {esync && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                       </div>
                       <div>
@@ -176,7 +176,7 @@ const LutrisConfigModal: React.FC<LutrisConfigModalProps> = ({ gameId, lutrisSlu
                     <label className="flex items-center space-x-4 p-4 border-[1px] border-gvault-ornate/40 bg-[#0a0a0a] cursor-pointer hover:border-gvault-ornate transition-colors relative">
                       <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/30" />
                       <input type="checkbox" checked={fsync} onChange={e => setFsync(e.target.checked)} className="peer sr-only" />
-                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center shrink-0">
+                      <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center shrink-0">
                         {fsync && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                       </div>
                       <div>
@@ -323,7 +323,7 @@ const LutrisConfigModal: React.FC<LutrisConfigModalProps> = ({ gameId, lutrisSlu
           <button onClick={onClose} className="px-10 py-3 bg-[#111] border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-ornate hover:text-black font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
             CANCELAR
           </button>
-          <button onClick={handleSave} disabled={loading} className="px-10 py-3 bg-gvault-accent text-white hover:bg-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_20px_rgba(229,26,34,0.5)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50">
+          <button onClick={handleSave} disabled={loading} className="px-10 py-3 bg-gvault-accent text-white hover:bg-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50">
             GUARDAR CAMBIOS
           </button>
         </div>

@@ -276,7 +276,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                         <div key={ach.name} className="flex items-center gap-4 py-2 border-b-[1px] border-gvault-ornate/10 hover:bg-white/5 transition-colors px-2">
                           <label className="flex items-center cursor-pointer relative shrink-0">
                             <input type="checkbox" checked={isUnlocked} onChange={() => toggleAchievement(ach.name)} className="peer sr-only" />
-                            <div className="w-4 h-4 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                            <div className="w-4 h-4 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center">
                               {isUnlocked && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                             </div>
                           </label>
@@ -300,7 +300,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                 <div className="space-y-4">
                   <label className="flex items-center gap-4 p-4 border-[1px] border-gvault-ornate/30 bg-[#050505] cursor-pointer hover:border-gvault-ornate transition-colors">
                     <input type="checkbox" checked={useGoldberg} onChange={e => setUseGoldberg(e.target.checked)} className="peer sr-only" />
-                    <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                    <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center">
                       {useGoldberg && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                     </div>
                     <div>
@@ -335,7 +335,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
             <button onClick={onClose} className="px-10 py-3 bg-[#111] border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-ornate hover:text-black font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
               CANCELAR
             </button>
-            <button onClick={handleSave} className="px-10 py-3 bg-gvault-accent text-white hover:bg-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_20px_rgba(229,26,34,0.5)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+            <button onClick={handleSave} className="px-10 py-3 bg-gvault-accent text-white hover:bg-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
               GUARDAR CAMBIOS
             </button>
           </div>

@@ -175,13 +175,13 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
         <div className="flex gap-4 mb-6 relative z-10 border-b-[1px] border-gvault-ornate/30 pb-4">
           <button
             onClick={() => setTab("mods")}
-            className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === "mods" ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]" : "bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`}
+            className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === "mods" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`}
           >
             Mods
           </button>
           <button
             onClick={() => setTab("mandos")}
-            className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === "mandos" ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]" : "bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`}
+            className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === "mandos" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`}
           >
             Mandos
           </button>

@@ -239,13 +239,13 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
         <div className="flex gap-2 mb-6 relative z-10 px-8">
           <button
             onClick={() => setCategory("pc")}
-            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${category === "pc" ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]" : "bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`}
+            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${category === "pc" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`}
           >
             Juego de PC
           </button>
           <button
             onClick={() => setCategory("emulator")}
-            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${category === "emulator" ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]" : "bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`}
+            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${category === "emulator" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black/60 text-gvault-ornate hover:bg-white/10"} border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]`}
           >
             Emulador / Consola
           </button>
@@ -490,7 +490,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
           <button
             onClick={handleSubmit}
             disabled={isProcessing}
-            className={`flex-1 ${isProcessing ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed" : "bg-gvault-accent hover:bg-white text-white hover:text-black shadow-[0_0_20px_rgba(229,26,34,0.5)]"} py-4 font-black uppercase tracking-widest transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]`}
+            className={`flex-1 ${isProcessing ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed" : "bg-gvault-button hover:bg-white text-white hover:text-black shadow-[0_0_15px_var(--color-gvault-accent)]"} py-4 font-black uppercase tracking-widest transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]`}
           >
             {isProcessing ? "PROCESANDO..." : "COMPRIMIR Y SUBIR"}
           </button>

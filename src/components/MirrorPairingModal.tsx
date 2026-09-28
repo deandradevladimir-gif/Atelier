@@ -74,7 +74,7 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
           ) : (
             <>
               {masterKey && (
-                <div className="bg-[#050505] border border-gvault-accent/50 rounded-xl p-6 mb-4 flex flex-col items-center shadow-[0_0_15px_rgba(229,26,34,0.15)] relative overflow-hidden">
+                <div className="bg-[#050505] border border-gvault-accent/50 rounded-xl p-6 mb-4 flex flex-col items-center shadow-[0_0_15px_var(--color-gvault-accent)] relative overflow-hidden">
                   <div className="absolute top-0 w-full h-1 bg-gvault-accent" />
                   <h3 className="text-gvault-accent font-black uppercase tracking-widest text-[10px] mb-2 text-center drop-shadow-md">
                     Acceso Remoto (Fuera de Casa)
@@ -160,7 +160,7 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
             <button 
               onClick={handlePair}
               disabled={isPairing || pin.length !== 4}
-              className="px-6 py-2 rounded-lg font-bold text-white bg-gvault-accent hover:bg-white hover:text-black disabled:opacity-50 transition-colors shadow-[0_0_15px_rgba(229,26,34,0.3)] flex items-center gap-2"
+              className="px-6 py-2 rounded-lg font-bold text-white bg-gvault-button hover:bg-white hover:text-black disabled:opacity-50 transition-colors shadow-[0_0_15px_var(--color-gvault-accent)] flex items-center gap-2"
             >
               {isPairing ? (
                 <>

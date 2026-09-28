@@ -206,7 +206,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); onAction("play", game); }}
-                className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-[0_0_15px_rgba(229,26,34,0.4)] transition-all duration-300 bg-gvault-accent hover:bg-white text-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center"
+                className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all duration-300 bg-gvault-button hover:bg-white text-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center"
               >
                 Jugar
               </button>
@@ -235,7 +235,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); onAction("play", game); }}
-                className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-[0_0_15px_rgba(229,26,34,0.4)] transition-all duration-300 bg-gvault-accent hover:bg-white text-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center"
+                className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all duration-300 bg-gvault-button hover:bg-white text-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center"
               >
                 Jugar
               </button>

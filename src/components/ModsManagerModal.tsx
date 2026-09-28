@@ -159,8 +159,8 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
         </div>
 
         <div className="flex border-b-[1px] border-gvault-ornate/30 px-6 pt-4 gap-4">
-          <button onClick={() => setTab('mods')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'mods' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MODS</button>
-          <button onClick={() => setTab('gamepad')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'gamepad' ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.4)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MANDOS</button>
+          <button onClick={() => setTab('mods')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'mods' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MODS</button>
+          <button onClick={() => setTab('gamepad')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'gamepad' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MANDOS</button>
         </div>
 
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-8 bg-black/50">
@@ -210,7 +210,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
                               <div className="flex items-center gap-5">
                                 <label className="flex items-center cursor-pointer relative">
                                   <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod)} className="peer sr-only" />
-                                  <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                                  <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center">
                                     {isEnabled && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                                   </div>
                                 </label>
@@ -314,7 +314,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
                           <div className="flex items-center gap-4">
                             <label className="flex items-center cursor-pointer relative">
                               <input type="checkbox" checked={isEnabled} onChange={() => toggleMod(mod, true)} className="peer sr-only" />
-                              <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-colors flex items-center justify-center">
+                              <div className="w-5 h-5 bg-[#111] border-[1px] border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-colors flex items-center justify-center">
                                 {isEnabled && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                               </div>
                             </label>

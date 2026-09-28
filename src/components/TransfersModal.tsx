@@ -117,14 +117,14 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
               <div className="bg-gvault-dark border border-gvault-ornate text-gvault-ornate px-4 py-1.5 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
                 {(stats.transferred_bytes / 1024 / 1024 / 1024).toFixed(2)} GB / {(stats.total_bytes / 1024 / 1024 / 1024).toFixed(2)} GB
               </div>
-              <div className="bg-gvault-accent text-black px-4 py-1.5 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] drop-shadow-[0_0_10px_rgba(229,26,34,0.8)]">
+              <div className="bg-gvault-accent text-black px-4 py-1.5 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] drop-shadow-[0_0_15px_var(--color-gvault-accent)]">
                 {stats.progress.toFixed(1)}%
               </div>
             </div>
             <div className="mb-4">
               <div className="w-full bg-gvault-dark border border-gvault-ornate/30 h-3">
                 <div 
-                  className="bg-gvault-accent h-full transition-all duration-300 ease-linear shadow-[0_0_15px_rgba(229,26,34,0.6)]" 
+                  className="bg-gvault-accent h-full transition-all duration-300 ease-linear shadow-[0_0_15px_var(--color-gvault-accent)]" 
                   style={{ width: `${stats.progress}%` }} 
                 />
               </div>

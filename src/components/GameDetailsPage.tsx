@@ -374,7 +374,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
               <button
                 onClick={handleMainAction}
                 className={`w-full py-5 font-black text-xl lg:text-3xl uppercase tracking-widest transition-all duration-300 shadow-2xl [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] relative overflow-hidden group
-                  ${isLocalOrMounted && !isRunning && !isSyncing ? "bg-gvault-accent text-white shadow-[0_0_20px_rgba(229,26,34,0.5)] hover:scale-105" : ""}
+                  ${isLocalOrMounted && !isRunning && !isSyncing ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)] hover:scale-105" : ""}
                   ${isRunning ? "bg-black border-[3px] border-gvault-accent text-gvault-accent animate-pulse" : ""}
                   ${isCloud && !isDownloading && !isQueued && !isSyncing ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:bg-gvault-accent hover:text-white hover:scale-105" : ""}
                   ${isDownloading || isQueued || isSyncing || isProcessing ? "bg-slate-800 text-slate-500 cursor-not-allowed flex items-center justify-center gap-4" : ""}

@@ -303,7 +303,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           <div className="mt-4 flex flex-col items-end gap-6 min-w-[220px]">
             <button onClick={() => setShowXPDetails(true)} className="flex items-center gap-4 cursor-pointer hover:scale-105 active:scale-95 transition-all group">
               <span className="text-white text-[10px] font-black uppercase tracking-widest group-hover:text-gvault-accent transition-colors">Nivel</span>
-              <div className="w-12 h-12 bg-gvault-accent flex items-center justify-center [clip-path:polygon(50%_0%,100%_38%,82%_100%,18%_100%,0%_38%)] shadow-[0_0_15px_rgba(229,26,34,0.6)] group-hover:shadow-[0_0_25px_rgba(229,26,34,0.8)] transition-all">
+              <div className="w-12 h-12 bg-gvault-accent flex items-center justify-center [clip-path:polygon(50%_0%,100%_38%,82%_100%,18%_100%,0%_38%)] shadow-[0_0_15px_var(--color-gvault-accent)] group-hover:shadow-[0_0_15px_var(--color-gvault-accent)] transition-all">
                 <span className="text-white font-black text-xl drop-shadow-md">{level}</span>
               </div>
             </button>
@@ -407,7 +407,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                             <span className="text-[9px] font-black text-white">{unlocked} / {totalAch}</span>
                           </div>
                           <div className="w-full bg-[#1a1a1a] h-1.5 overflow-hidden">
-                            <div className="bg-gvault-accent h-full shadow-[0_0_8px_rgba(229,26,34,0.6)]" style={{ width: `${progressPct}%` }} />
+                            <div className="bg-gvault-accent h-full shadow-[0_0_15px_var(--color-gvault-accent)]" style={{ width: `${progressPct}%` }} />
                           </div>
                         </div>
                       ) : (
@@ -430,7 +430,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           <div className="bg-gvault-card border-[1.5px] border-gvault-ornate/30 p-6 shadow-xl">
             <h2 className="text-[12px] font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-4 pb-2 border-b-[1.5px] border-gvault-ornate/20">Estado</h2>
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-2.5 h-2.5 bg-gvault-accent rounded-full shadow-[0_0_8px_rgba(229,26,34,0.8)]" />
+              <div className="w-2.5 h-2.5 bg-gvault-accent rounded-full shadow-[0_0_15px_var(--color-gvault-accent)]" />
               <span className="text-[11px] font-black text-gvault-accent tracking-widest uppercase">En Línea</span>
             </div>
             <div className="space-y-4">
@@ -953,7 +953,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                   };
                   img.src = cropImage;
                 }}
-                className="flex-1 py-3 bg-gvault-accent hover:bg-gvault-accent/80 transition-colors text-black font-black text-xs uppercase tracking-widest"
+                className="flex-1 py-3 bg-gvault-button hover:bg-gvault-button/80 transition-colors text-black font-black text-xs uppercase tracking-widest"
               >
                 Guardar Foto
               </button>

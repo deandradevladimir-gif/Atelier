@@ -239,7 +239,7 @@ export const EmulatorConfigModal: React.FC<Props> = ({ initialProfile, onClose, 
           <button onClick={onClose} className="flex-1 py-4 bg-transparent text-gvault-ornate hover:text-white text-[11px] font-black uppercase tracking-widest transition-colors">
             Cancelar
           </button>
-          <button onClick={handleSave} disabled={isSaving} className="flex-1 py-4 bg-gvault-accent hover:bg-gvault-accent/80 text-white font-black uppercase tracking-widest text-[11px] transition-colors shadow-[0_0_20px_rgba(229,26,34,0.3)] disabled:opacity-50">
+          <button onClick={handleSave} disabled={isSaving} className="flex-1 py-4 bg-gvault-button hover:bg-gvault-button/80 text-white font-black uppercase tracking-widest text-[11px] transition-colors shadow-[0_0_15px_var(--color-gvault-accent)] disabled:opacity-50">
             {isSaving ? 'Guardando...' : 'Guardar Emulador'}
           </button>
         </div>

@@ -76,7 +76,7 @@ const RecentGamesCarousel: React.FC<RecentGamesCarouselProps> = ({ games, onSele
                   </div>
                   
                   <button 
-                    className="bg-gvault-accent hover:bg-white text-white hover:text-black px-10 py-2.5 text-[11px] font-black uppercase tracking-[0.15em] shadow-[0_5px_10px_rgba(229,26,34,0.3)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                    className="bg-gvault-button hover:bg-white text-white hover:text-black px-10 py-2.5 text-[11px] font-black uppercase tracking-[0.15em] shadow-[0_5px_10px_rgba(229,26,34,0.3)] transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
                     onClick={(e) => {
                       e.stopPropagation();
                       onSelectGame(game);

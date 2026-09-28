@@ -111,7 +111,7 @@ export const EmulatorManager: React.FC<{ sgdbApiKey: string }> = ({ sgdbApiKey }
         </div>
         <button 
           onClick={() => { setEditingProfile(null); setShowConfig(true); }}
-          className="bg-gvault-accent hover:bg-gvault-accent/80 text-white px-6 py-3 font-black uppercase tracking-widest transition-colors flex items-center gap-2 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_0_20px_rgba(229,26,34,0.3)]"
+          className="bg-gvault-button hover:bg-gvault-button/80 text-white px-6 py-3 font-black uppercase tracking-widest transition-colors flex items-center gap-2 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_0_15px_var(--color-gvault-accent)]"
         >
           <span className="text-[18px]">+</span> Añadir Emulador
         </button>
@@ -170,7 +170,7 @@ export const EmulatorManager: React.FC<{ sgdbApiKey: string }> = ({ sgdbApiKey }
                 <div className="relative z-20 flex gap-2">
                   <button 
                     onClick={() => launchEmulator(emu.id, emu.platform)}
-                    className="flex-[3] bg-gvault-accent hover:bg-gvault-accent/80 text-white text-[10px] font-black uppercase tracking-widest py-3 px-2 transition-colors flex items-center justify-center gap-1 whitespace-nowrap [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-lg"
+                    className="flex-[3] bg-gvault-button hover:bg-gvault-button/80 text-white text-[10px] font-black uppercase tracking-widest py-3 px-2 transition-colors flex items-center justify-center gap-1 whitespace-nowrap [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-lg"
                   >
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> 
                       <span>Configurar</span>

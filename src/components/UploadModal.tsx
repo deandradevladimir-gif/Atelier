@@ -228,7 +228,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         <div className="flex gap-2 px-8 py-4 border-b border-gvault-ornate/20">
           {(['pc', 'emulator'] as const).map(cat => (
             <button key={cat} onClick={() => setCategory(cat)}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] ${category === cat ? 'bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]' : 'bg-black/60 text-gvault-ornate hover:bg-white/10'}`}>
+              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] ${category === cat ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-black/60 text-gvault-ornate hover:bg-white/10'}`}>
               {cat === 'pc' ? 'Juego de PC' : 'Emulador / Consola'}
             </button>
           ))}
@@ -354,7 +354,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             Cancelar
           </button>
           <button onClick={handleSubmit} disabled={isUploading}
-            className="flex-2 flex-grow-[2] py-4 bg-gvault-accent hover:bg-gvault-accent/80 text-white font-black uppercase tracking-widest text-[11px] transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_20px_rgba(229,26,34,0.3)] disabled:opacity-50">
+            className="flex-2 flex-grow-[2] py-4 bg-gvault-button hover:bg-gvault-button/80 text-white font-black uppercase tracking-widest text-[11px] transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_15px_var(--color-gvault-accent)] disabled:opacity-50">
             {isUploading ? 'Procesando...' : 'Comprimir y Subir'}
           </button>
         </div>

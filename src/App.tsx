@@ -633,7 +633,7 @@ const App: React.FC = () => {
     <div className="flex flex-col h-screen bg-gvault-dark text-slate-100 overflow-hidden relative font-sans selection:bg-gvault-accent/30 selection:text-white">
       
       {/* TOP BAR */}
-      <header className={`h-[72px] shrink-0 flex items-center justify-between px-6 bg-black z-30 shadow-lg relative ${(!selectedGame && (activeTab === "library" || activeTab === "emulators")) ? "after:content-[''] after:absolute after:bottom-0 after:left-[300px] after:right-0 after:h-[2px] after:bg-gvault-ornate/40" : "border-b-[2px] border-gvault-ornate/40"}`}>
+      <header className={`h-[72px] shrink-0 flex items-center justify-between px-6 bg-gvault-header z-30 shadow-lg relative ${(!selectedGame && (activeTab === "library" || activeTab === "emulators")) ? "after:content-[''] after:absolute after:bottom-0 after:left-[300px] after:right-0 after:h-[2px] after:bg-gvault-ornate/40" : "border-b-[2px] border-gvault-ornate/40"}`}>
         <div className="flex items-center gap-8 h-full">
           <div title="Atelier" className="flex items-center gap-3 cursor-pointer h-full px-2 relative w-[250px] shrink-0" onClick={() => { setActiveTab("library"); setSelectedGame(null); }}>
             {!selectedGame && (activeTab === "library" || activeTab === "emulators") && (

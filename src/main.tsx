@@ -13,7 +13,9 @@ if (theme === "CUSTOM") {
       const colors = JSON.parse(savedColors);
       document.documentElement.style.setProperty("--theme-dark", colors.dark);
       document.documentElement.style.setProperty("--theme-card", colors.card);
+      document.documentElement.style.setProperty("--theme-header", colors.header || colors.dark);
       document.documentElement.style.setProperty("--theme-accent", colors.accent);
+      document.documentElement.style.setProperty("--theme-button", colors.button || colors.accent);
       document.documentElement.style.setProperty("--theme-ornate", colors.ornate);
       document.documentElement.style.setProperty("--theme-text-on-accent", colors.textOnAccent);
       document.documentElement.style.setProperty("--logo-filter", colors.filter);
@@ -27,7 +29,9 @@ if (theme === "CUSTOM") {
     if (userTheme) {
       document.documentElement.style.setProperty("--theme-dark", userTheme.colors.dark);
       document.documentElement.style.setProperty("--theme-card", userTheme.colors.card);
+      document.documentElement.style.setProperty("--theme-header", userTheme.colors.header || userTheme.colors.dark);
       document.documentElement.style.setProperty("--theme-accent", userTheme.colors.accent);
+      document.documentElement.style.setProperty("--theme-button", userTheme.colors.button || userTheme.colors.accent);
       document.documentElement.style.setProperty("--theme-ornate", userTheme.colors.ornate);
       document.documentElement.style.setProperty("--theme-text-on-accent", userTheme.colors.textOnAccent);
       document.documentElement.style.setProperty("--logo-filter", userTheme.colors.filter);

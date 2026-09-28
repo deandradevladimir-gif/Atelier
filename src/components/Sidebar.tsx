@@ -13,7 +13,7 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCategory, activeTab, setActiveTab, onSidebarAction, onSelectGame }) => {
   return (
-    <div className="w-[300px] bg-black border-r-[2px] border-gvault-ornate/40 flex flex-col h-full overflow-hidden relative z-20">
+    <div className="w-[300px] bg-gvault-header border-r-[2px] border-gvault-ornate/40 flex flex-col h-full overflow-hidden relative z-20">
       
       <div className="px-6 pt-[80px] pb-6 flex flex-col gap-3 shrink-0">
         <button 
@@ -28,7 +28,7 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
         <button 
           onClick={() => { setActiveTab("emulators"); onSelectCategory("all"); }} 
           className={`w-full text-left px-5 py-3 text-[12px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-3 rounded-md
-          ${activeTab === "emulators" ? "bg-gvault-accent text-white shadow-[0_0_10px_rgba(229,26,34,0.5)]" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
+          ${activeTab === "emulators" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"/><path d="M12 2v20"/><path d="M17 12h-5"/><path d="M12 12H7"/></svg>
           EMULADORES

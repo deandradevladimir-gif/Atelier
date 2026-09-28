@@ -45,10 +45,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   const defaultCustomTheme = {
     dark: "#050505",
     card: "#0a0a0a",
+    header: "#000000",
     accent: "#e51a22",
+    button: "#e51a22",
     ornate: "#d4af37",
     textOnAccent: "#ffffff",
-    font: "Cinzel",
     filter: "none"
   };
   const [customThemeColors, setCustomThemeColors] = useState(() => {
@@ -117,7 +118,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
       document.documentElement.setAttribute("data-theme", "CUSTOM");
       document.documentElement.style.setProperty("--theme-dark", customThemeColors.dark);
       document.documentElement.style.setProperty("--theme-card", customThemeColors.card);
+      document.documentElement.style.setProperty("--theme-header", customThemeColors.header);
       document.documentElement.style.setProperty("--theme-accent", customThemeColors.accent);
+      document.documentElement.style.setProperty("--theme-button", customThemeColors.button);
       document.documentElement.style.setProperty("--theme-ornate", customThemeColors.ornate);
       document.documentElement.style.setProperty("--theme-text-on-accent", customThemeColors.textOnAccent);
       document.documentElement.style.setProperty("--logo-filter", customThemeColors.filter);
@@ -127,7 +130,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         document.documentElement.setAttribute("data-theme", "CUSTOM");
         document.documentElement.style.setProperty("--theme-dark", userTheme.colors.dark);
         document.documentElement.style.setProperty("--theme-card", userTheme.colors.card);
+        document.documentElement.style.setProperty("--theme-header", userTheme.colors.header || userTheme.colors.dark);
         document.documentElement.style.setProperty("--theme-accent", userTheme.colors.accent);
+        document.documentElement.style.setProperty("--theme-button", userTheme.colors.button || userTheme.colors.accent);
         document.documentElement.style.setProperty("--theme-ornate", userTheme.colors.ornate);
         document.documentElement.style.setProperty("--theme-text-on-accent", userTheme.colors.textOnAccent);
         document.documentElement.style.setProperty("--logo-filter", userTheme.colors.filter);
@@ -204,7 +209,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full text-left px-5 py-4 font-black uppercase tracking-widest text-[11px] transition-all [clip-path:polygon(4%_0,100%_0,96%_100%,0%_100%)] border ${activeTab === tab.id ? "bg-gvault-accent text-white border-transparent shadow-[0_0_15px_rgba(229,26,34,0.4)] translate-x-2" : "bg-black text-slate-400 border-gvault-ornate/30 hover:bg-gvault-dark hover:text-gvault-ornate hover:border-gvault-ornate"}`}
+                className={`w-full text-left px-5 py-4 font-black uppercase tracking-widest text-[11px] transition-all [clip-path:polygon(4%_0,100%_0,96%_100%,0%_100%)] border ${activeTab === tab.id ? "bg-gvault-accent text-white border-transparent shadow-[0_0_15px_var(--color-gvault-accent)] translate-x-2" : "bg-black text-slate-400 border-gvault-ornate/30 hover:bg-gvault-dark hover:text-gvault-ornate hover:border-gvault-ornate"}`}
               >
                 {tab.label}
               </button>
@@ -254,7 +259,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="grid grid-cols-4 gap-4">
                     <button
                       onClick={() => setCurrentTheme("P33R")}
-                      className={`p-4 border flex flex-col items-center gap-3 transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${currentTheme === "P33R" ? "bg-black border-[#e51a22] shadow-[0_0_20px_rgba(229,26,34,0.3)]" : "bg-black/50 border-gvault-ornate/30 hover:border-gvault-ornate"}`}
+                      className={`p-4 border flex flex-col items-center gap-3 transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${currentTheme === "P33R" ? "bg-black border-[#e51a22] shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black/50 border-gvault-ornate/30 hover:border-gvault-ornate"}`}
                     >
                       <div className="w-10 h-10 rounded-full bg-[#e51a22] shadow-[0_0_15px_#e51a22]" />
                       <span className="font-black uppercase tracking-widest text-[10px] text-white">P33R</span>
@@ -285,7 +290,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         <span className="font-black uppercase tracking-widest text-[10px] text-white truncate w-full text-center">{t.name}</span>
                         <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 flex gap-1">
                           <div 
-                            className="p-1 bg-gvault-accent hover:bg-white text-white hover:text-black rounded cursor-pointer"
+                            className="p-1 bg-gvault-button hover:bg-white text-white hover:text-black rounded cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleEditTheme(t);
@@ -297,11 +302,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             className="p-1 bg-red-500 hover:bg-red-600 text-white rounded cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
-                              const upd = savedThemes.filter(x => x.id !== t.id);
-                              setSavedThemes(upd);
-                              localStorage.setItem("gvault_saved_themes", JSON.stringify(upd));
-                              if (currentTheme === t.id) setCurrentTheme("P33R");
-                              if (editingThemeId === t.id) handleCancelEdit();
+                              if (window.confirm(`¿Estás seguro de que quieres borrar el tema "${t.name}"?`)) {
+                                const upd = savedThemes.filter(x => x.id !== t.id);
+                                setSavedThemes(upd);
+                                localStorage.setItem("gvault_saved_themes", JSON.stringify(upd));
+                                if (currentTheme === t.id) setCurrentTheme("P33R");
+                                if (editingThemeId === t.id) handleCancelEdit();
+                              }
                             }}
                           >
                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -354,7 +361,21 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Texto sobre Acento</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Botón Primario</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[10px] text-slate-500">{customThemeColors.button || customThemeColors.accent}</span>
+                          <input type="color" value={customThemeColors.button || customThemeColors.accent} onChange={(e) => setCustomThemeColors({...customThemeColors, button: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
+                        </div>
+                      </label>
+                      <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Fondo Superior (Barra)</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[10px] text-slate-500">{customThemeColors.header || customThemeColors.dark}</span>
+                          <input type="color" value={customThemeColors.header || customThemeColors.dark} onChange={(e) => setCustomThemeColors({...customThemeColors, header: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
+                        </div>
+                      </label>
+                      <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Texto sobre Botón</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.textOnAccent}</span>
                           <input type="color" value={customThemeColors.textOnAccent} onChange={(e) => setCustomThemeColors({...customThemeColors, textOnAccent: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
@@ -399,7 +420,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                        <button
                          onClick={handleSaveTheme}
                          disabled={currentTheme !== "CUSTOM" || !newThemeName.trim()}
-                         className="px-6 py-2 bg-gvault-accent hover:bg-white text-white hover:text-black font-black uppercase tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50 disabled:bg-slate-800 disabled:text-slate-500 text-[10px]"
+                         className="px-6 py-2 bg-gvault-button hover:bg-white text-white hover:text-black font-black uppercase tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50 disabled:bg-slate-800 disabled:text-slate-500 text-[10px]"
                        >
                          {editingThemeId ? "Actualizar Tema" : "Guardar Nuevo"}
                        </button>
@@ -557,7 +578,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         </p>
                         <div className="flex gap-3">
                           <input type="text" value={resetConfirmText} onChange={(e) => setResetConfirmText(e.target.value)} placeholder="BORRAR" className="flex-1 bg-black border-[2px] border-gvault-accent/50 px-4 py-2 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]" />
-                          <button onClick={onResetCredentials} disabled={resetConfirmText !== "BORRAR"} className="px-6 bg-gvault-accent hover:bg-white disabled:bg-slate-800 text-black font-black uppercase tracking-widest transition-colors disabled:text-slate-500 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">Confirmar</button>
+                          <button onClick={onResetCredentials} disabled={resetConfirmText !== "BORRAR"} className="px-6 bg-gvault-button hover:bg-white disabled:bg-slate-800 text-black font-black uppercase tracking-widest transition-colors disabled:text-slate-500 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">Confirmar</button>
                           <button onClick={() => { setShowResetConfirm(false); setResetConfirmText(""); }} className="px-6 bg-gvault-dark hover:bg-black text-gvault-ornate font-black uppercase tracking-widest border border-gvault-ornate/50 transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">Cancelar</button>
                         </div>
                       </div>
@@ -588,7 +609,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
           <button onClick={onClose} className="px-8 py-3 font-black text-gvault-ornate hover:text-white uppercase tracking-widest hover:bg-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] border border-transparent hover:border-gvault-ornate/50">
             Cancelar
           </button>
-          <button onClick={handleSave} className="px-10 py-3 bg-gvault-accent hover:bg-white text-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_20px_rgba(229,26,34,0.5)] transition-all transform hover:scale-105 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
+          <button onClick={handleSave} className="px-10 py-3 bg-gvault-button hover:bg-white text-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all transform hover:scale-105 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
             Guardar Cambios
           </button>
         </div>

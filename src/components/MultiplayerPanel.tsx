@@ -188,7 +188,7 @@ const MultiplayerPanel = () => {
   return (
     <div className="w-full h-full flex flex-col p-10 text-slate-300 relative overflow-y-auto bg-gvault-dark">
       <div className="flex items-center space-x-6 mb-10 border-b-2 border-gvault-ornate/30 pb-6">
-        <div className="p-4 bg-gvault-accent text-white shadow-[0_0_20px_rgba(229,26,34,0.6)] [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
+        <div className="p-4 bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)] [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
           <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <rect x="16" y="16" width="6" height="6" rx="1" />
             <rect x="2" y="16" width="6" height="6" rx="1" />
@@ -227,7 +227,7 @@ const MultiplayerPanel = () => {
             </p>
             <div className="bg-black border-[1px] border-gvault-ornate/30 p-6 w-full mb-8 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-inner">
               <p className="text-[10px] text-gvault-ornate font-bold uppercase tracking-widest mb-2 text-center">Tu IP Virtual</p>
-              <p className="text-4xl font-mono text-center text-gvault-accent font-black tracking-widest drop-shadow-[0_0_10px_rgba(229,26,34,0.6)]">{mode === "host" ? "10.43.0.1" : joinIp}</p>
+              <p className="text-4xl font-mono text-center text-gvault-accent font-black tracking-widest drop-shadow-[0_0_15px_var(--color-gvault-accent)]">{mode === "host" ? "10.43.0.1" : joinIp}</p>
             </div>
             <button onClick={stopNetwork} className="flex items-center justify-center w-full px-6 py-4 bg-gvault-card hover:bg-gvault-accent text-gvault-ornate hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] border border-gvault-ornate hover:border-transparent shadow-lg">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="mr-3">
@@ -259,13 +259,13 @@ const MultiplayerPanel = () => {
                       <label className="flex items-center gap-3 cursor-pointer group bg-black/50 border border-gvault-ornate/30 p-3 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] hover:bg-black transition-colors">
                         <div className="relative flex items-center justify-center">
                           <input type="checkbox" checked={autoDisableHdmi} onChange={(e) => setAutoDisableHdmi(e.target.checked)} className="peer sr-only" />
-                          <div className="w-5 h-5 bg-gvault-dark border-2 border-gvault-ornate/50 peer-checked:bg-gvault-accent peer-checked:border-gvault-accent transition-all flex items-center justify-center">
+                          <div className="w-5 h-5 bg-gvault-dark border-2 border-gvault-ornate/50 peer-checked:bg-gvault-button peer-checked:border-gvault-button transition-all flex items-center justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="opacity-0 peer-checked:opacity-100 transition-opacity"><polyline points="20 6 9 17 4 12"></polyline></svg>
                           </div>
                         </div>
                         <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest select-none group-hover:text-white transition-colors">Apagar monitor externo automáticamente</span>
                       </label>
-                      <div className={`bg-black border p-4 flex items-start gap-4 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] transition-colors ${autoDisableHdmi ? "border-gvault-ornate/50" : "border-gvault-accent/50 shadow-[0_0_15px_rgba(229,26,34,0.15)]"}`}>
+                      <div className={`bg-black border p-4 flex items-start gap-4 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] transition-colors ${autoDisableHdmi ? "border-gvault-ornate/50" : "border-gvault-accent/50 shadow-[0_0_15px_var(--color-gvault-accent)]"}`}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 mt-0.5 ${autoDisableHdmi ? "text-gvault-ornate" : "text-gvault-accent"}`}>
                           <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
                           <line x1="12" y1="9" x2="12" y2="13" />
@@ -313,7 +313,7 @@ const MultiplayerPanel = () => {
                       <label className="text-[10px] text-slate-500 font-bold uppercase tracking-widest block text-center mb-2">Si usas Moonlight de PC, ingresa el PIN aquí:</label>
                       <div className="flex gap-4">
                         <input type="text" value={sunshinePin} onChange={e => setSunshinePin(e.target.value)} placeholder="0000" className="flex-1 bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono text-center tracking-widest text-2xl transition-colors [clip-path:polygon(0_0,100%_0,95%_100%,0%_100%)] shadow-inner" maxLength={4} />
-                        <button onClick={pairSunshine} className="px-8 bg-gvault-accent hover:bg-white hover:text-black text-white font-black uppercase tracking-widest transition-all [clip-path:polygon(15%_0,100%_0,85%_100%,0%_100%)] shadow-[0_0_15px_rgba(229,26,34,0.5)]">OK</button>
+                        <button onClick={pairSunshine} className="px-8 bg-gvault-button hover:bg-white hover:text-black text-white font-black uppercase tracking-widest transition-all [clip-path:polygon(15%_0,100%_0,85%_100%,0%_100%)] shadow-[0_0_15px_var(--color-gvault-accent)]">OK</button>
                       </div>
                     </div>
                   )}
@@ -351,7 +351,7 @@ const MultiplayerPanel = () => {
                   {sunshineStatus === "client_pairing" && (
                     <div className="mt-auto text-center animate-in fade-in">
                       <p className="text-[10px] text-gvault-ornate mb-4 font-black uppercase tracking-widest">PIN de Autorización</p>
-                      <div className="bg-black border-[2px] border-gvault-accent p-6 mb-4 shadow-[0_0_20px_rgba(229,26,34,0.4)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
+                      <div className="bg-black border-[2px] border-gvault-accent p-6 mb-4 shadow-[0_0_15px_var(--color-gvault-accent)] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
                         <span className="text-6xl font-mono font-black text-white tracking-widest drop-shadow-lg">{moonlightPin || "..."}</span>
                       </div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
@@ -361,7 +361,7 @@ const MultiplayerPanel = () => {
                   )}
                   {sunshineStatus === "client_streaming" && (
                     <div className="mt-auto text-center animate-in fade-in">
-                      <div className="h-24 w-24 mx-auto bg-gvault-accent text-white flex items-center justify-center mb-6 [clip-path:polygon(50%_0%,100%_25%,100%_75%,50%_100%,0%_75%,0%_25%)] shadow-[0_0_30px_rgba(229,26,34,0.6)]">
+                      <div className="h-24 w-24 mx-auto bg-gvault-accent text-white flex items-center justify-center mb-6 [clip-path:polygon(50%_0%,100%_25%,100%_75%,50%_100%,0%_75%,0%_25%)] shadow-[0_0_15px_var(--color-gvault-accent)]">
                         <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                           <polygon points="5 3 19 12 5 21 5 3" />
                         </svg>
@@ -377,9 +377,9 @@ const MultiplayerPanel = () => {
         </div>
       ) : (
         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-10 max-w-5xl mx-auto w-full">
-          <div onClick={() => setMode("host")} className={`cursor-pointer group relative p-10 transition-all duration-500 border-[2px] [clip-path:polygon(0_0,100%_0,95%_100%,0%_100%)] ${mode === "host" ? "bg-black border-gvault-accent shadow-[0_0_40px_rgba(229,26,34,0.3)]" : "bg-black/40 border-gvault-ornate/20 hover:border-gvault-ornate hover:bg-black/60"}`}>
+          <div onClick={() => setMode("host")} className={`cursor-pointer group relative p-10 transition-all duration-500 border-[2px] [clip-path:polygon(0_0,100%_0,95%_100%,0%_100%)] ${mode === "host" ? "bg-black border-gvault-accent shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black/40 border-gvault-ornate/20 hover:border-gvault-ornate hover:bg-black/60"}`}>
             <div className="flex items-center justify-between mb-8">
-              <div className={`p-4 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${mode === "host" ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]" : "bg-gvault-card border border-gvault-ornate/50 text-gvault-ornate group-hover:text-white"}`}>
+              <div className={`p-4 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${mode === "host" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-gvault-card border border-gvault-ornate/50 text-gvault-ornate group-hover:text-white"}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
                   <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
@@ -440,9 +440,9 @@ const MultiplayerPanel = () => {
             )}
           </div>
 
-          <div onClick={() => setMode("join")} className={`cursor-pointer group relative p-10 transition-all duration-500 border-[2px] [clip-path:polygon(5%_0,100%_0,100%_100%,0%_100%)] ${mode === "join" ? "bg-black border-gvault-accent shadow-[0_0_40px_rgba(229,26,34,0.3)]" : "bg-black/40 border-gvault-ornate/20 hover:border-gvault-ornate hover:bg-black/60"}`}>
+          <div onClick={() => setMode("join")} className={`cursor-pointer group relative p-10 transition-all duration-500 border-[2px] [clip-path:polygon(5%_0,100%_0,100%_100%,0%_100%)] ${mode === "join" ? "bg-black border-gvault-accent shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black/40 border-gvault-ornate/20 hover:border-gvault-ornate hover:bg-black/60"}`}>
             <div className="flex items-center justify-between mb-8">
-              <div className={`p-4 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${mode === "join" ? "bg-gvault-accent text-white shadow-[0_0_15px_rgba(229,26,34,0.5)]" : "bg-gvault-card border border-gvault-ornate/50 text-gvault-ornate group-hover:text-white"}`}>
+              <div className={`p-4 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${mode === "join" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-gvault-card border border-gvault-ornate/50 text-gvault-ornate group-hover:text-white"}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                   <circle cx="9" cy="7" r="4" />

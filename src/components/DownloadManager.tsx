@@ -43,7 +43,7 @@ export const DownloadManager: React.FC<DownloadManagerProps> = ({ transfers, onC
             </div>
             
             <div className="text-left md:text-right flex flex-col gap-1 min-w-[200px]">
-              <div className="text-4xl font-black text-gvault-accent drop-shadow-[0_0_15px_rgba(229,26,34,0.4)] tracking-tighter">
+              <div className="text-4xl font-black text-gvault-accent drop-shadow-[0_0_15px_var(--color-gvault-accent)] tracking-tighter">
                 {stats.progress.toFixed(1)}%
               </div>
               <div className="text-[10px] text-white font-bold uppercase tracking-widest bg-black/60 px-3 py-1 inline-block border border-gvault-ornate/30 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] mt-2">
