@@ -12,53 +12,10 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCategory, activeTab, setActiveTab, onSidebarAction, onSelectGame }) => {
-  const installedCount = games.filter(g => [GameState.LOCAL, GameState.MOUNTED, GameState.RUNNING].includes(g.currentState)).length;
-  
-  const renderCategory = (id: string, label: string, count?: number) => {
-    const isActive = selectedCategory === id && activeTab === "library";
-    if (id === "all") {
-      // The main "TODOS LOS JUEGOS" category uses the red parallelogram when active
-      return (
-        <button 
-          onClick={() => { setActiveTab("library"); onSelectCategory(id); }}
-          className={`w-[105%] -ml-6 pl-10 pr-6 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex justify-between items-center mb-4 mt-2
-            ${isActive ? "text-gvault-text-on-accent bg-gvault-accent border-l-[4px] border-gvault-ornate shadow-lg [clip-path:polygon(0_0,100%_0,95%_100%,0_100%)]" : "text-slate-400 hover:text-white hover:bg-slate-900"}
-          `}
-        >
-          <span>{label}</span>
-          {count !== undefined && (
-            <span className={`text-[10px] px-2 py-0.5 rounded-full ${isActive ? "border border-gvault-text-on-accent bg-black/20 text-gvault-text-on-accent shadow-inner" : "border border-slate-700 text-slate-500"}`}>
-              {count}
-            </span>
-          )}
-        </button>
-      );
-    }
-    
-    // Normal categories
-    return (
-      <button 
-        onClick={() => { setActiveTab("library"); onSelectCategory(id); }}
-        className={`w-full text-left px-4 py-2.5 text-[11px] font-bold uppercase tracking-widest transition-all duration-300 flex justify-between items-center
-          ${isActive ? "text-white" : "text-slate-400 hover:text-white"}
-        `}
-      >
-        <span>{label}</span>
-        {count !== undefined && (
-          <span className="text-[10px] px-2 py-0.5 rounded-full border border-slate-700 bg-transparent text-slate-500">
-            {count}
-          </span>
-        )}
-      </button>
-    );
-  };
-
-  const genres = Array.from(new Set(games.flatMap(g => g.metadata?.genres || []))).sort();
-
   return (
     <div className="w-[300px] bg-black border-r-[2px] border-gvault-ornate/40 flex flex-col h-full overflow-hidden relative z-20">
       
-      <div className="px-6 py-8 flex flex-col gap-3 shrink-0">
+      <div className="px-6 py-6 flex flex-col gap-3 shrink-0">
         <button 
           onClick={() => { setActiveTab("library"); onSelectCategory("all"); }} 
           className={`w-full text-left px-5 py-3 text-[12px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-3 rounded-md
@@ -67,16 +24,17 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
           MI BIBLIOTECA
         </button>
+
         <button 
-          onClick={() => { setActiveTab("emulators"); }} 
+          onClick={() => { setActiveTab("emulators"); onSelectCategory("all"); }} 
           className={`w-full text-left px-5 py-3 text-[12px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-3 rounded-md
-          ${activeTab === "emulators" ? "bg-gvault-accent text-gvault-text-on-accent shadow-lg" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
+          ${activeTab === "emulators" ? "bg-gvault-accent text-white shadow-[0_0_10px_rgba(229,26,34,0.5)]" : "bg-[#0a0a0a] border border-white/5 hover:border-white/10 text-slate-300"}`}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"/><path d="M12 2v20"/><path d="M17 12h-5"/><path d="M12 12H7"/></svg>
           EMULADORES
         </button>
 
-        <div className="h-4" />
+        <div className="h-2" />
 
         <button 
           onClick={() => onSidebarAction('pair_android')}
@@ -106,33 +64,65 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
       </div>
 
       <div className="flex-1 overflow-y-auto custom-scrollbar px-6 pb-6">
-        <h3 className="font-display text-[12px] font-bold text-gvault-ornate tracking-[0.1em] mb-4 drop-shadow-md">TU BIBLIOTECA</h3>
-        <div className="space-y-1 mb-8">
-          {renderCategory("all", "TODOS LOS JUEGOS", games.length)}
-          {renderCategory("installed", "INSTALADOS", installedCount)}
-          {renderCategory("recent", "JUGADOS RECIENTEMENTE", games.filter(g => g.metadata?.last_played).length)}
-          {renderCategory("unplayed", "NUNCA JUGADOS", games.filter(g => !g.metadata?.last_played).length)}
-        </div>
-        
-        {genres.length > 0 && (
-          <div className="mb-8">
-            <h3 className="font-display text-[12px] font-bold text-gvault-ornate tracking-[0.1em] mb-4 drop-shadow-md">POR GÉNERO</h3>
-            <div className="space-y-1 max-h-[250px] overflow-y-auto overflow-x-hidden pr-2 scrollbar-thin scrollbar-thumb-gvault-ornate scrollbar-track-black">
-              {genres.map(g => renderCategory(`genre_${g}`, g, games.filter(game => game.metadata?.genres?.includes(g)).length))}
+        {/* Steam-like compact filters */}
+        <div className="flex flex-col gap-3 mb-4 mt-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1 font-black text-[12px] tracking-widest text-white">
+              {activeTab === "emulators" ? "EMULADORES" : "JUEGOS"}
+            </div>
+            
+            <div className="flex items-center gap-1 bg-[#111] rounded-md border border-white/10 p-1 shadow-inner">
+              {/* Friends (Cloud) */}
+              <button 
+                onClick={() => onSelectCategory(selectedCategory === "friends" ? "all" : "friends")}
+                className={`p-1.5 rounded transition-all duration-300 ${selectedCategory === "friends" ? "bg-gvault-accent text-white shadow-[0_0_8px_var(--color-gvault-accent)]" : "text-slate-500 hover:text-white hover:bg-white/10"}`}
+                title="De Amigos"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </button>
+              
+              {/* Recent (Clock) */}
+              <button 
+                onClick={() => onSelectCategory(selectedCategory === "recent" ? "all" : "recent")}
+                className={`p-1.5 rounded transition-all duration-300 ${selectedCategory === "recent" ? "bg-gvault-accent text-white shadow-[0_0_8px_var(--color-gvault-accent)]" : "text-slate-500 hover:text-white hover:bg-white/10"}`}
+                title="Jugados Recientemente"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </button>
+              
+              {/* Installed (Play) */}
+              <button 
+                onClick={() => onSelectCategory(selectedCategory === "installed" ? "all" : "installed")}
+                className={`p-1.5 rounded transition-all duration-300 ${selectedCategory === "installed" ? "bg-gvault-accent text-white shadow-[0_0_8px_var(--color-gvault-accent)]" : "text-slate-500 hover:text-white hover:bg-white/10"}`}
+                title="Instalados"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </button>
             </div>
           </div>
-        )}
+          
+          <div className="h-px w-full bg-gradient-to-r from-gvault-ornate/50 to-transparent"></div>
+        </div>
 
         <div>
-          <h3 className="font-display text-[12px] font-bold text-gvault-ornate tracking-[0.1em] mb-4 drop-shadow-md">BIBLIOTECA</h3>
-          <div className="space-y-1">
-            {games.map(game => {
-              const isActive = selectedCategory === "game_" + game.id;
+          <div className="space-y-1 mt-2">
+            {games
+              .filter(game => {
+                if (selectedCategory === "installed") return [GameState.LOCAL, GameState.MOUNTED, GameState.RUNNING].includes(game.currentState);
+                if (selectedCategory === "recent") return !!game.metadata?.last_played;
+                if (selectedCategory === "unplayed") return !game.metadata?.last_played;
+                if (selectedCategory === "owned") return !game.friend_library_id;
+                if (selectedCategory === "friends") return !!game.friend_library_id;
+                if (selectedCategory.startsWith("genre_")) return game.metadata?.genres?.includes(selectedCategory.replace("genre_", ""));
+                return true;
+              })
+              .map(game => {
+              const isActive = false;
               return (
                 <div 
                   key={game.id} 
                   onClick={() => onSelectGame(game)}
-                  className={`flex items-center gap-3 py-2 cursor-pointer transition-colors border-l-[3px] pl-3 ${isActive ? "border-gvault-accent" : "border-transparent hover:border-slate-700"}`}
+                  className={`flex items-center gap-3 py-2 cursor-pointer transition-colors border-l-[3px] pl-3 ${isActive ? "border-gvault-accent bg-white/5" : "border-transparent hover:border-slate-700 hover:bg-white/5"} rounded-r-md`}
                 >
                   {game.assets?.logo || game.assets?.cover ? (
                     <img src={game.assets?.cover || game.assets?.logo} alt="" className="w-8 h-8 rounded-md object-cover border border-[#1f2228] shadow-md" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
@@ -141,11 +131,11 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
                       <span className="text-[10px] font-bold text-slate-500">{game.title.charAt(0)}</span>
                     </div>
                   )}
-                  <span className={`text-[12px] font-black tracking-wide truncate ${isActive ? "text-white drop-shadow-md" : "text-slate-300"}`}>
+                  <span className={`text-[12px] font-black tracking-wide truncate ${isActive ? "text-white drop-shadow-md" : "text-slate-400"}`}>
                     {game.title}
                   </span>
                   {game.currentState === GameState.LOCAL && (
-                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-gvault-accent shadow-[0_0_5px_#e51a22]" />
+                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-gvault-accent shadow-[0_0_5px_#e51a22] mr-3" />
                   )}
                 </div>
               );

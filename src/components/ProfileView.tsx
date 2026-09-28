@@ -43,9 +43,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   const [emailInput, setEmailInput] = useState('');
   const [showAddFriend, setShowAddFriend] = useState(false);
   const [achievementsMap, setAchievementsMap] = useState<Record<string, SteamAchievement[]>>({});
-  const [showcaseGame, setShowcaseGame] = useState<GameUIState | null>(null);
+  const [perfectGameIndex, setPerfectGameIndex] = useState(0);
   const [selectedGameForAch, setSelectedGameForAch] = useState<GameUIState | null>(null);
   const [confirmAction, setConfirmAction] = useState<{type: 'remove' | 'block' | 'reset_picture', email?: string, name?: string} | null>(null);
+  const [processingRequest, setProcessingRequest] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSendingRequest, setIsSendingRequest] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
@@ -106,24 +107,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   }, [profile?.email]);
 
   useEffect(() => {
-    const myGames = games.filter(g => !g.friend_library_id);
+    const myGames = [...games.filter(g => !g.friend_library_id)];
     const gamesWithSteam = myGames.filter(g => g.metadata?.steam_appid);
-    gamesWithSteam.sort((a, b) => (b.metadata?.playtime_seconds || 0) - (a.metadata?.playtime_seconds || 0));
     
-    const selected = gamesWithSteam.length > 0 ? gamesWithSteam[0] : myGames.sort((a, b) => (b.metadata?.playtime_seconds || 0) - (a.metadata?.playtime_seconds || 0))[0];
-    setShowcaseGame(selected || null);
-
-    // Fetch for top 3 games for progress bars
-    const top3 = myGames.slice(0, 3);
-    top3.forEach(game => {
-      if (game.metadata?.steam_appid) {
-        invoke<string>('fetch_steam_achievements', { appid: game.metadata.steam_appid })
-          .then(jsonStr => {
-            const parsed = JSON.parse(jsonStr);
-            setAchievementsMap(prev => ({ ...prev, [game.id]: parsed }));
-          })
-          .catch(e => console.error("Error fetching achievements", e));
-      }
+    // Fetch achievements for ALL games with Steam ID to find perfect games
+    gamesWithSteam.forEach(game => {
+      invoke<string>('fetch_steam_achievements', { appid: game.metadata!.steam_appid })
+        .then(jsonStr => {
+          const parsed = JSON.parse(jsonStr);
+          setAchievementsMap(prev => ({ ...prev, [game.id]: parsed }));
+        })
+        .catch(e => console.error("Error fetching achievements", e));
     });
 
   }, [games]);
@@ -154,25 +148,47 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   };
 
   const acceptRequest = async (email: string) => {
+    setProcessingRequest(email);
     try {
       await invoke('accept_friend', { friendEmail: email, friendLibraryId: "" });
+      
+      const req = pendingRequests.find(p => p.email === email);
       if (onPendingRequestsChange) {
         onPendingRequestsChange(pendingRequests.filter(p => p.email !== email));
       }
-      alert("Amigo aceptado.");
+      
+      if (req && onFriendsChange) {
+        const newFriend = {
+          name: req.name,
+          email: req.email,
+          picture: req.picture,
+          library_id: "" // Wait for their client to share their G-Vault
+        };
+        const newFriends = [...friendList, newFriend];
+        setFriendList(newFriends);
+        onFriendsChange(newFriends);
+        await invoke('sync_friends', { friendsJson: JSON.stringify(newFriends) });
+      }
+      
     } catch (e) {
       console.error(e);
+      alert("Error al aceptar amigo: " + e);
+    } finally {
+      setProcessingRequest(null);
     }
   };
 
   const rejectRequest = async (email: string, remote_social_id: string) => {
-    if (onPendingRequestsChange) {
-      onPendingRequestsChange(pendingRequests.filter(p => p.email !== email));
-    }
+    setProcessingRequest(email);
     try {
+      if (onPendingRequestsChange) {
+        onPendingRequestsChange(pendingRequests.filter(p => p.email !== email));
+      }
       await invoke('reject_friend', { email, remoteSocialId: remote_social_id });
     } catch (e) {
       console.error(e);
+    } finally {
+      setProcessingRequest(null);
     }
   };
 
@@ -194,7 +210,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   const totalPlaytime = myGames.reduce((acc, g) => acc + (g.metadata?.playtime_seconds || 0), 0);
   const totalHours = Math.floor(totalPlaytime / 3600);
   const localGamesCount = myGames.filter(g => g.category !== 'emulator').length;
-  const level = Math.floor(10 + totalHours / 10 + localGamesCount / 5);
+  
+  const perfectGamesCount = myGames.filter(g => {
+    const achs = achievementsMap[g.id];
+    const unlocked = g.metadata?.unlocked_achievements?.length || 0;
+    return achs && achs.length > 0 && unlocked >= achs.length;
+  }).length;
+  
+  const level = Math.floor(1 + totalHours / 10 + localGamesCount / 5);
 
   const totalXP = totalHours * 100 + localGamesCount * 500;
   let rankName = RANKS[0].name;
@@ -202,6 +225,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
     if (totalXP >= RANKS[i].xp) {
       rankName = RANKS[i].name;
     }
+  }
+
+  // Derive showcase game and perfect games list
+  const sortedMyGames = [...myGames].sort((a, b) => new Date(b.metadata?.last_played || 0).getTime() - new Date(a.metadata?.last_played || 0).getTime());
+  const gamesWithSteam = sortedMyGames.filter(g => g.metadata?.steam_appid);
+  
+  const perfectGamesList = gamesWithSteam.filter(g => {
+    const achs = achievementsMap[g.id];
+    const unlocked = g.metadata?.unlocked_achievements?.length || 0;
+    return achs && achs.length > 0 && unlocked >= achs.length;
+  });
+
+  let showcaseGame = null;
+  if (perfectGamesList.length > 0) {
+    showcaseGame = perfectGamesList[perfectGameIndex % perfectGamesList.length];
+  } else if (gamesWithSteam.length > 0) {
+    showcaseGame = gamesWithSteam[0];
+  } else if (sortedMyGames.length > 0) {
+    showcaseGame = sortedMyGames[0];
   }
 
   let profileSubtitle = "INICIADO. TUS PRIMEROS PASOS EN EL MUNDO DE G-VAULT.";
@@ -283,13 +325,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           {/* EXPOSITOR DE LOGROS */}
           <div>
             <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">Expositor de Logros</h2>
-            <div className="bg-[#0a0a0a] border-[1.5px] border-gvault-ornate/40 p-6 shadow-xl relative overflow-hidden group">
+            <div className="bg-[#0a0a0a] border-[1.5px] border-gvault-ornate/40 p-6 shadow-xl relative overflow-hidden group min-h-[220px] flex items-center">
               <div className="absolute inset-0 bg-gradient-to-r from-blue-900/10 via-purple-900/5 to-transparent pointer-events-none" />
               
+              {perfectGamesList.length > 1 && (
+                <>
+                  <button 
+                    onClick={() => setPerfectGameIndex(prev => (prev - 1 + perfectGamesList.length) % perfectGamesList.length)}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 flex items-center justify-center bg-black/50 hover:bg-gvault-accent text-white rounded-full transition-all border border-white/10"
+                  >
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <button 
+                    onClick={() => setPerfectGameIndex(prev => (prev + 1) % perfectGamesList.length)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 flex items-center justify-center bg-black/50 hover:bg-gvault-accent text-white rounded-full transition-all border border-white/10"
+                  >
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </>
+              )}
+              
               {showcaseGame ? (
-                <div className="flex flex-col sm:flex-row gap-6 relative z-10">
+                <div className="flex flex-col sm:flex-row gap-6 relative z-10 w-full pl-6 pr-6">
                   <img src={showcaseGame.assets.cover || showcaseGame.assets.banner} className="w-32 h-44 object-cover shadow-[0_0_15px_rgba(0,0,0,0.8)] border border-slate-700/50 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" alt="Juego" onError={(e) => e.currentTarget.style.display='none'} />
-                  <div className="flex flex-col justify-center">
+                  <div className="flex flex-col justify-center flex-1">
                     <h3 className="text-xl font-black text-white uppercase tracking-widest drop-shadow-md">{showcaseGame.title}</h3>
                     {showcaseAchievements.length > 0 ? (
                       <>
@@ -320,7 +379,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           <div>
             <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">Progreso de Trofeos y Actividad</h2>
             <div className="space-y-3">
-              {myGames.slice(0, 3).map((game, i) => {
+              {sortedMyGames.filter(g => g.metadata?.steam_appid).slice(0, 3).map((game, i) => {
                 const gameAchievements = achievementsMap[game.id] || [];
                 const totalAch = gameAchievements.length;
                 let unlocked = game.metadata?.unlocked_achievements?.length || 0;
@@ -378,6 +437,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Propios</span>
                 <span className="text-[12px] font-black text-gvault-ornate">{localGamesCount}</span>
+              </div>
+              <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Perfectos</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{perfectGamesCount}</span>
               </div>
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos de Amigos</span>
@@ -462,14 +525,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                       )}
                       <span className="text-[10px] font-medium truncate w-32 group-hover:text-white transition-colors">{p.name || p.email}</span>
                     </div>
-                    <div className="flex gap-1 ml-2">
-                      <button onClick={() => acceptRequest(p.email)} className="w-6 h-6 bg-green-900/30 text-green-500 hover:bg-green-800 hover:text-white flex items-center justify-center border border-green-900/50 transition-all">
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
-                      </button>
-                      <button onClick={() => rejectRequest(p.email, p.remote_social_id)} className="w-6 h-6 bg-red-900/30 text-red-500 hover:bg-red-800 hover:text-white flex items-center justify-center border border-red-900/50 transition-all">
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                      </button>
-                    </div>
+                      {processingRequest === p.email ? (
+                        <div className="w-6 h-6 flex items-center justify-center">
+                          <svg className="animate-spin w-4 h-4 text-gvault-ornate" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" strokeOpacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+                        </div>
+                      ) : (
+                        <div className="flex gap-1 ml-2">
+                          <button onClick={() => acceptRequest(p.email)} className="w-6 h-6 bg-green-900/30 text-green-500 hover:bg-green-800 hover:text-white flex items-center justify-center border border-green-900/50 transition-all">
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                          </button>
+                          <button onClick={() => rejectRequest(p.email, p.remote_social_id)} className="w-6 h-6 bg-red-900/30 text-red-500 hover:bg-red-800 hover:text-white flex items-center justify-center border border-red-900/50 transition-all">
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                          </button>
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>

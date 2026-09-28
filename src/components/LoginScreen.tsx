@@ -47,7 +47,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
 
   const handleReset = async () => {
     try {
-      await invoke('delete_google_credentials');
+      await invoke('delete_google_credentials', { libraryDirs: [] });
       localStorage.removeItem("gvault_profile");
       if (onResetConfig) onResetConfig();
     } catch (e) {

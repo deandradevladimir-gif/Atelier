@@ -23,6 +23,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
   const [unlockedAchievements, setUnlockedAchievements] = useState<Set<string>>(new Set(game.metadata.unlocked_achievements || []));
   const [availableAchievements, setAvailableAchievements] = useState<any[]>([]);
   const [useGoldberg, setUseGoldberg] = useState(game.metadata.use_goldberg || false);
+  const [executablePath, setExecutablePath] = useState(game.metadata.executable_path || '');
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncingPrefix, setIsSyncingPrefix] = useState(false);
 
@@ -89,6 +90,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
         steamAppid: steamAppId,
         unlockedAchievements: Array.from(unlockedAchievements),
         useGoldberg,
+        executablePath,
       });
       
       if (result) {
@@ -209,11 +211,19 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                       className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
                     />
                   </div>
-                  <div className="col-span-2">
+                  <div className="col-span-2 sm:col-span-1">
                     <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">STEAM APPID</label>
                     <input
                       type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)}
                       placeholder="Ej: 292030"
+                      className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">EJECUTABLE PRINCIPAL</label>
+                    <input
+                      type="text" value={executablePath} onChange={e => setExecutablePath(e.target.value)}
+                      placeholder="Ej: bin/Game.exe"
                       className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
                     />
                   </div>

@@ -22,9 +22,10 @@ interface GameDetailsPageProps {
   onUpdateGame?: (game: any) => void;
   ownerPhoto?: string;
   ownerName?: string;
+  isProcessing?: boolean;
 }
 
-const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onAction, onUpdateGame, ownerPhoto, ownerName }) => {
+const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onAction, onUpdateGame, ownerPhoto, ownerName, isProcessing }) => {
   const [steamData, setSteamData] = useState<any>(null);
   const [currentMedia, setCurrentMedia] = useState<any>(null);
   const [failedMedia, setFailedMedia] = useState<Set<string>>(new Set());
@@ -79,7 +80,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
     }
   }, [game]);
 
-  const isLocalOrMounted = game.currentState === GameState.LOCAL || game.currentState === GameState.MOUNTED;
+  const isLocalOrMounted = game.currentState === GameState.LOCAL || game.currentState === GameState.MOUNTED || game.currentState === GameState.RUNNING;
   const isCloud = game.currentState === GameState.CLOUD;
   const isDownloading = game.currentState === GameState.DOWNLOADING;
   const isQueued = game.currentState === GameState.QUEUED;
@@ -372,23 +373,23 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
 
               <button
                 onClick={handleMainAction}
-                disabled={isDownloading || isQueued || isSyncing}
                 className={`w-full py-5 font-black text-xl lg:text-3xl uppercase tracking-widest transition-all duration-300 shadow-2xl [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] relative overflow-hidden group
                   ${isLocalOrMounted && !isRunning && !isSyncing ? "bg-gvault-accent text-white shadow-[0_0_20px_rgba(229,26,34,0.5)] hover:scale-105" : ""}
                   ${isRunning ? "bg-black border-[3px] border-gvault-accent text-gvault-accent animate-pulse" : ""}
                   ${isCloud && !isDownloading && !isQueued && !isSyncing ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:bg-gvault-accent hover:text-white hover:scale-105" : ""}
-                  ${isDownloading || isQueued || isSyncing ? "bg-slate-800 text-slate-500 cursor-not-allowed flex items-center justify-center gap-4" : ""}
+                  ${isDownloading || isQueued || isSyncing || isProcessing ? "bg-slate-800 text-slate-500 cursor-not-allowed flex items-center justify-center gap-4" : ""}
                 `}
+                disabled={isDownloading || isQueued || isSyncing || isProcessing}
               >
                 <div className="absolute inset-0 bg-white/20 -translate-x-full group-hover:translate-x-full transition-transform duration-500 skew-x-12" />
                 <span className="relative z-10 drop-shadow-md flex items-center justify-center w-full">
-                  {isSyncing && (
+                  {(isSyncing || isProcessing) && (
                     <svg className="w-8 h-8 animate-spin text-gvault-accent mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
                   )}
-                  {isRunning ? "DETENER" : isSyncing ? "PROCESANDO..." : isLocalOrMounted ? "JUGAR" : isDownloading ? "DESCARGANDO..." : isQueued ? "EN COLA" : "INSTALAR"}
+                  {isProcessing ? "PROCESANDO..." : isRunning ? "DETENER" : isSyncing ? "PROCESANDO..." : isLocalOrMounted ? "JUGAR" : isDownloading ? "DESCARGANDO..." : isQueued ? "EN COLA" : "INSTALAR"}
                 </span>
               </button>
 
@@ -457,7 +458,8 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                         </button>
                         <button
                           onClick={() => onAction("delete", game)}
-                          className="flex-1 py-2 bg-black border-[1px] border-red-900 text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-600 hover:text-white transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
+                          disabled={isRunning}
+                          className={`flex-1 py-2 border-[1px] border-red-900 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${isRunning ? "bg-black text-red-900 cursor-not-allowed" : "bg-black text-red-500 hover:bg-red-600 hover:text-white"}`}
                         >
                           DESINSTALAR
                         </button>

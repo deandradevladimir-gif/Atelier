@@ -8,11 +8,10 @@ interface SettingsModalProps {
   defaultDownloadDir: string | null;
   tempUploadDir: string | null;
   bandwidthLimit: number;
-  startInBigPicture: boolean;
   autostart: boolean;
   sgdbApiKey: string | null;
   onClose: () => void;
-  onUpdateDirs: (dirs: string[], defaultDir: string | null, tempDir: string | null, bandwidth: number, bigPicture: boolean, apiKey: string, autoStart: boolean) => void;
+  onUpdateDirs: (dirs: string[], defaultDir: string | null, tempDir: string | null, bandwidth: number, autoStart: boolean, apiKey: string) => void;
   onResetCredentials: () => void;
   onLogout: () => void;
 }
@@ -23,7 +22,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   defaultDownloadDir,
   tempUploadDir,
   bandwidthLimit,
-  startInBigPicture,
   autostart,
   sgdbApiKey,
   onClose,
@@ -35,7 +33,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   const [defaultDir, setDefaultDir] = useState<string | null>(defaultDownloadDir);
   const [tempDir, setTempDir] = useState<string | null>(tempUploadDir);
   const [bandwidth, setBandwidth] = useState<number>(bandwidthLimit);
-  const [bigPicture, setBigPicture] = useState<boolean>(startInBigPicture);
   const [autoStart, setAutoStart] = useState<boolean>(autostart);
   const [apiKey, setApiKey] = useState<string>(sgdbApiKey || "");
   const [customPeer, setCustomPeer] = useState<string>(localStorage.getItem("easytier_custom_peer") || "");
@@ -84,9 +81,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     localStorage.setItem("easytier_custom_peer", customPeer);
-    onUpdateDirs(dirs, defaultDir, tempDir, bandwidth, bigPicture, apiKey, autoStart);
+    
+    try {
+      await invoke("toggle_autostart", { enable: autoStart });
+    } catch (e) {
+      console.error("Error setting autostart:", e);
+    }
+
+    onUpdateDirs(dirs, defaultDir, tempDir, bandwidth, autoStart, apiKey);
     onClose();
   };
 
@@ -256,22 +260,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Experiencia e Interfaz */}
           <section>
             <h3 className="text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Experiencia e Interfaz</h3>
+
             <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between">
-              <div>
-                <h4 className="font-display font-black uppercase text-white tracking-widest">Modo Big Picture</h4>
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Arrancar Atelier directamente en pantalla completa para consolas.</p>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  className="sr-only peer" 
-                  checked={bigPicture} 
-                  onChange={(e) => setBigPicture(e.target.checked)} 
-                />
-                <div className="w-11 h-6 bg-black border-[2px] border-gvault-ornate/50 peer-focus:outline-none peer peer-checked:after:translate-x-[1.1rem] peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-gvault-ornate after:border-transparent after:border after:h-[14px] after:w-[14px] after:transition-all peer-checked:bg-gvault-accent [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] after:[clip-path:polygon(20%_0,100%_0,80%_100%,0%_100%)]" />
-              </label>
-            </div>
-            <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between mt-4">
               <div>
                 <h4 className="font-display font-black uppercase text-white tracking-widest">Iniciar con el Sistema</h4>
                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Arranca Atelier automáticamente (minimizado) al encender el PC.</p>
@@ -286,7 +276,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="w-11 h-6 bg-black border-[2px] border-gvault-ornate/50 peer-focus:outline-none peer peer-checked:after:translate-x-[1.1rem] peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-gvault-ornate after:border-transparent after:border after:h-[14px] after:w-[14px] after:transition-all peer-checked:bg-gvault-accent [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] after:[clip-path:polygon(20%_0,100%_0,80%_100%,0%_100%)]" />
               </label>
             </div>
-            
+
             <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between mt-4">
               <div>
                 <h4 className="font-display font-black uppercase text-white tracking-widest">Tema Visual</h4>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Game, GameState } from '../types';
 import Grid from './Grid';
 import RecentGamesCarousel from './RecentGamesCarousel';
@@ -40,26 +40,51 @@ const getPlatformDetails = (platform: string) => {
   return { iconComponent: null, color: 'rgba(212,175,55,0.4)', invert: false, customText: platform.substring(0, 3), customClass: "text-gvault-ornate" };
 };
 
+
+
 const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction, onSelectGame, categoryTitle }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   
-  const [filterState, setFilterState] = useState("TODOS LOS ESTADOS");
-  const [filterGenre, setFilterGenre] = useState("TODOS LOS GÉNEROS");
-  const [sortOrder, setSortOrder] = useState("ORDENAR POR NOVEDAD");
+  const [showFilters, setShowFilters] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) setShowFilters(false);
+    };
+    if (showFilters) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showFilters]);
+  
+  const [selectedStates, setSelectedStates] = useState<string[]>([]);
+  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
+  const [sortOrder] = useState("ORDENAR POR NOVEDAD");
 
   // Apply global filters (Search, State, Genre) first
   let globalFilteredGames = games.filter(g => {
     if (searchQuery && !g.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     
-    if (filterState === "INSTALADOS") {
-      if (![GameState.LOCAL, GameState.MOUNTED, GameState.RUNNING].includes(g.currentState)) return false;
-    } else if (filterState === "EN LA NUBE") {
-      if (g.currentState !== GameState.CLOUD) return false;
+    if (selectedStates.length > 0) {
+      const isInstalled = [GameState.LOCAL, GameState.MOUNTED, GameState.RUNNING].includes(g.currentState);
+      const isCloud = g.currentState === GameState.CLOUD;
+      const isOwned = !g.friend_library_id;
+      const isFriend = !!g.friend_library_id;
+      
+      const matchInstalled = selectedStates.includes("Instalado localmente") && isInstalled;
+      const matchCloud = selectedStates.includes("En la nube") && isCloud;
+      const matchOwned = selectedStates.includes("Juegos propios") && isOwned;
+      const matchFriend = selectedStates.includes("Juegos de amigos") && isFriend;
+      const matchPlayed = selectedStates.includes("Jugado") && !!g.metadata?.last_played;
+      const matchUnplayed = selectedStates.includes("Sin jugar") && !g.metadata?.last_played;
+      
+      if (!matchInstalled && !matchCloud && !matchOwned && !matchFriend && !matchPlayed && !matchUnplayed) return false;
     }
     
-    if (filterGenre !== "TODOS LOS GÉNEROS") {
-      if (!g.metadata?.genres?.includes(filterGenre)) return false;
+    if (selectedGenres.length > 0) {
+      if (!g.metadata?.genres?.some((genre: string) => selectedGenres.includes(genre))) return false;
     }
     
     return true;
@@ -120,59 +145,60 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
         </div>
         
         {/* Filters */}
-        <div className="flex gap-2 h-full">
-          {/* Dropdown 1 */}
-          <div className="relative min-w-[200px] h-full">
-            <div className="absolute inset-0 [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)] bg-gvault-ornate/40 p-[1px]">
-              <select 
-                value={filterState}
-                onChange={(e) => setFilterState(e.target.value)}
-                className="w-full h-full bg-gradient-to-b from-[#2a2a2a] to-[#1a1a1a] text-gvault-ornate font-black uppercase tracking-[0.1em] text-[10px] pl-8 pr-10 focus:outline-none appearance-none cursor-pointer [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)]"
-              >
-                <option value="TODOS LOS ESTADOS">TODOS LOS ESTADOS</option>
-                <option value="INSTALADOS">INSTALADOS</option>
-                <option value="EN LA NUBE">EN LA NUBE</option>
-              </select>
-              <div className="absolute inset-y-0 right-6 flex items-center pointer-events-none">
-                <svg width="8" height="6" viewBox="0 0 10 6" fill="#d4af37"><path d="M0 0l5 6 5-6z"/></svg>
-              </div>
-            </div>
-          </div>
-          
-          {/* Dropdown 2 */}
-          <div className="relative min-w-[200px] h-full">
-            <div className="absolute inset-0 [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)] bg-gvault-ornate/40 p-[1px]">
-              <select 
-                value={filterGenre}
-                onChange={(e) => setFilterGenre(e.target.value)}
-                className="w-full h-full bg-gradient-to-b from-[#2a2a2a] to-[#1a1a1a] text-gvault-ornate font-black uppercase tracking-[0.1em] text-[10px] pl-8 pr-10 focus:outline-none appearance-none cursor-pointer [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)]"
-              >
-                <option value="TODOS LOS GÉNEROS">TODOS LOS GÉNEROS</option>
-                {allGenres.map(g => <option key={g} value={g}>{g}</option>)}
-              </select>
-              <div className="absolute inset-y-0 right-6 flex items-center pointer-events-none">
-                <svg width="8" height="6" viewBox="0 0 10 6" fill="#d4af37"><path d="M0 0l5 6 5-6z"/></svg>
-              </div>
-            </div>
-          </div>
+        <div className="flex gap-2 h-full relative" ref={filterRef}>
+          <button 
+            onClick={() => setShowFilters(!showFilters)}
+            className={`h-full px-6 flex items-center gap-2 bg-[#050505] hover:bg-[#111] text-gvault-ornate transition-colors border border-gvault-ornate/20 shadow-md [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)] ${showFilters ? 'bg-[#111] border-gvault-ornate/50' : ''}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <span className="text-[12px] font-black uppercase tracking-widest">Filtros</span>
+          </button>
 
-          {/* Dropdown 3 */}
-          <div className="relative min-w-[220px] h-full">
-            <div className="absolute inset-0 [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)] bg-gvault-ornate/40 p-[1px]">
-              <select 
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                className="w-full h-full bg-gradient-to-b from-[#2a2a2a] to-[#1a1a1a] text-gvault-ornate font-black uppercase tracking-[0.1em] text-[10px] pl-8 pr-10 focus:outline-none appearance-none cursor-pointer [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)]"
-              >
-                <option value="ORDENAR POR NOVEDAD">ORDENAR POR NOVEDAD</option>
-                <option value="ALFABÉTICO">ALFABÉTICO</option>
-                <option value="MÁS JUGADO">MÁS JUGADO</option>
-              </select>
-              <div className="absolute inset-y-0 right-6 flex items-center pointer-events-none">
-                <svg width="8" height="6" viewBox="0 0 10 6" fill="#d4af37"><path d="M0 0l5 6 5-6z"/></svg>
+          {showFilters && (
+            <div className="absolute top-[calc(100%+8px)] right-0 w-[700px] bg-[#050505] shadow-[0_10px_40px_rgba(0,0,0,0.8)] border border-gvault-ornate/30 z-50 p-8 flex gap-10 [clip-path:polygon(0_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%)]">
+              {/* Col 1 */}
+              <div className="flex-1 flex flex-col gap-6">
+                <h2 className="text-xl font-bold text-white mb-2 font-display uppercase tracking-widest">Filtros de la biblioteca</h2>
+                
+                <div>
+                  <h3 className="text-gvault-ornate text-[11px] font-black tracking-widest uppercase mb-3">Estado del juego</h3>
+                  <div className="flex flex-col gap-2">
+                    {["Instalado localmente", "Jugado", "Sin jugar", "En la nube", "Juegos propios", "Juegos de amigos"].map(opt => (
+                      <label key={opt} className="flex items-center gap-3 cursor-pointer group">
+                        <div className={`w-4 h-4 rounded-sm flex items-center justify-center transition-colors border ${selectedStates.includes(opt) ? 'bg-gvault-accent border-gvault-accent' : 'bg-[#111] border-white/10 group-hover:border-gvault-ornate/50 group-hover:bg-[#1a1a1a]'}`}>
+                          {selectedStates.includes(opt) && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                        </div>
+                        <span className={`text-[12px] font-bold tracking-wide uppercase ${selectedStates.includes(opt) ? 'text-white' : 'text-slate-400 group-hover:text-gvault-ornate'}`}>{opt}</span>
+                        <input type="checkbox" className="hidden" checked={selectedStates.includes(opt)} onChange={() => {
+                          setSelectedStates(prev => prev.includes(opt) ? prev.filter(p => p !== opt) : [...prev, opt]);
+                        }} />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Col 2 */}
+              <div className="flex-1 flex flex-col gap-6 mt-[42px]">
+                <div>
+                  <h3 className="text-gvault-ornate text-[11px] font-black tracking-widest uppercase mb-3">Género</h3>
+                  <div className="flex flex-col gap-2 max-h-[280px] overflow-y-auto custom-scrollbar pr-2">
+                    {allGenres.map(opt => (
+                      <label key={opt} className="flex items-center gap-3 cursor-pointer group">
+                        <div className={`w-4 h-4 rounded-sm flex items-center justify-center transition-colors border ${selectedGenres.includes(opt) ? 'bg-gvault-accent border-gvault-accent' : 'bg-[#111] border-white/10 group-hover:border-gvault-ornate/50 group-hover:bg-[#1a1a1a]'}`}>
+                          {selectedGenres.includes(opt) && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                        </div>
+                        <span className={`text-[12px] font-bold tracking-wide uppercase ${selectedGenres.includes(opt) ? 'text-white' : 'text-slate-400 group-hover:text-gvault-ornate'}`}>{opt}</span>
+                        <input type="checkbox" className="hidden" checked={selectedGenres.includes(opt)} onChange={() => {
+                          setSelectedGenres(prev => prev.includes(opt) ? prev.filter(p => p !== opt) : [...prev, opt]);
+                        }} />
+                      </label>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -196,10 +222,23 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
         </div>
       ) : (
         <div className="flex-1 animate-in fade-in duration-500">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 pb-12">
-            {platforms.map(p => {
+          {globalFilteredGames.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full text-center text-slate-400 mt-20">
+              <svg className="w-20 h-20 mb-4 opacity-50 text-gvault-ornate" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              <h3 className="text-xl font-bold text-white tracking-widest uppercase mb-2">No se encontraron juegos</h3>
+              <p className="max-w-md opacity-70">
+                {searchQuery || selectedStates.length > 0 || selectedGenres.length > 0
+                  ? "No hay juegos que coincidan con los filtros de búsqueda."
+                  : "Tu biblioteca y la de tus amigos están vacías. ¡Sube un juego para empezar!"}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 pb-12">
+              {platforms.map(p => {
               const count = globalFilteredGames.filter(g => (g.platform || 'PC WINDOWS') === p).length;
-              if (count === 0 && (searchQuery || filterState !== "TODOS LOS ESTADOS" || filterGenre !== "TODOS LOS GÉNEROS")) return null;
+              if (count === 0 && (searchQuery || selectedStates.length > 0 || selectedGenres.length > 0)) return null;
               const details = getPlatformDetails(p);
               return (
                 <div 
@@ -246,6 +285,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
               );
             })}
           </div>
+          )}
         </div>
       )}
     </div>

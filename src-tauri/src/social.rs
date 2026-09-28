@@ -63,10 +63,33 @@ pub async fn get_rclone_access_token() -> Result<String, String> {
             return Ok(access_token.to_string());
         }
 
-        // Token is expired, trigger a refresh
+        // Token is expired (or close to it), trigger a refresh
         let _ = Command::new(&rclone_bin)
             .args(["about", &format!("{}:", remote_name)])
             .output();
+        
+        // Wait a bit to ensure the config file is written
+        tokio::time::sleep(tokio::time::Duration::from_millis(1500)).await;
+
+        // Read the new token after refresh (we return it even if our strict 5-min check would fail, 
+        // because rclone might know better or clock skew)
+        if let Ok(new_output) = Command::new(&rclone_bin)
+            .args(["config", "dump"])
+            .output() {
+            if let Ok(new_config_str) = String::from_utf8(new_output.stdout) {
+                if let Ok(new_config) = serde_json::from_str::<serde_json::Value>(&new_config_str) {
+                    if let Some(new_token_str) = new_config.get(&remote_name).and_then(|r| r.get("token")).and_then(|t| t.as_str()) {
+                        if let Ok(new_token_json) = serde_json::from_str::<serde_json::Value>(new_token_str) {
+                            if let Some(new_access_token) = new_token_json.get("access_token").and_then(|t| t.as_str()) {
+                                return Ok(new_access_token.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        return Err("Failed to get a valid token after refresh".to_string());
     }
 
     Err("Failed to get a valid token".to_string())

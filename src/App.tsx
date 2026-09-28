@@ -41,7 +41,6 @@ const App: React.FC = () => {
   const [defaultDownloadDir, setDefaultDownloadDir] = useState<string | null>(null);
   const [tempUploadDir, setTempUploadDir] = useState<string | null>(null);
   const [bandwidthLimit, setBandwidthLimit] = useState<number>(0);
-  const [startInBigPicture, setStartInBigPicture] = useState(false);
   const [autostart, setAutostart] = useState(false);
   const [sgdbApiKey, setSgdbApiKey] = useState("");
 
@@ -66,30 +65,40 @@ const App: React.FC = () => {
 
     const syncSocial = async () => {
       try {
-        // 1. Pending Requests
+        // 1. Fetch raw pending requests and friends
         const reqStr = await invoke<string>('get_pending_requests').catch(() => '[]');
-        if (isMounted && reqStr) {
-          try { setPendingRequests(JSON.parse(reqStr)); } catch (e) { setPendingRequests(reqStr as any); }
+        let rawPending: any[] = [];
+        if (reqStr) {
+          try { rawPending = JSON.parse(reqStr); } catch (e) { rawPending = reqStr as any; }
         }
 
-        // 2. Friends
         const remoteFriendsStr = await invoke<string>('fetch_friends').catch(() => '[]');
         let remoteFriends: any[] = JSON.parse(remoteFriendsStr || '[]');
         remoteFriends = remoteFriends.filter(f => f.email !== profile.email);
         
+        let uniqueFriends = remoteFriends;
         try {
           const accepted = await invoke<any[]>('get_accepted_friends');
           const validAccepted = accepted.filter(f => f.email && f.email !== profile.email);
           const merged = [...remoteFriends, ...validAccepted];
-          const unique = Array.from(new Map(merged.map(item => [item.email, item])).values());
+          uniqueFriends = Array.from(new Map(merged.map(item => [item.email, item])).values());
           
           if (isMounted) {
-            setFriends(unique);
-            localStorage.setItem("gvault_friends", JSON.stringify(unique));
+            setFriends(uniqueFriends);
+            localStorage.setItem("gvault_friends", JSON.stringify(uniqueFriends));
           }
-          await invoke('sync_friends', { friendsJson: JSON.stringify(unique) }).catch(console.error);
+          await invoke('sync_friends', { friendsJson: JSON.stringify(uniqueFriends) }).catch(console.error);
         } catch (e) {
           if (isMounted) setFriends(remoteFriends);
+        }
+
+        // Filter pending requests against the final friend list
+        if (isMounted) {
+          const filteredPending = rawPending.filter(p => 
+            p.email !== profile.email && 
+            !uniqueFriends.some(f => f.email === p.email)
+          );
+          setPendingRequests(filteredPending);
         }
       } catch (e) {
         console.error("Social sync error", e);
@@ -191,10 +200,16 @@ const App: React.FC = () => {
         setDefaultDownloadDir((await s.get('defaultDownloadDir') as string) || null);
         setTempUploadDir((await s.get('tempUploadDir') as string) || null);
         setBandwidthLimit((await s.get('bandwidthLimit') as number) || 0);
-        setStartInBigPicture((await s.get('startInBigPicture') as boolean) || false);
+        setAutostart((await invoke<boolean>("is_autostart_enabled").catch(() => false)));
         setSgdbApiKey((await s.get('sgdbApiKey') as string) || "");
 
-        const friendList = (await s.get('friends') as any[]) || [];
+        const savedFriendsStr = localStorage.getItem("gvault_friends");
+        let friendList = [];
+        if (savedFriendsStr) {
+          try { friendList = JSON.parse(savedFriendsStr); } catch (e) {}
+        } else {
+          friendList = (await s.get('friends') as any[]) || [];
+        }
         setFriends(friendList);
 
         if (dirs.length > 0) {
@@ -326,23 +341,21 @@ const App: React.FC = () => {
     }
   };
 
-  const handleUpdateSettings = async (dirs: string[], defaultDir: string | null, tempDir: string | null, limit: number, bigPic: boolean, apiKey: string, auto: boolean) => {
+  const handleUpdateSettings = async (dirs: string[], defaultDir: string | null, tempDir: string | null, limit: number, auto: boolean, apiKey: string) => {
     setLibraryDirs(dirs);
     if (defaultDir) setDefaultDownloadDir(defaultDir);
     setTempUploadDir(tempDir);
     setBandwidthLimit(limit);
-    setStartInBigPicture(bigPic);
-    setSgdbApiKey(apiKey);
     setAutostart(auto);
+    setSgdbApiKey(apiKey);
 
     if (store) {
       await store.set('libraryDirs', dirs);
       await store.set('defaultDownloadDir', defaultDir);
       await store.set('tempUploadDir', tempDir);
       await store.set('bandwidthLimit', limit);
-      await store.set('startInBigPicture', bigPic);
-      await store.set('sgdbApiKey', apiKey);
       await store.set('autostart', auto);
+      await store.set('sgdbApiKey', apiKey);
       await store.save();
     }
     fetchCatalogData(dirs, friends);
@@ -567,6 +580,10 @@ const App: React.FC = () => {
           filtered = filtered.filter(g => g.metadata?.last_played);
         } else if (selectedCategory === "unplayed") {
           filtered = filtered.filter(g => !g.metadata?.last_played);
+        } else if (selectedCategory === "owned") {
+          filtered = filtered.filter(g => !g.friend_library_id);
+        } else if (selectedCategory === "friends") {
+          filtered = filtered.filter(g => g.friend_library_id);
         } else if (selectedCategory.startsWith("genre_")) {
           const genre = selectedCategory.replace("genre_", "");
           filtered = filtered.filter(g => g.metadata?.genres?.includes(genre));
@@ -585,6 +602,8 @@ const App: React.FC = () => {
   if (isConfiguring) {
     return <SetupScreen onSetupComplete={async () => {
       setIsConfiguring(false);
+      const dirs = (await store?.get('libraryDirs') as string[]) || [];
+      fetchCatalogData(dirs, friends);
     }} />;
   }
 
@@ -684,7 +703,7 @@ const App: React.FC = () => {
           </button>
           
           <div className="flex items-center gap-4 text-[12px] font-medium text-slate-400 pl-2">
-            <span>{games.filter(g => g.currentState === GameState.LOCAL).length} Instalados / {games.length} en Total ({friends.length} de amigos)</span>
+            <span>{games.filter(g => g.currentState === GameState.LOCAL).length} Instalados / {games.length} en Total ({games.filter(g => g.friend_library_id).length} de amigos)</span>
             {currentProfile.picture ? (
               <img 
                 src={currentProfile.picture} 
@@ -734,6 +753,7 @@ const App: React.FC = () => {
               onAction={handleGameAction}
               ownerName={friends.find(f => f.library_id === selectedGame.friend_library_id)?.name}
               ownerPhoto={friends.find(f => f.library_id === selectedGame.friend_library_id)?.picture}
+              isProcessing={processingGames.has(selectedGame.id)}
             />
           ) : activeTab === "downloads" ? (
             <div className="p-8">
@@ -801,14 +821,13 @@ const App: React.FC = () => {
           defaultDownloadDir={defaultDownloadDir}
           tempUploadDir={tempUploadDir}
           bandwidthLimit={bandwidthLimit}
-          startInBigPicture={startInBigPicture}
           autostart={autostart}
           sgdbApiKey={sgdbApiKey}
           onClose={() => setShowSettings(false)}
           onUpdateDirs={handleUpdateSettings}
           onResetCredentials={async () => {
             try {
-              await invoke('delete_google_credentials');
+              await invoke('delete_google_credentials', { libraryDirs: libraryDirs });
               setIsConfiguring(true);
               setIsAuthenticated(false);
               setProfile(null);

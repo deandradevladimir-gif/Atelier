@@ -844,8 +844,8 @@ async fn delete_local_game(install_dir: String, game_id: String) -> Result<(), S
         "{}/archives/{}_runner.tar.gz.part",
         install_dir, game_id
     ));
-    let _ = std::fs::remove_dir_all(format!("{}/.local/share/ludus/upperdirs/{}_upper", install_dir, game_id));
-    let _ = std::fs::remove_dir_all(format!("{}/.local/share/ludus/upperdirs/{}_work", install_dir, game_id));
+    let _ = std::fs::remove_dir_all(format!("{}/.local/share/ludus/upperdirs/{}_upper", std::env::var("HOME").unwrap_or_default(), game_id));
+    let _ = std::fs::remove_dir_all(format!("{}/.local/share/ludus/upperdirs/{}_work", std::env::var("HOME").unwrap_or_default(), game_id));
     let _ = std::fs::remove_dir_all(format!("{}/.local/share/ludus/prefixes/{}", std::env::var("HOME").unwrap_or_default(), game_id));
     let _ = std::fs::remove_dir_all(format!("{}/mounts/{}", install_dir, game_id));
 
@@ -1299,14 +1299,33 @@ async fn configure_lutris(
         |row| row.get(0),
     );
 
-    if existing_id.is_ok() {
-        // The game is already in Lutris (e.g. added manually by the user, like Dragon Ball).
-        // We MUST NOT overwrite its YAML or DB entry, otherwise we break their custom configuration!
-        return Ok(());
-    }
-
     let mount_path = format!("{}/.local/share/ludus/mounts/{}_overlay", std::env::var("HOME").unwrap_or_default(), game_id);
     let full_exe_path = format!("{}/{}", mount_path, executable_path);
+
+    if existing_id.is_ok() {
+        // The game is already in Lutris. We MUST NOT overwrite its full YAML or DB entry to preserve custom configs!
+        // But we DO update the `exe` field to reflect changes made in Atelier.
+        let existing_configpath = get_lutris_configpath(&lutris_slug);
+        if !existing_configpath.is_empty() {
+            let lutris_games_dir = format!("{}/.config/lutris/games", std::env::var("HOME").unwrap_or_default());
+            let yaml_path = format!("{}/{}.yml", lutris_games_dir, existing_configpath);
+            if Path::new(&yaml_path).exists() {
+                let raw = std::fs::read_to_string(&yaml_path).unwrap_or_default();
+                if let Ok(mut yaml_val) = serde_yaml::from_str::<serde_yaml::Value>(&raw) {
+                    if let Some(game) = yaml_val.get_mut("game").and_then(|g| g.as_mapping_mut()) {
+                        game.insert(
+                            serde_yaml::Value::String("exe".to_string()),
+                            serde_yaml::Value::String(full_exe_path.clone()),
+                        );
+                    }
+                    if let Ok(new_yaml) = serde_yaml::to_string(&yaml_val) {
+                        let _ = std::fs::write(&yaml_path, new_yaml);
+                    }
+                }
+            }
+        }
+        return Ok(());
+    }
 
     let ts = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1911,8 +1930,17 @@ async fn run_emulator_game(
     } else {
         cmd = std::process::Command::new(&emu_path);
         if !executable_path.is_empty() {
+            // Memory Card isolation para PCSX2
             if emu_path.to_lowercase().contains("pcsx2") {
-                cmd.args(["-fullscreen", "-slowboot", "-batch"]);
+                let memcard_path = format!("{}/archives/emu_saves/memcard.ps2", install_dir);
+                let _ = std::fs::create_dir_all(format!("{}/archives/emu_saves", install_dir));
+                
+                // Si la memcard no existe, podemos crear un archivo vacío o dejar que PCSX2 lo formatee
+                if !std::path::Path::new(&memcard_path).exists() {
+                    let _ = std::fs::File::create(&memcard_path);
+                }
+                
+                cmd.args(["-fullscreen", "-slowboot", "-batch", &format!("--memcard1={}", memcard_path)]);
             } else if emu_path.to_lowercase().contains("yuzu") || emu_path.to_lowercase().contains("ryujinx") || emu_path.to_lowercase().contains("eden") {
                 cmd.arg("-f");
             }
@@ -1921,6 +1949,9 @@ async fn run_emulator_game(
     }
 
     cmd.env_remove("LD_LIBRARY_PATH");
+
+    // Download save before launch
+    let _ = download_save(install_dir.clone(), game_id.clone()).await;
 
     let mut child = cmd.spawn().map_err(|e| format!("Error iniciando emulador: {}", e))?;
     let child_pid = child.id();
@@ -1932,12 +1963,23 @@ async fn run_emulator_game(
     let _ = app.emit("game-started", game_id.clone());
 
     let app_clone = app.clone();
+    let install_dir_clone = install_dir.clone();
+    let game_id_clone = game_id.clone();
+    
     std::thread::spawn(move || {
         let _ = child.wait();
         if let Ok(mut map) = get_pids().lock() {
-            map.remove(&game_id);
+            map.remove(&game_id_clone);
         }
-        let _ = app_clone.emit("game-stopped", game_id);
+        
+        // Upload save after emulator closes
+        if let Ok(rt) = tokio::runtime::Runtime::new() {
+            rt.block_on(async {
+                let _ = upload_save(install_dir_clone, game_id_clone.clone()).await;
+            });
+        }
+        
+        let _ = app_clone.emit("game-stopped", game_id_clone);
     });
 
     Ok(())
@@ -3107,6 +3149,7 @@ async fn edit_game_metadata(
     steam_appid: String,
     unlocked_achievements: Vec<String>,
     use_goldberg: bool,
+    executable_path: String,
 ) -> Result<String, String> {
     let tmp_dir = format!("{}/{}_edit", get_tmp_dir(&install_dir), game_id);
     std::fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
@@ -3141,6 +3184,7 @@ async fn edit_game_metadata(
                     meta.insert("genres".to_string(), serde_json::json!(genres));
                     meta.insert("steam_appid".to_string(), serde_json::json!(steam_appid));
                     meta.insert("use_goldberg".to_string(), serde_json::json!(use_goldberg));
+                    meta.insert("executable_path".to_string(), serde_json::json!(executable_path));
                     meta.insert(
                         "unlocked_achievements".to_string(),
                         serde_json::json!(unlocked_achievements),
@@ -3390,7 +3434,7 @@ async fn clear_catalog_cache() -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn delete_google_credentials() -> Result<(), String> {
+async fn delete_google_credentials(library_dirs: Vec<String>) -> Result<(), String> {
     if let Ok(entry_id) = keyring::Entry::new("ludus", "client_id") {
         let _ = entry_id.delete_credential();
     }
@@ -3407,6 +3451,18 @@ async fn delete_google_credentials() -> Result<(), String> {
     // 3. Borrar la caché local de catálogo para que no aparezcan juegos de la cuenta vieja
     let cache_path = format!("{}/catalog_cache.json", get_app_dir());
     let _ = std::fs::remove_file(&cache_path);
+
+    // 4. Borrar partidas guardadas locales y metadatos extra
+    for dir in library_dirs {
+        let archives_dir = format!("{}/archives", dir);
+        if let Ok(entries) = std::fs::read_dir(&archives_dir) {
+            for entry in entries.flatten() {
+                if entry.file_name().to_string_lossy().ends_with("_save.tar.gz") {
+                    let _ = std::fs::remove_file(entry.path());
+                }
+            }
+        }
+    }
 
     Ok(())
 }
@@ -3543,10 +3599,20 @@ async fn download_save(install_dir: String, game_id: String) -> Result<(), Strin
     }
 
     if std::path::Path::new(&local_save).exists() {
-        let users_dir = format!("{}/.local/share/ludus/prefixes/{}/drive_c/users", install_dir, game_id);
+        let users_dir = format!("{}/.local/share/ludus/prefixes/{}/drive_c/users", std::env::var("HOME").unwrap_or_default(), game_id);
+        let emu_saves_dir = format!("{}/archives/emu_saves", install_dir);
         
-        // 1. Crear backup del estado local actual antes de sobreescribir
-        if std::path::Path::new(&users_dir).exists() {
+        // 1. Determinar el destino correcto (Windows Prefix vs Emulador)
+        let mut target_dir = users_dir.clone();
+        
+        let prefix_root = format!("{}/.local/share/ludus/prefixes/{}", std::env::var("HOME").unwrap_or_default(), game_id);
+        if !std::path::Path::new(&prefix_root).exists() {
+            // Si no hay prefix de Wine, asumimos que es emulador
+            target_dir = emu_saves_dir.clone();
+        }
+        
+        // 2. Crear backup del estado local actual antes de sobreescribir
+        if std::path::Path::new(&target_dir).exists() {
             let bak1 = format!("{}/archives/{}_save.tar.gz.bak1", install_dir, game_id);
             let bak2 = format!("{}/archives/{}_save.tar.gz.bak2", install_dir, game_id);
             let bak3 = format!("{}/archives/{}_save.tar.gz.bak3", install_dir, game_id);
@@ -3555,21 +3621,21 @@ async fn download_save(install_dir: String, game_id: String) -> Result<(), Strin
             let _ = std::fs::rename(&bak1, &bak2);
             
             let _ = Command::new("tar")
-                .current_dir(&users_dir)
+                .current_dir(&target_dir)
                 .args(["-czf", &bak1, "--ignore-failed-read", "."])
                 .output();
         }
 
-        // 2. Extraer el guardado descargado
-        let _ = std::fs::create_dir_all(&users_dir);
+        // 3. Extraer el guardado descargado
+        let _ = std::fs::create_dir_all(&target_dir);
         let _ = Command::new("tar")
-            .current_dir(&users_dir)
+            .current_dir(&target_dir)
             .args(["-xzf", &local_save])
             .output();
         let _ = std::fs::remove_file(&local_save);
 
         // 3. Restaurar saves extra que se guardan en el directorio del juego (upper)
-        let upper_dir = format!("{}/.local/share/ludus/upperdirs/{}_upper", install_dir, game_id);
+        let upper_dir = format!("{}/.local/share/ludus/upperdirs/{}_upper", std::env::var("HOME").unwrap_or_default(), game_id);
         let extra_saves_dir = format!("{}/gvault_extra_saves", users_dir);
         if std::path::Path::new(&extra_saves_dir).exists() {
             let _ = std::fs::create_dir_all(&upper_dir);
@@ -3788,12 +3854,30 @@ async fn repack_and_upload_base_game(
 #[tauri::command]
 async fn upload_save(install_dir: String, game_id: String) -> Result<(), String> {
     let game_id = match sanitize_id(&game_id) { Ok(id) => id, Err(e) => return Err(e.into()) };
-    let users_dir = format!("{}/.local/share/ludus/prefixes/{}/drive_c/users", install_dir, game_id);
+    let users_dir = format!("{}/.local/share/ludus/prefixes/{}/drive_c/users", std::env::var("HOME").unwrap_or_default(), game_id);
+    let emu_saves_dir = format!("{}/archives/emu_saves", install_dir);
     let save_archive = format!("{}/archives/{}_save.tar.gz", install_dir, game_id);
 
-    if std::path::Path::new(&users_dir).exists() {
+    let prefix_root = format!("{}/.local/share/ludus/prefixes/{}", std::env::var("HOME").unwrap_or_default(), game_id);
+    let is_emu = !std::path::Path::new(&prefix_root).exists();
+
+    if is_emu {
+        if std::path::Path::new(&emu_saves_dir).exists() {
+            let tar_output = Command::new("tar")
+                .current_dir(&emu_saves_dir)
+                .args(["-czf", &save_archive, "--ignore-failed-read", "."])
+                .output();
+                
+            if tar_output.is_ok() && std::path::Path::new(&save_archive).exists() {
+                let folder_id = crate::social::ensure_folder("G-Vault").await.unwrap_or_default();
+                let remote_save = format!("{}:Games/{}/save.tar.gz", get_remote_name(), game_id);
+                safe_rclone_upload(&save_archive, &remote_save, &folder_id)?;
+                let _ = std::fs::remove_file(&save_archive);
+            }
+        }
+    } else if std::path::Path::new(&users_dir).exists() {
         // 1. Preparar saves que están en la raíz del juego (upper_dir)
-        let upper_dir = format!("{}/.local/share/ludus/upperdirs/{}_upper", install_dir, game_id);
+        let upper_dir = format!("{}/.local/share/ludus/upperdirs/{}_upper", std::env::var("HOME").unwrap_or_default(), game_id);
         let extra_saves_dir = format!("{}/gvault_extra_saves", users_dir);
         
         let _ = std::fs::remove_dir_all(&extra_saves_dir);
@@ -3835,7 +3919,7 @@ async fn get_save_status(install_dir: String, game_id: String) -> Result<SaveSta
     let mut cloud_time = None;
 
     // Get newest local modification time
-    let users_dir = format!("{}/.local/share/ludus/prefixes/{}/drive_c/users", install_dir, game_id);
+    let users_dir = format!("{}/.local/share/ludus/prefixes/{}/drive_c/users", std::env::var("HOME").unwrap_or_default(), game_id);
     if std::path::Path::new(&users_dir).exists() {
         if let Ok(out) = Command::new("find")
             .args([&users_dir, "-type", "f", "-printf", "%T@\\n"])
@@ -3999,7 +4083,7 @@ async fn download_mod(app: tauri::AppHandle, install_dir: String, game_id: Strin
 
 #[tauri::command]
 async fn pack_and_upload_mod(app: tauri::AppHandle, install_dir: String, game_id: String, mod_name: String) -> Result<(), String> {
-    let upper_dir = format!("{}/.local/share/ludus/upperdirs/{}_upper", install_dir, game_id);
+    let upper_dir = format!("{}/.local/share/ludus/upperdirs/{}_upper", std::env::var("HOME").unwrap_or_default(), game_id);
     let mod_sqfs = format!("{}/mods/{}/{}.sqfs", install_dir, game_id, mod_name);
     
     std::fs::create_dir_all(format!("{}/mods/{}", install_dir, game_id)).map_err(|e| e.to_string())?;
@@ -4098,6 +4182,37 @@ async fn pack_and_upload_mod(app: tauri::AppHandle, install_dir: String, game_id
 
     emit("¡Mod subido correctamente!", 100.0);
 
+    Ok(())
+}
+
+#[tauri::command]
+async fn delete_local_mod(install_dir: String, game_id: String, mod_name: String) -> Result<(), String> {
+    let mod_sqfs = format!("{}/mods/{}/{}.sqfs", install_dir, game_id, mod_name);
+    if std::path::Path::new(&mod_sqfs).exists() {
+        std::fs::remove_file(&mod_sqfs).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn delete_cloud_mod(game_id: String, mod_name: String) -> Result<(), String> {
+    let folder_id = crate::social::ensure_folder("G-Vault").await.unwrap_or_default();
+    let rclone_path = crate::social::get_rclone_bin();
+    let remote_path = format!("{}:Games/{}/mods/{}.sqfs", get_remote_name(), game_id, mod_name);
+    
+    let output = Command::new(&rclone_path)
+        .args([
+            "deletefile",
+            &remote_path,
+            "--drive-root-folder-id",
+            &folder_id
+        ])
+        .output()
+        .map_err(|e| format!("Failed to execute rclone: {}", e))?;
+        
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).into_owned());
+    }
     Ok(())
 }
 
@@ -4887,12 +5002,12 @@ fn open_url(url: String) {
 fn toggle_autostart(enable: bool) -> Result<(), String> {
     let home = std::env::var("HOME").unwrap_or_default();
     let autostart_dir = format!("{}/.config/autostart", home);
-    let desktop_file = format!("{}/ludus.desktop", autostart_dir);
+    let desktop_file = format!("{}/atelier.desktop", autostart_dir);
 
     if enable {
         let exe_path = std::env::current_exe()
             .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_else(|_| "ludus".to_string());
+            .unwrap_or_else(|_| "atelier".to_string());
             
         std::fs::create_dir_all(&autostart_dir).unwrap_or_default();
         let content = format!("[Desktop Entry]\n\
@@ -4901,9 +5016,9 @@ Exec={}\n\
 Hidden=false\n\
 NoDisplay=false\n\
 X-GNOME-Autostart-enabled=true\n\
-Name=Ludus\n\
-Comment=Ludus Game Vault\n\
-Icon=ludus", exe_path);
+Name=Atelier\n\
+Comment=Preserving Art, Narratives, Visions And Stories.\n\
+Icon=atelier", exe_path);
         std::fs::write(&desktop_file, content).map_err(|e| e.to_string())?;
     } else {
         if std::path::Path::new(&desktop_file).exists() {
@@ -4916,7 +5031,7 @@ Icon=ludus", exe_path);
 #[tauri::command]
 fn is_autostart_enabled() -> bool {
     let home = std::env::var("HOME").unwrap_or_default();
-    let desktop_file = format!("{}/.config/autostart/ludus.desktop", home);
+    let desktop_file = format!("{}/.config/autostart/atelier.desktop", home);
     std::path::Path::new(&desktop_file).exists()
 }
 
@@ -5059,8 +5174,8 @@ pub fn run() {
                             .output();
                         if let Ok(output) = check {
                             if output.status.success() {
-                                let _ = Command::new("pkexec")
-                                    .args(["killall", "easytier-core"])
+                                let _ = Command::new("pkill")
+                                    .args(["-9", "-f", "easytier-core"])
                                     .output();
                             }
                         }
@@ -5152,6 +5267,8 @@ pub fn run() {
             hash_password,
             fetch_cloud_mods,
             pack_and_upload_mod,
+            delete_local_mod,
+            delete_cloud_mod,
             download_mod,
             update_enabled_mods,
             verify_password,

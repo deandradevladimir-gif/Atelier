@@ -232,6 +232,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "atelier"
+version = "1.1.0"
+dependencies = [
+ "argon2",
+ "chrono",
+ "flate2",
+ "keyring",
+ "lazy_static",
+ "notify",
+ "open",
+ "rand 0.10.2",
+ "rand_core 0.6.4",
+ "regex",
+ "reqwest",
+ "rusqlite",
+ "scraper",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sysinfo",
+ "tar",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-store",
+ "tiny_http",
+ "tokio",
+ "url",
+ "urlencoding",
+ "uuid",
+]
+
+[[package]]
 name = "atk"
 version = "0.18.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2464,42 +2500,6 @@ name = "lru-slab"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "112b39cec0b298b6c1999fee3e31427f74f676e4cb9879ed1a121b43661a4154"
-
-[[package]]
-name = "ludus"
-version = "1.0.0"
-dependencies = [
- "argon2",
- "chrono",
- "flate2",
- "keyring",
- "lazy_static",
- "notify",
- "open",
- "rand 0.10.2",
- "rand_core 0.6.4",
- "regex",
- "reqwest",
- "rusqlite",
- "scraper",
- "serde",
- "serde_json",
- "serde_yaml",
- "sysinfo",
- "tar",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-store",
- "tiny_http",
- "tokio",
- "url",
- "urlencoding",
- "uuid",
-]
 
 [[package]]
 name = "mac"

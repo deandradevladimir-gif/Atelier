@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { confirm } from '@tauri-apps/plugin-dialog';
 import { GameUIState, TransferStats } from '../types/game';
 
 interface ModsManagerModalProps {
@@ -116,6 +117,34 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
     }
   };
 
+  const deleteLocalMod = async (modName: string) => {
+    const confirmed = await confirm(`¿Estás seguro de que quieres borrar el mod local "${modName}"?`, { title: "Borrar Mod", kind: "warning" });
+    if (confirmed) {
+      try {
+        await invoke('delete_local_mod', { installDir: game._installedDir || '', gameId: game.id, modName });
+        await fetchCloudMods();
+      } catch (e) {
+        alert(`Error al borrar mod local: ${e}`);
+      }
+    }
+  };
+
+  const deleteCloudMod = async (modName: string) => {
+    const confirmed = await confirm(`¿Estás seguro de que quieres borrar el mod "${modName}" de LA NUBE de forma permanente?`, { title: "Borrar Mod de la Nube", kind: "warning" });
+    if (confirmed) {
+      try {
+        setIsProcessing(true);
+        setProgressMsg('Borrando de la nube...');
+        await invoke('delete_cloud_mod', { gameId: game.id, modName });
+        await fetchCloudMods();
+      } catch (e) {
+        alert(`Error al borrar mod de la nube: ${e}`);
+      } finally {
+        setIsProcessing(false);
+      }
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[200] backdrop-blur-sm">
       <div className="bg-black border-[2px] border-gvault-ornate w-full max-w-2xl overflow-hidden shadow-[0_0_50px_rgba(197,160,89,0.15)] flex flex-col max-h-[90vh]">
@@ -192,14 +221,30 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
                                   </span>
                                 )}
                               </div>
-                              {!modInfo.is_local && (
+                              <div className="flex items-center gap-2">
+                                {!modInfo.is_local ? (
+                                  <button 
+                                    onClick={() => downloadCloudMod(mod)} 
+                                    className="px-4 py-2 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                                  >
+                                    DESCARGAR
+                                  </button>
+                                ) : (
+                                  <button 
+                                    onClick={() => deleteLocalMod(mod)} 
+                                    className="px-4 py-2 bg-[#111] border-[1px] border-orange-700/50 hover:bg-orange-700 hover:text-white text-orange-600 font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                                  >
+                                    BORRAR LOCAL
+                                  </button>
+                                )}
                                 <button 
-                                  onClick={() => downloadCloudMod(mod)} 
-                                  className="px-8 py-3 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[10px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                                  onClick={() => deleteCloudMod(mod)} 
+                                  disabled={isProcessing}
+                                  className="px-4 py-2 bg-[#111] border-[1px] border-red-700/50 hover:bg-red-700 hover:text-white text-red-600 font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50"
                                 >
-                                  DESCARGAR
+                                  BORRAR NUBE
                                 </button>
-                              )}
+                              </div>
                             </div>
                           );
                         })
@@ -280,14 +325,30 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
                               </span>
                             )}
                           </div>
-                          {!modInfo.is_local && (
+                          <div className="flex items-center gap-2">
+                            {!modInfo.is_local ? (
+                              <button 
+                                onClick={() => downloadCloudMod(mod)} 
+                                className="px-4 py-2 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                              >
+                                DESCARGAR
+                              </button>
+                            ) : (
+                              <button 
+                                onClick={() => deleteLocalMod(mod)} 
+                                className="px-4 py-2 bg-[#111] border-[1px] border-orange-700/50 hover:bg-orange-700 hover:text-white text-orange-600 font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                              >
+                                BORRAR LOCAL
+                              </button>
+                            )}
                             <button 
-                              onClick={() => downloadCloudMod(mod)} 
-                              className="px-6 py-2 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[10px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
+                              onClick={() => deleteCloudMod(mod)} 
+                              disabled={isProcessing}
+                              className="px-4 py-2 bg-[#111] border-[1px] border-red-700/50 hover:bg-red-700 hover:text-white text-red-600 font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50"
                             >
-                              DESCARGAR
+                              BORRAR NUBE
                             </button>
-                          )}
+                          </div>
                         </div>
                       );
                     })
