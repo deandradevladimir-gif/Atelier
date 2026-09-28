@@ -626,20 +626,21 @@ const App: React.FC = () => {
   const currentProfile = profile || {
     name: "Vladimir",
     email: "vladimir@atelier.local",
-    picture: "/atelier-logo.jpeg"
+    picture: "/atelier-logo.png"
   };
 
   return (
     <div className="flex flex-col h-screen bg-gvault-dark text-slate-100 overflow-hidden relative font-sans selection:bg-gvault-accent/30 selection:text-white">
       
       {/* TOP BAR */}
-      <header className="h-[72px] shrink-0 border-b-[2px] border-gvault-ornate/40 flex items-center justify-between px-6 bg-black z-30 shadow-lg relative">
+      <header className={`h-[72px] shrink-0 flex items-center justify-between px-6 bg-black z-30 shadow-lg relative ${(!selectedGame && (activeTab === "library" || activeTab === "emulators")) ? "after:content-[''] after:absolute after:bottom-0 after:left-[300px] after:right-0 after:h-[2px] after:bg-gvault-ornate/40" : "border-b-[2px] border-gvault-ornate/40"}`}>
         <div className="flex items-center gap-8 h-full">
-          <div className="flex items-center gap-3 cursor-pointer h-full" onClick={() => { setActiveTab("library"); setSelectedGame(null); }}>
-            <div className="w-12 h-12 flex items-center justify-center drop-shadow-[0_0_8px_var(--color-gvault-accent)]">
-              <AtelierLogo className="w-full h-full" />
-            </div>
-            <h1 className="text-[28px] font-display font-bold tracking-[0.15em] text-white" style={{ textShadow: '0 0 10px var(--color-gvault-accent), 2px 2px 0px var(--color-gvault-accent)' }}>ATELIER</h1>
+          <div title="Atelier" className="flex items-center gap-3 cursor-pointer h-full px-2 relative w-[250px] shrink-0" onClick={() => { setActiveTab("library"); setSelectedGame(null); }}>
+            {!selectedGame && (activeTab === "library" || activeTab === "emulators") && (
+              <div className="w-[130px] h-[130px] absolute top-2 left-6 flex items-center justify-center drop-shadow-[0_0_15px_var(--color-gvault-accent)] hover:scale-110 transition-transform duration-300 z-50">
+                <AtelierLogo className="w-full h-full" />
+              </div>
+            )}
           </div>
           
           <nav className="flex items-center bg-[#111] border border-white/5 rounded-md p-1 ml-4 shadow-inner">

@@ -39,8 +39,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
         
         {/* Header Logo & Title */}
         <div className="text-center mb-12 mt-8 flex flex-col items-center">
-          <div className="w-28 h-28 mx-auto mb-8 rounded-3xl shadow-[0_0_40px_var(--color-gvault-accent)] bg-black flex items-center justify-center border border-gvault-accent/50 relative overflow-hidden [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
-             <AtelierLogo className="w-24 h-24 absolute z-10 drop-shadow-2xl" />
+          <div className="w-48 h-48 mx-auto mb-8 flex items-center justify-center relative">
+             <AtelierLogo className="w-full h-full drop-shadow-2xl" />
           </div>
           <h1 className="text-5xl font-display font-black mb-4 text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-gvault-ornate tracking-widest uppercase">
             Bienvenido a ATELIER

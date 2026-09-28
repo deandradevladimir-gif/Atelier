@@ -15,7 +15,7 @@ const Sidebar: React.FC<SidebarProps> = ({ games, selectedCategory, onSelectCate
   return (
     <div className="w-[300px] bg-black border-r-[2px] border-gvault-ornate/40 flex flex-col h-full overflow-hidden relative z-20">
       
-      <div className="px-6 py-6 flex flex-col gap-3 shrink-0">
+      <div className="px-6 pt-[80px] pb-6 flex flex-col gap-3 shrink-0">
         <button 
           onClick={() => { setActiveTab("library"); onSelectCategory("all"); }} 
           className={`w-full text-left px-5 py-3 text-[12px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-3 rounded-md

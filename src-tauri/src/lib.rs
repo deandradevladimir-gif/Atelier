@@ -3913,7 +3913,7 @@ async fn upload_save(install_dir: String, game_id: String) -> Result<(), String>
 }
 
 #[tauri::command]
-async fn get_save_status(install_dir: String, game_id: String) -> Result<SaveStatus, String> {
+async fn get_save_status(_install_dir: String, game_id: String) -> Result<SaveStatus, String> {
     let game_id = match sanitize_id(&game_id) { Ok(id) => id, Err(e) => return Err(e.into()) };
     let mut local_time = None;
     let mut cloud_time = None;
@@ -5145,7 +5145,7 @@ pub fn run() {
 
             let biblioteca_i = MenuItemBuilder::with_id("biblioteca", "Biblioteca").build(app)?;
             let config_i = MenuItemBuilder::with_id("config", "Configuraciones").build(app)?;
-            let quit_i = MenuItemBuilder::with_id("quit", "Salir de Ludus").build(app)?;
+            let quit_i = MenuItemBuilder::with_id("quit", "Salir de Atelier").build(app)?;
             let separator1 = PredefinedMenuItem::separator(app)?;
 
             let menu = MenuBuilder::new(app)

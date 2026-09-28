@@ -60,14 +60,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
       <div className="bg-[#0a0a0a] border border-neutral-800 p-10 rounded-2xl max-w-[420px] w-full shadow-2xl flex flex-col items-center">
         
         {/* Logo */}
-        <div className="w-24 h-24 mx-auto mb-4 rounded-3xl shadow-[0_0_30px_var(--color-gvault-accent)] bg-black flex items-center justify-center border border-gvault-accent/50 relative overflow-hidden [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
-           <AtelierLogo className="w-20 h-20 absolute z-10 drop-shadow-2xl" />
+        <div className="w-48 h-48 mx-auto mb-2 flex items-center justify-center relative">
+           <AtelierLogo className="w-full h-full drop-shadow-2xl" />
         </div>
-
-        {/* Title */}
-        <h1 className="text-4xl font-display font-black text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-gvault-ornate mb-2 tracking-widest uppercase text-center">
-          ATELIER
-        </h1>
         
         {/* Subtitle */}
         <p className="text-neutral-400 mb-8 text-[13px] text-center">
