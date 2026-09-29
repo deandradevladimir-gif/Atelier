@@ -8,15 +8,21 @@ url="https://github.com/tu-usuario/atelier"
 license=('MIT')
 depends=('webkit2gtk-4.1' 'gtk3' 'cairo' 'pango' 'glib2' 'glibc' 'lutris' 'rclone' 'squashfs-tools' 'squashfuse' 'flatpak' 'libsecret' 'fuse-overlayfs')
 
-# El archivo .deb debe estar junto a este PKGBUILD o se descargará de la release en GitHub
+# El archivo .deb debe estar junto a este PKGBUILD o en la ruta de compilación local
 source=()
 sha256sums=()
 
 package() {
-  # Extraer el contenido del nuevo deb generado por Tauri directo al sistema de archivos del paquete
   cd "$srcdir"
-  # Extraemos el data.tar.gz del deb
   rm -f data.tar.*
-  ar x "$srcdir/../src-tauri/target/release/bundle/deb/Atelier_1.1.0_amd64.deb" data.tar.gz
+  
+  # Buscar el deb (en la carpeta actual si lo descargaron, o en la de compilación si eres tú)
+  if [ -f "$srcdir/../Atelier_${pkgver}_amd64.deb" ]; then
+    DEB_PATH="$srcdir/../Atelier_${pkgver}_amd64.deb"
+  else
+    DEB_PATH="$srcdir/../src-tauri/target/release/bundle/deb/Atelier_${pkgver}_amd64.deb"
+  fi
+  
+  ar x "$DEB_PATH" data.tar.gz
   bsdtar -xf data.tar.* -C "$pkgdir/"
 }
