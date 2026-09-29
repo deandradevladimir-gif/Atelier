@@ -22,8 +22,6 @@ export const FloatingLanguageSelector: React.FC = () => {
           <option value="es" className="bg-[#050505] text-white">ESPAÑOL</option>
           <option value="en" className="bg-[#050505] text-white">ENGLISH</option>
           <option value="pt" className="bg-[#050505] text-white">PORTUGUÊS</option>
-          <option value="zh" className="bg-[#050505] text-white">中文 (ZH)</option>
-          <option value="ja" className="bg-[#050505] text-white">日本語 (JA)</option>
         </select>
         <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center text-gvault-ornate group-hover:text-gvault-accent transition-colors">
           <svg className="fill-current h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>

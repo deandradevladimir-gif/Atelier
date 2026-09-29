@@ -243,13 +243,13 @@ const MultiplayerPanel = () => {
                 <polyline points="17 2 12 7 7 2" />
               </svg>{t("mp_remote_play")}</h2>
             <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-8">
-              Comparte tu pantalla y controles con amigos, o únete a la PC de alguien más con latencia ultrabaja.
+              {t('mp_remote_desc')}
             </p>
             <div className="grid grid-cols-1 gap-6 flex-1">
               {mode === "host" && (
                 <div className="bg-gvault-dark border-[1px] border-gvault-ornate/20 p-8 flex flex-col max-w-xl mx-auto w-full [clip-path:polygon(0_0,100%_0,95%_100%,0%_100%)] shadow-lg">
                   <h3 className="text-xl font-display font-black text-white mb-2 uppercase tracking-widest">{t("mp_host_title")}</h3>
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Transmite tu PC a otros jugadores en la red.</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">{t('mp_host_subtitle')}</p>
                   
                   {sunshineStatus === "idle" && (
                     <div className="mt-auto space-y-4">
@@ -271,8 +271,8 @@ const MultiplayerPanel = () => {
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
                           <strong className={`${autoDisableHdmi ? "text-gvault-ornate" : "text-gvault-accent"} block mb-1`}>{t("mp_host_monitor_note")}</strong>
                           {autoDisableHdmi 
-                            ? "El HDMI se apagará automáticamente al iniciar y se restaurará al finalizar para evitar fallos." 
-                            : "Al desactivar esta opción, el juego podría abrirse en la pantalla equivocada. Usa el menú lateral para gestionar tus pantallas."}
+                            ? "{t('mp_hdmi_off')}" 
+                            : "{t('mp_hdmi_on')}"}
                         </p>
                       </div>
                       <button onClick={startSunshine} className="w-full py-4 mt-2 bg-white hover:bg-gvault-accent text-black hover:text-white transition-all duration-300 font-black uppercase tracking-widest text-[11px] [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_5px_15px_rgba(255,255,255,0.2)]">
@@ -292,13 +292,13 @@ const MultiplayerPanel = () => {
                         <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
                         <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
                       </svg>
-                      Preparando Transmisión...
+                      {t('mp_prep_stream')}
                     </div>
                   )}
                   {sunshineStatus === "host_ready" && (
                     <div className="mt-auto animate-in fade-in">
                       <div className="bg-black text-green-400 font-bold uppercase tracking-widest text-[10px] text-center p-3 border-[2px] border-green-500 mb-6 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_15px_rgba(34,197,94,0.3)]">
-                        Servidor Listo. Escanea el código desde la App.
+                        {t('mp_server_ready')}
                       </div>
                       <div className="flex flex-col items-center mb-6">
                         <div className="bg-white p-4 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] mb-4">
@@ -342,7 +342,7 @@ const MultiplayerPanel = () => {
                         <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
                         <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
                       </svg>
-                      Preparando Conexión...
+                      {t('mp_prep_conn')}
                     </div>
                   )}
                   {sunshineStatus === "client_pairing" && (
@@ -352,7 +352,7 @@ const MultiplayerPanel = () => {
                         <span className="text-6xl font-mono font-black text-white tracking-widest drop-shadow-lg">{moonlightPin || "..."}</span>
                       </div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        Proporcione este código al anfitrión para establecer la conexión remota. Esperando...
+                        {t('mp_prov_code')}
                       </p>
                     </div>
                   )}
@@ -363,7 +363,7 @@ const MultiplayerPanel = () => {
                           <polygon points="5 3 19 12 5 21 5 3" />
                         </svg>
                       </div>
-                      <p className="font-display font-black text-2xl text-white uppercase tracking-widest drop-shadow-md mb-2">Transmisión Activa</p>
+                      <p className="font-display font-black text-2xl text-white uppercase tracking-widest drop-shadow-md mb-2">{t('mp_stream_active')}</p>
                       <p className="text-[10px] font-bold text-gvault-ornate uppercase tracking-widest">{t("mp_connected")} {moonlightHostIp}</p>
                     </div>
                   )}

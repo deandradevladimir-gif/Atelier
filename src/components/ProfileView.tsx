@@ -40,7 +40,7 @@ export const RANKS = [
 ];
 
 export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friends = [], pendingRequests = [], onFriendsChange, onProfileChange, onPendingRequestsChange }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [friendList, setFriendList] = useState<Friend[]>(friends);
   const [emailInput, setEmailInput] = useState('');
   const [showAddFriend, setShowAddFriend] = useState(false);
@@ -114,7 +114,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
     
     // Fetch achievements for ALL games with Steam ID to find perfect games
     gamesWithSteam.forEach(game => {
-      invoke<string>('fetch_steam_achievements', { appid: game.metadata!.steam_appid })
+      invoke<string>('fetch_steam_achievements', { appid: game.metadata!.steam_appid, lang: i18n.language })
         .then(jsonStr => {
           const parsed = JSON.parse(jsonStr);
           setAchievementsMap(prev => ({ ...prev, [game.id]: parsed }));
@@ -505,9 +505,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
-                      Enviando...
+                      {t("pv_sending")}
                     </>
-                  ) : 'Añadir Amigo'}
+                  ) : t("pv_add_friend")}
                 </button>
               </div>
             )}
@@ -699,7 +699,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                       }}
                       className="text-[10px] font-bold text-gvault-accent hover:text-white border border-gvault-accent/50 hover:bg-gvault-accent/20 px-2 py-1 rounded transition-colors uppercase"
                     >
-                      Desbloquear
+                      {t("pv_unblock")}
                     </button>
                   </div>
                 ))

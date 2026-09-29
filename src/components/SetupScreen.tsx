@@ -84,7 +84,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
               <label className="block text-[11px] font-bold text-neutral-400 mb-3 uppercase tracking-widest">SteamGridDB API Key (Bearer Token)</label>
               <input
                 type="text"
-                placeholder="Ej: f4a8d... (Opcional)"
+                placeholder="Ex: f4a8d... (Opcional)"
                 value={sgdbKey}
                 onChange={e => setSgdbKey(e.target.value)}
                 className="w-full bg-[#0a0a0a] border border-neutral-700 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-gvault-accent font-mono text-base transition-colors shadow-inner"
@@ -98,7 +98,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
               <label className="block text-[11px] font-bold text-neutral-400 mb-3 uppercase tracking-widest">Google Client ID</label>
               <input
                 type="text"
-                placeholder="Ej: 1938230...apps.googleusercontent.com"
+                placeholder="Ex: 1938230...apps.googleusercontent.com"
                 value={clientId}
                 onChange={e => setClientId(e.target.value)}
                 className="w-full bg-[#0a0a0a] border border-neutral-700 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-gvault-accent font-mono text-base transition-colors shadow-inner"
@@ -108,7 +108,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onSetupComplete }) => 
               <label className="block text-[11px] font-bold text-neutral-400 mb-3 uppercase tracking-widest">Google Client Secret</label>
               <input
                 type="text"
-                placeholder="Ej: G0CSPX-xxxxxx_yyyyyy_zzzzzz"
+                placeholder="Ex: G0CSPX-xxxxxx_yyyyyy_zzzzzz"
                 value={clientSecret}
                 onChange={e => setClientSecret(e.target.value)}
                 className="w-full bg-[#0a0a0a] border border-neutral-700 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-gvault-accent font-mono text-base transition-colors shadow-inner"

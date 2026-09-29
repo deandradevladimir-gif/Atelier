@@ -27,7 +27,7 @@ interface GameDetailsPageProps {
 }
 
 const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onAction, onUpdateGame, ownerPhoto, ownerName, isProcessing }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [steamData, setSteamData] = useState<any>(null);
   const [currentMedia, setCurrentMedia] = useState<any>(null);
   const [failedMedia, setFailedMedia] = useState<Set<string>>(new Set());
@@ -50,7 +50,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
       const appid = rawAppid.toString().trim();
       setIsLoadingSteam(true);
       setSteamFetchError(null);
-      invoke("fetch_steam_app_details", { appid })
+      invoke("fetch_steam_app_details", { appid, lang: i18n.language })
         .then((res: any) => {
           try {
             const parsed = JSON.parse(res);

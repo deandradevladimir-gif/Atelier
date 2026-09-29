@@ -18,7 +18,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
   onClose,
   onStartUpload
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [title, setTitle] = useState("");
   const [developer, setDeveloper] = useState("");
   const [slug, setSlug] = useState("");
@@ -110,7 +110,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
     try {
       let found = false;
       if (category === "pc") {
-        const res: string = await invoke("search_steam_game", { title });
+        const res: string = await invoke("search_steam_game", { title, lang: i18n.language });
         const parsed = JSON.parse(res);
         if (parsed.items && parsed.items.length > 0) {
           found = true;
@@ -273,7 +273,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-display tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"
-                placeholder="EJ: HADES"
+                placeholder="EX: HADES"
               />
             </div>
             <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
@@ -283,7 +283,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
                 value={developer}
                 onChange={e => setDeveloper(e.target.value)}
                 className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-display tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"
-                placeholder="EJ: SUPERGIANT GAMES"
+                placeholder="EX: SUPERGIANT GAMES"
               />
             </div>
           </div>
@@ -296,7 +296,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
                 value={slug}
                 onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
                 className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"
-                placeholder="ej: hades"
+                placeholder="ex: hades"
               />
             </div>
             {category === "pc" && (
@@ -307,7 +307,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
                   value={steamAppId}
                   onChange={e => setSteamAppId(e.target.value)}
                   className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"
-                  placeholder="EJ: 1145360"
+                  placeholder="EX: 1145360"
                 />
               </div>
             )}
@@ -322,7 +322,7 @@ const AddGameModal: React.FC<AddGameModalProps> = ({
                   value={exePath}
                   onChange={e => setExePath(e.target.value)}
                   className="w-full bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"
-                  placeholder={category === "pc" ? "EJ: x64/Hades.exe" : "EJ: Resident Evil 3.cue"}
+                  placeholder={category === "pc" ? "EX: x64/Hades.exe" : "EX: Resident Evil 3.cue"}
                 />
               </div>
             </div>

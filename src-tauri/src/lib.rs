@@ -2587,11 +2587,18 @@ async fn search_steamgriddb(title: String, api_key: String) -> Result<String, St
 }
 
 #[tauri::command]
-async fn search_steam_game(title: String) -> Result<String, String> {
+async fn search_steam_game(title: String, lang: Option<String>) -> Result<String, String> {
     let client = reqwest::Client::new();
+    let language = lang.unwrap_or_else(|| "english".to_string());
+    let steam_lang = match language.as_str() {
+        "es" => "spanish",
+        "pt" => "brazilian",
+        "fr" => "french",
+        _ => "english",
+    };
     let url = format!(
-        "https://store.steampowered.com/api/storesearch/?term={}&l=spanish&cc=US",
-        urlencoding::encode(&title)
+        "https://store.steampowered.com/api/storesearch/?term={}&l={}&cc=US",
+        urlencoding::encode(&title), steam_lang
     );
 
     let res = client.get(&url).send().await.map_err(|e| e.to_string())?;
@@ -2601,9 +2608,16 @@ async fn search_steam_game(title: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-async fn fetch_steam_app_details(appid: String) -> Result<String, String> {
+async fn fetch_steam_app_details(appid: String, lang: Option<String>) -> Result<String, String> {
     let client = reqwest::Client::new();
-    let url = format!("https://store.steampowered.com/api/appdetails?appids={}&l=spanish", appid);
+    let language = lang.unwrap_or_else(|| "english".to_string());
+    let steam_lang = match language.as_str() {
+        "es" => "spanish",
+        "pt" => "brazilian",
+        "fr" => "french",
+        _ => "english",
+    };
+    let url = format!("https://store.steampowered.com/api/appdetails?appids={}&l={}", appid, steam_lang);
     let res = client.get(&url).send().await.map_err(|e| e.to_string())?;
     let text = res.text().await.map_err(|e| e.to_string())?;
     Ok(text)
@@ -3279,8 +3293,15 @@ async fn update_game_stats(
 }
 
 #[tauri::command]
-async fn fetch_steam_achievements(appid: String) -> Result<String, String> {
-    let url = format!("https://steamcommunity.com/stats/{}/achievements/", appid);
+async fn fetch_steam_achievements(appid: String, lang: Option<String>) -> Result<String, String> {
+    let language = lang.unwrap_or_else(|| "english".to_string());
+    let steam_lang = match language.as_str() {
+        "es" => "spanish",
+        "pt" => "brazilian",
+        "fr" => "french",
+        _ => "english",
+    };
+    let url = format!("https://steamcommunity.com/stats/{}/achievements/?l={}", appid, steam_lang);
     let output = Command::new("curl")
         .args(["-s", "-A", "Mozilla/5.0", &url])
         .output()

@@ -36,7 +36,7 @@ interface UploadModalProps {
 export const UploadModal: React.FC<UploadModalProps> = ({
   installDir, tempUploadDir, sgdbApiKey, onClose, onStartUpload
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [category, setCategory] = useState<'pc' | 'emulator'>('pc');
   const [heroicGames, setHeroicGames] = useState<any[]>([]);
   const [localEmulators, setLocalEmulators] = useState<any[]>([]);
@@ -137,7 +137,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
     try {
       let found = false;
       if (category === 'pc') {
-        const res = await invoke<string>('search_steam_game', { title });
+        const res = await invoke<string>('search_steam_game', { title, lang: i18n.language });
         const data = JSON.parse(res);
         if (data.items && data.items.length > 0) {
           found = true;
@@ -239,18 +239,18 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         <div className="space-y-6 overflow-y-auto custom-scrollbar px-8 py-6 flex-1">
           {/* Info principal: 2 columnas */}
           <div className="grid grid-cols-2 gap-4">
-            {field(t('upload_game_title'), title, v => { setTitle(v); setSlug(v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')); }, 'Ej: Hades')}
-            {field(t('upload_developer'), developer, setDeveloper, 'Ej: Supergiant Games')}
+            {field(t('upload_game_title'), title, v => { setTitle(v); setSlug(v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')); }, 'Ex: Hades')}
+            {field(t('upload_developer'), developer, setDeveloper, 'Ex: Supergiant Games')}
             
             <div className="col-span-1">
               <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_slug')}</label>
-              <input type="text" value={slug} onChange={e => setSlug(e.target.value)} placeholder="ej: hades"
+              <input type="text" value={slug} onChange={e => setSlug(e.target.value)} placeholder="ex: hades"
                 className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" />
             </div>
             
             <div className="col-span-1">
               <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_steamid')}</label>
-              <input type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)} placeholder="Ej: 1145360"
+              <input type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)} placeholder="Ex: 1145360"
                 className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" />
             </div>
           </div>
@@ -270,7 +270,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 value={platform} 
                 onChange={e => setPlatform(e.target.value)} 
                 list="local-emulators"
-                placeholder="Ej: pcsx2, rpcs3..."
+                placeholder="Ex: pcsx2, rpcs3..."
                 className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" 
               />
               <datalist id="local-emulators">
@@ -293,7 +293,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               </label>
               <div className="flex gap-2">
                 <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{gameFolder || t('upload_unselected')}</div>
-                <button onClick={selectGameFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">{t('upload_btn_folder')}</button>
+                <button onClick={selectGameFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">{category === 'emulator' ? t('upload_btn_folder') : t('upload_btn_select')}</button>
                 {category === 'emulator' && <button onClick={selectRomFile} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">{t('upload_btn_file')}</button>}
               </div>
             </div>
@@ -311,7 +311,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             {category === 'pc' && (
               <>
                 <div className="col-span-1">
-                  {field(t('upload_exe_path'), exePath, setExePath, 'Ej: bin/Game.exe')}
+                  {field(t('upload_exe_path'), exePath, setExePath, 'Ex: bin/Game.exe')}
                 </div>
                 <div className="col-span-1">
                   <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_runner')}</label>

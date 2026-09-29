@@ -15,7 +15,7 @@ interface EditGameModalProps {
 
 export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, sgdbApiKey, onClose, onSuccess }) => {
   const confirm = useConfirm();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [title, setTitle] = useState(game.title);
   const [developer, setDeveloper] = useState(game.developer);
   const [genres, setGenres] = useState<Set<string>>(new Set(game.metadata.genres || []));
@@ -32,7 +32,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
   useEffect(() => {
     if (steamAppId) {
-      invoke<string>('fetch_steam_achievements', { appid: steamAppId })
+      invoke<string>('fetch_steam_achievements', { appid: steamAppId, lang: i18n.language })
         .then(res => setAvailableAchievements(JSON.parse(res)))
         .catch(console.error);
     } else {
@@ -43,7 +43,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
   const searchSteam = async () => {
     if (!title) { alert('Por favor ingresa un título para buscar en Steam.'); return; }
     try {
-      const res = await invoke<string>('search_steam_game', { title });
+      const res = await invoke<string>('search_steam_game', { title, lang: i18n.language });
       const data = JSON.parse(res);
       if (data.items && data.items.length > 0) {
         const appId = data.items[0].id;
@@ -212,7 +212,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                     <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">{t('edit_steamid')}</label>
                     <input
                       type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)}
-                      placeholder="Ej: 292030"
+                      placeholder="Ex: 292030"
                       className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
                     />
                   </div>
@@ -220,7 +220,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                     <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">{t('edit_exe')}</label>
                     <input
                       type="text" value={executablePath} onChange={e => setExecutablePath(e.target.value)}
-                      placeholder="Ej: bin/Game.exe"
+                      placeholder="Ex: bin/Game.exe"
                       className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
                     />
                   </div>
