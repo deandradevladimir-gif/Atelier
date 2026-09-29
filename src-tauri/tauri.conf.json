@@ -25,7 +25,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["deb", "rpm"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -36,6 +36,9 @@
     "linux": {
       "deb": {
         "depends": ["lutris", "squashfs-tools", "squashfuse", "rclone", "flatpak", "libsecret-tools", "fuse-overlayfs"]
+      },
+      "rpm": {
+        "depends": ["lutris", "squashfs-tools", "squashfuse", "rclone", "flatpak", "libsecret", "fuse-overlayfs"]
       }
     }
   }
