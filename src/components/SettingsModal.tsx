@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 
@@ -29,6 +30,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   onResetCredentials,
   onLogout
 }) => {
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<string>("general");
   
   const [dirs, setDirs] = useState<string[]>(libraryDirs);
@@ -180,12 +182,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const tabs = [
-    { id: "general", label: "General & Perfil" },
-    { id: "temas", label: "Apariencia y Temas" },
-    { id: "almacenamiento", label: "Almacenamiento" },
-    { id: "red", label: "Red y Multijugador" },
-    { id: "integraciones", label: "Integraciones" },
-    { id: "avanzado", label: "Avanzado" }
+    { id: "general", label: t('settings_tab_general') },
+    { id: "temas", label: t('settings_tab_themes') },
+    { id: "almacenamiento", label: t('settings_tab_storage') },
+    { id: "red", label: t('settings_tab_network') },
+    { id: "integraciones", label: t('settings_tab_integrations') },
+    { id: "avanzado", label: t('settings_tab_advanced') }
   ];
 
   return (
@@ -196,7 +198,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Header */}
         <div className="flex justify-between items-center mb-8 border-b-[2px] border-gvault-ornate/50 pb-4 relative z-10 shrink-0">
           <h2 className="text-3xl font-display font-black uppercase tracking-widest text-white drop-shadow-[0_2px_5px_rgba(197,160,89,0.5)]">
-            Ajustes
+            {t('settings_title')}
           </h2>
           <button onClick={onClose} className="w-10 h-10 bg-gvault-dark hover:bg-gvault-accent text-gvault-ornate hover:text-white flex items-center justify-center transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] border border-gvault-ornate/50">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
@@ -224,7 +226,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === "general" && (
               <div className="flex flex-col gap-8 animate-fade-in">
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Perfil Activo</h3>
+                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t('settings_profile_active')}</h3>
                   <div className="flex items-center gap-6 bg-black/60 p-6 border-[1px] border-gvault-ornate/30 shadow-lg [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]">
                     <img src={profile.picture} alt="Avatar" className="w-16 h-16 border-[2px] border-gvault-ornate [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] object-cover" />
                     <div className="flex-1">
@@ -232,21 +234,49 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                       <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{profile.email}</p>
                     </div>
                     <button onClick={onLogout} className="px-6 py-3 bg-gvault-dark hover:bg-gvault-accent text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
-                      Cerrar Sesión
+                      {t('settings_logout')}
                     </button>
                   </div>
                 </section>
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Sistema</h3>
-                  <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between">
+                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t('settings_system')}</h3>
+                  <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between mb-4">
                     <div>
-                      <h4 className="font-display font-black uppercase text-white tracking-widest">Iniciar con el Sistema</h4>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Arranca Atelier automáticamente (minimizado) al encender el PC.</p>
+                      <h4 className="font-display font-black uppercase text-white tracking-widest">{t('settings_autostart_title')}</h4>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">{t('settings_autostart_desc')}</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input type="checkbox" className="sr-only peer" checked={autoStart} onChange={(e) => setAutoStart(e.target.checked)} />
-                      <div className="w-11 h-6 bg-black border-[2px] border-gvault-ornate/50 peer-focus:outline-none peer peer-checked:after:translate-x-[1.1rem] peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-gvault-ornate after:border-transparent after:border after:h-[14px] after:w-[14px] after:transition-all peer-checked:bg-gvault-accent [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] after:[clip-path:polygon(20%_0,100%_0,80%_100%,0%_100%)]" />
+                      <div className="w-11 h-6 bg-black border-[2px] border-gvault-ornate/50 peer-focus:outline-none peer peer-checked:after:translate-x-[1.1rem] peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-gvault-ornate after:border-transparent after:border after:h-[14px] after:w-[14px] after:transition-all peer-checked:bg-gvault-button [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] after:[clip-path:polygon(20%_0,100%_0,80%_100%,0%_100%)]" />
                     </label>
+                  </div>
+                  
+                  <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between">
+                    <div>
+                      <h4 className="font-display font-black uppercase text-white tracking-widest">{t('settings_language')}</h4>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">{t('settings_language_desc')}</p>
+                    </div>
+                    <div className="relative">
+                      <select
+                        value={i18n.language}
+                        onChange={(e) => {
+                          const newLang = e.target.value;
+                          i18n.changeLanguage(newLang);
+                          localStorage.setItem('gvault_language', newLang);
+                        }}
+                        style={{ colorScheme: 'dark' }}
+                        className="bg-[#050505] appearance-none text-white text-[11px] font-bold tracking-widest uppercase p-3 pr-10 border-[1px] border-gvault-ornate/50 w-56 focus:outline-none focus:border-gvault-accent transition-colors cursor-pointer shadow-inner"
+                      >
+                        <option value="es" className="bg-[#0a0a0a] text-white">Español</option>
+                        <option value="en" className="bg-[#0a0a0a] text-white">English (Inglés)</option>
+                        <option value="pt" className="bg-[#0a0a0a] text-white">Português (Portugués)</option>
+                        <option value="zh" className="bg-[#0a0a0a] text-white">中文 (Chino)</option>
+                        <option value="ja" className="bg-[#0a0a0a] text-white">日本語 (Japonés)</option>
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gvault-ornate">
+                        <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                      </div>
+                    </div>
                   </div>
                 </section>
               </div>
@@ -256,7 +286,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === "temas" && (
               <div className="flex flex-col gap-8 animate-fade-in">
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Temas Guardados</h3>
+                  {/* TAB: TEMAS */}
+<h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t("settings_themes_saved")}</h3>
                   <div className="grid grid-cols-4 gap-4">
                     <button
                       onClick={() => setCurrentTheme("P33R")}
@@ -312,7 +343,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
                         {confirmDeleteThemeId === t.id && (
                           <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-2 z-20">
-                            <span className="text-[9px] font-bold text-white mb-2 text-center leading-tight">¿Borrar "{t.name}"?</span>
+                            <span className="text-[9px] font-bold text-white mb-2 text-center leading-tight">{t("settings_theme_delete", { name: t.name })}</span>
                             <div className="flex gap-2">
                               <button 
                                 onClick={(e) => {
@@ -320,9 +351,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                   setConfirmDeleteThemeId(null);
                                 }}
                                 className="px-3 py-1 bg-gvault-dark border border-gvault-ornate/50 text-white text-[9px] rounded font-bold"
-                              >
-                                NO
-                              </button>
+                              >{t("settings_theme_no")}</button>
                               <button 
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -334,9 +363,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                   setConfirmDeleteThemeId(null);
                                 }}
                                 className="px-3 py-1 bg-red-600 hover:bg-red-500 text-white text-[9px] rounded font-bold"
-                              >
-                                SÍ
-                              </button>
+                              >{t("settings_theme_yes")}</button>
                             </div>
                           </div>
                         )}
@@ -347,81 +374,81 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 
                 <section>
                   <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4 flex items-center justify-between">
-                    Editor de Tema Personalizado
+                    {t("theme_editor_title", {defaultValue: "Theme Editor"})}
                     <button 
                       onClick={() => setCurrentTheme("CUSTOM")}
                       className={`px-4 py-2 text-[10px] border [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-all ${currentTheme === "CUSTOM" ? "bg-gvault-accent text-white border-transparent shadow-[0_0_10px_var(--color-gvault-accent)]" : "bg-gvault-dark border-gvault-ornate text-gvault-ornate hover:bg-black hover:text-white"}`}
                     >
-                      {currentTheme === "CUSTOM" ? "TEMA DE PRUEBA ACTIVO" : "PROBAR ESTOS COLORES"}
+                      {currentTheme === "CUSTOM" ? t("theme_test_active") : t("theme_test_colors")}
                     </button>
                   </h3>
                   
                   <div className={`bg-black/60 border-[1px] border-gvault-ornate/30 p-6 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md transition-opacity ${currentTheme !== "CUSTOM" && "opacity-50"}`}>
                     <div className="grid grid-cols-2 gap-6">
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Color Primario (Acento)</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_primary", {defaultValue: "Primary Color (Accent)"})}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.accent}</span>
                           <input type="color" value={customThemeColors.accent} onChange={(e) => setCustomThemeColors({...customThemeColors, accent: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Color Secundario (Bordes)</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_secondary", {defaultValue: "Secondary Color (Borders)"})}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.ornate}</span>
                           <input type="color" value={customThemeColors.ornate} onChange={(e) => setCustomThemeColors({...customThemeColors, ornate: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Fondo Principal (Oscuro)</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_bg_dark", {defaultValue: "Main Background (Dark)"})}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.dark}</span>
                           <input type="color" value={customThemeColors.dark} onChange={(e) => setCustomThemeColors({...customThemeColors, dark: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Fondo de Tarjetas</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_bg_cards", {defaultValue: "Card Background"})}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.card}</span>
                           <input type="color" value={customThemeColors.card} onChange={(e) => setCustomThemeColors({...customThemeColors, card: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Botón Primario</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_btn_primary", {defaultValue: "Primary Button"})}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.button || customThemeColors.accent}</span>
                           <input type="color" value={customThemeColors.button || customThemeColors.accent} onChange={(e) => setCustomThemeColors({...customThemeColors, button: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Fondo Superior (Barra)</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_bg_top", {defaultValue: "Top Bar Background"})}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.header || customThemeColors.dark}</span>
                           <input type="color" value={customThemeColors.header || customThemeColors.dark} onChange={(e) => setCustomThemeColors({...customThemeColors, header: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Texto sobre Botón</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_text_on_button")}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[10px] text-slate-500">{customThemeColors.textOnAccent}</span>
                           <input type="color" value={customThemeColors.textOnAccent} onChange={(e) => setCustomThemeColors({...customThemeColors, textOnAccent: e.target.value})} disabled={currentTheme !== "CUSTOM"} className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 p-0" />
                         </div>
                       </label>
                       <label className="flex items-center justify-between bg-black p-3 border border-gvault-ornate/20">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">Filtro de Logo (CSS)</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">{t("theme_logo_filter", {defaultValue: "Logo Filter (CSS)"})}</span>
                         <select 
                           value={customThemeColors.filter} 
                           onChange={(e) => setCustomThemeColors({...customThemeColors, filter: e.target.value})} 
                           disabled={currentTheme !== "CUSTOM"} 
                           className="bg-gvault-dark text-white text-[10px] font-mono p-2 border border-gvault-ornate/30 w-32 focus:outline-none focus:border-gvault-accent"
                         >
-                          <option value="none">Rojo (Original)</option>
-                          <option value="hue-rotate(210deg) saturate(1.2)">Azul Zafiro</option>
-                          <option value="hue-rotate(60deg) saturate(2)">Amarillo Cyber</option>
-                          <option value="hue-rotate(110deg) saturate(1.5)">Verde Esmeralda</option>
-                          <option value="hue-rotate(260deg) saturate(1.5)">Morado Amatista</option>
-                          <option value="grayscale(100%) brightness(1.5)">Plata / Blanco</option>
-                          <option value="invert(1) hue-rotate(180deg)">Cian Negativo</option>
+                          <option value="none">{t("theme_filter_red")}</option>
+                          <option value="hue-rotate(210deg) saturate(1.2)">{t("theme_filter_blue")}</option>
+                          <option value="hue-rotate(60deg) saturate(2)">{t("theme_filter_yellow")}</option>
+                          <option value="hue-rotate(110deg) saturate(1.5)">{t("theme_filter_green")}</option>
+                          <option value="hue-rotate(260deg) saturate(1.5)">{t("theme_filter_purple")}</option>
+                          <option value="grayscale(100%) brightness(1.5)">{t("theme_filter_silver")}</option>
+                          <option value="invert(1) hue-rotate(180deg)">{t("theme_filter_cyan")}</option>
                         </select>
                       </label>
                     </div>
@@ -429,7 +456,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div className="mt-6 pt-6 border-t border-gvault-ornate/30 flex items-center gap-4">
                        <input 
                          type="text" 
-                         placeholder="Nombre de tu tema..." 
+                         placeholder={t("theme_name_placeholder", {defaultValue: "Theme name..."})} 
                          value={newThemeName}
                          onChange={(e) => setNewThemeName(e.target.value)}
                          disabled={currentTheme !== "CUSTOM"}
@@ -439,16 +466,14 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                          <button
                            onClick={handleCancelEdit}
                            className="px-4 py-2 bg-gvault-dark hover:bg-black text-gvault-ornate font-black uppercase tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] text-[10px] border border-gvault-ornate/50"
-                         >
-                           Cancelar
-                         </button>
+                         >{t("btn_cancel")}</button>
                        )}
                        <button
                          onClick={handleSaveTheme}
                          disabled={currentTheme !== "CUSTOM" || !newThemeName.trim()}
                          className="px-6 py-2 bg-gvault-button hover:bg-white text-white hover:text-black font-black uppercase tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50 disabled:bg-slate-800 disabled:text-slate-500 text-[10px]"
                        >
-                         {editingThemeId ? "Actualizar Tema" : "Guardar Nuevo"}
+                         {editingThemeId ? t("theme_update") : t("theme_save_new", {defaultValue: "Save New"})}
                        </button>
                     </div>
                   </div>
@@ -460,11 +485,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === "almacenamiento" && (
               <div className="flex flex-col gap-8 animate-fade-in">
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Discos de Biblioteca</h3>
+                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t("settings_storage_disks")}</h3>
                   <div className="flex flex-col gap-4">
                     {dirs.length === 0 ? (
                       <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest italic bg-black/40 p-4 border border-slate-800">
-                        No hay discos configurados.
+                        {t("settings_storage_none")}
                       </p>
                     ) : (
                       dirs.map((dir) => (
@@ -478,15 +503,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             <span className="truncate font-mono text-[11px] tracking-wider text-slate-300" title={dir}>{dir}</span>
                             {defaultDir === dir && (
                               <span className="shrink-0 bg-gvault-accent text-[9px] uppercase font-black px-2 py-1 text-white ml-2 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] tracking-widest">
-                                Por defecto
+                                {t("settings_storage_default")}
                               </span>
                             )}
                           </div>
                           <div className="flex gap-3 shrink-0">
                             {defaultDir !== dir && (
-                              <button onClick={() => setDefaultDir(dir)} className="text-[10px] font-black uppercase tracking-widest text-gvault-ornate hover:text-white px-3 py-1.5 bg-gvault-dark hover:bg-black border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-colors">
-                                Hacer defecto
-                              </button>
+                              <button onClick={() => setDefaultDir(dir)} className="text-[10px] font-black uppercase tracking-widest text-gvault-ornate hover:text-white px-3 py-1.5 bg-gvault-dark hover:bg-black border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-colors">{t("settings_storage_make_default")}</button>
                             )}
                             <button onClick={() => handleRemoveDir(dir)} className="text-red-500 hover:text-white p-2 hover:bg-gvault-accent border border-transparent hover:border-red-500 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-colors">
                               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
@@ -496,27 +519,23 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                       ))
                     )}
                     <button onClick={handleAddDir} className="mt-2 flex items-center justify-center gap-3 w-full py-4 bg-gvault-card hover:bg-gvault-dark border border-gvault-ornate/50 hover:border-gvault-accent text-gvault-ornate hover:text-white transition-colors font-black text-[10px] uppercase tracking-widest [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                      Añadir Disco / Carpeta
-                    </button>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>{t("settings_storage_add")}</button>
                   </div>
                 </section>
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Directorio Temporal (Instalaciones)</h3>
+                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t("settings_temp_dir")}</h3>
                   <p className="text-slate-500 font-bold text-[10px] uppercase tracking-widest mb-4">
-                    Directorio para crear archivos zip de los juegos. Recomendado en un SSD rápido.
+                    {t("settings_temp_dir_desc")}
                   </p>
                   <div className="flex items-center justify-between p-4 bg-black/60 border-[1px] border-gvault-ornate/30 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md">
                     <div className="flex items-center gap-4 overflow-hidden">
                       <svg className="shrink-0 text-gvault-ornate" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg>
-                      <span className="truncate font-mono text-[11px] text-slate-300">{tempDir || "Usar disco por defecto"}</span>
+                      <span className="truncate font-mono text-[11px] text-slate-300">{tempDir || t("settings_temp_use_default")}</span>
                     </div>
                     <div className="flex gap-3 shrink-0">
-                      <button onClick={handleSelectTempDir} className="text-[10px] font-black uppercase tracking-widest text-gvault-ornate hover:text-white px-4 py-2 bg-gvault-dark hover:bg-black border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-colors">
-                        Cambiar
-                      </button>
+                      <button onClick={handleSelectTempDir} className="text-[10px] font-black uppercase tracking-widest text-gvault-ornate hover:text-white px-4 py-2 bg-gvault-dark hover:bg-black border border-gvault-ornate/50 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-colors">{t("settings_btn_change")}</button>
                       {tempDir && (
-                        <button onClick={() => setTempDir(null)} className="text-red-500 hover:text-white p-2 hover:bg-gvault-accent border border-transparent hover:border-red-500 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-colors" title="Restaurar por defecto">
+                        <button onClick={() => setTempDir(null)} className="text-red-500 hover:text-white p-2 hover:bg-gvault-accent border border-transparent hover:border-red-500 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] transition-colors" title={t("settings_btn_restore")}>
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
                         </button>
                       )}
@@ -530,12 +549,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === "red" && (
               <div className="flex flex-col gap-8 animate-fade-in">
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Ancho de Banda</h3>
+                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t("settings_bandwidth")}</h3>
                   <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md">
                     <label className="flex items-center justify-between cursor-pointer">
                       <div>
-                        <h4 className="font-display font-black uppercase text-white tracking-widest">Límite de Descargas</h4>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Evita que Atelier sature tu red. 0 = Sin límite.</p>
+                        <h4 className="font-display font-black uppercase text-white tracking-widest">{t("settings_bandwidth_limit")}</h4>
+                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">{t("settings_bandwidth_desc")}</p>
                       </div>
                       <div className="flex items-center gap-3">
                         <input type="number" min="0" max="1000" value={bandwidth} onChange={(e) => setBandwidth(parseInt(e.target.value) || 0)} className="bg-black border-[2px] border-gvault-ornate/50 px-3 py-2 text-white text-right w-24 focus:outline-none focus:border-gvault-accent font-mono tracking-wider [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" />
@@ -545,18 +564,18 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </section>
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Infraestructura P2P</h3>
+                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t("settings_p2p")}</h3>
                   <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md">
                     <label className="flex flex-col gap-3">
                       <div>
                         <h4 className="font-display font-black uppercase text-white tracking-widest">
-                          Servidor de Descubrimiento <span className="text-gvault-ornate text-[9px]">(Opcional)</span>
+                          {t("settings_p2p_server")} <span className="text-gvault-ornate text-[9px]">{t("settings_optional")}</span>
                         </h4>
                         <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">
-                          Deja en blanco para usar los servidores públicos de EasyTier.
+                          {t("settings_p2p_desc")}
                         </p>
                       </div>
-                      <input type="text" placeholder="Ej: tcp://tuservidor.com:11010" value={customPeer} onChange={(e) => setCustomPeer(e.target.value)} className="bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white w-full focus:outline-none focus:border-gvault-accent font-mono tracking-wider [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]" />
+                      <input type="text" placeholder={t("settings_p2p_placeholder")} value={customPeer} onChange={(e) => setCustomPeer(e.target.value)} className="bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white w-full focus:outline-none focus:border-gvault-accent font-mono tracking-wider [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)]" />
                     </label>
                   </div>
                 </section>
@@ -567,13 +586,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === "integraciones" && (
               <div className="flex flex-col gap-8 animate-fade-in">
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">Catálogos Externos</h3>
+                  <h3 className="text-[12px] font-black text-gvault-ornate uppercase tracking-widest mb-4">{t("settings_integrations")}</h3>
                   <div className="bg-black/60 border-[1px] border-gvault-ornate/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md flex items-center justify-between">
                     <div>
-                      <h4 className="font-display font-black uppercase text-white tracking-widest">SteamGridDB API Key</h4>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Descarga automática de carátulas y fondos.</p>
+                      <h4 className="font-display font-black uppercase text-white tracking-widest">{t("settings_sgdb_key")}</h4>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">{t("settings_sgdb_desc")}</p>
                     </div>
-                    <input type="password" placeholder="Tu Bearer Token" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className="bg-black border-[2px] border-gvault-ornate/50 px-3 py-2 text-white w-48 focus:outline-none focus:border-gvault-accent font-mono tracking-wider [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" />
+                    <input type="password" placeholder={t("settings_sgdb_placeholder")} value={apiKey} onChange={(e) => setApiKey(e.target.value)} className="bg-black border-[2px] border-gvault-ornate/50 px-3 py-2 text-white w-48 focus:outline-none focus:border-gvault-accent font-mono tracking-wider [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]" />
                   </div>
                 </section>
               </div>
@@ -583,29 +602,27 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === "avanzado" && (
               <div className="flex flex-col gap-8 animate-fade-in">
                 <section>
-                  <h3 className="text-[12px] font-black text-gvault-accent uppercase tracking-widest mb-4">Peligro</h3>
+                  <h3 className="text-[12px] font-black text-gvault-accent uppercase tracking-widest mb-4">{t("settings_danger")}</h3>
                   <div className="bg-black/80 border-[1px] border-gvault-accent/30 p-5 [clip-path:polygon(1%_0,100%_0,99%_100%,0%_100%)] shadow-md relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-2 h-full bg-gvault-accent/50" />
                     <div className="flex items-center justify-between pl-4">
                       <div>
-                        <h4 className="font-display font-black uppercase text-white tracking-widest">Borrar Credenciales de Google</h4>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Borra el Client ID y Secret guardados. Tendrás que configurar credenciales nuevas.</p>
+                        <h4 className="font-display font-black uppercase text-white tracking-widest">{t("settings_reset_google")}</h4>
+                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">{t("settings_reset_google_desc")}</p>
                       </div>
                       {!showResetConfirm && (
-                        <button onClick={() => setShowResetConfirm(true)} className="px-6 py-3 bg-gvault-card hover:bg-gvault-accent text-gvault-accent hover:text-white text-[10px] font-black uppercase tracking-widest border border-gvault-accent/50 transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
-                          Borrar
-                        </button>
+                        <button onClick={() => setShowResetConfirm(true)} className="px-6 py-3 bg-gvault-card hover:bg-gvault-accent text-gvault-accent hover:text-white text-[10px] font-black uppercase tracking-widest border border-gvault-accent/50 transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">{t("settings_btn_delete")}</button>
                       )}
                     </div>
                     {showResetConfirm && (
                       <div className="mt-5 pt-5 border-t border-gvault-accent/20 pl-4">
                         <p className="text-[10px] font-black uppercase tracking-widest text-gvault-accent mb-3">
-                          Escribe <span className="text-white bg-gvault-accent/20 px-2 py-1 border border-gvault-accent">BORRAR</span> para confirmar:
+                          <span dangerouslySetInnerHTML={{ __html: t("settings_reset_confirm_msg") }} />
                         </p>
                         <div className="flex gap-3">
                           <input type="text" value={resetConfirmText} onChange={(e) => setResetConfirmText(e.target.value)} placeholder="BORRAR" className="flex-1 bg-black border-[2px] border-gvault-accent/50 px-4 py-2 text-white focus:outline-none focus:border-gvault-accent font-mono tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]" />
                           <button onClick={onResetCredentials} disabled={resetConfirmText !== "BORRAR"} className="px-6 bg-gvault-button hover:bg-white disabled:bg-slate-800 text-black font-black uppercase tracking-widest transition-colors disabled:text-slate-500 [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">Confirmar</button>
-                          <button onClick={() => { setShowResetConfirm(false); setResetConfirmText(""); }} className="px-6 bg-gvault-dark hover:bg-black text-gvault-ornate font-black uppercase tracking-widest border border-gvault-ornate/50 transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">Cancelar</button>
+                          <button onClick={() => { setShowResetConfirm(false); setResetConfirmText(""); }} className="px-6 bg-gvault-dark hover:bg-black text-gvault-ornate font-black uppercase tracking-widest border border-gvault-ornate/50 transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">{t("settings_cancel", {defaultValue: "Cancelar"})}</button>
                         </div>
                       </div>
                     )}
@@ -615,12 +632,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div className="absolute top-0 left-0 w-2 h-full bg-gvault-ornate/50" />
                     <div className="flex items-center justify-between pl-4">
                       <div>
-                        <h4 className="font-display font-black uppercase text-white tracking-widest">Limpiar Caché Local</h4>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Borra el catálogo temporal guardado en tu computadora. Útil si hay juegos "fantasma".</p>
+                        <h4 className="font-display font-black uppercase text-white tracking-widest">{t("settings_clear_cache")}</h4>
+                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">{t("settings_clear_cache_desc")}</p>
                       </div>
-                      <button onClick={async () => { try { await invoke("clear_catalog_cache"); alert("Caché borrado con éxito. Haz clic en Refrescar en la pantalla principal."); } catch (err) { alert("Error: " + err); } }} className="px-6 py-3 bg-gvault-card hover:bg-gvault-dark text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest border border-gvault-ornate/50 transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
-                        Limpiar Caché
-                      </button>
+                      <button onClick={async () => { try { await invoke("clear_catalog_cache"); alert(t("settings_cache_cleared")); } catch (err) { alert(t("settings_error") + err); } }} className="px-6 py-3 bg-gvault-card hover:bg-gvault-dark text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest border border-gvault-ornate/50 transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">{t("settings_btn_clear_cache")}</button>
                     </div>
                   </div>
                 </section>
@@ -632,12 +647,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Footer */}
         <div className="pt-6 mt-2 border-t-[2px] border-gvault-ornate/50 flex justify-end gap-4 relative z-10 shrink-0">
-          <button onClick={onClose} className="px-8 py-3 font-black text-gvault-ornate hover:text-white uppercase tracking-widest hover:bg-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] border border-transparent hover:border-gvault-ornate/50">
-            Cancelar
-          </button>
-          <button onClick={handleSave} className="px-10 py-3 bg-gvault-button hover:bg-white text-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all transform hover:scale-105 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
-            Guardar Cambios
-          </button>
+          <button onClick={onClose} className="px-8 py-3 font-black text-gvault-ornate hover:text-white uppercase tracking-widest hover:bg-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] border border-transparent hover:border-gvault-ornate/50">{t("btn_cancel")}</button>
+          <button onClick={handleSave} className="px-10 py-3 bg-gvault-button hover:bg-white text-white hover:text-black font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all transform hover:scale-105 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">{t("settings_btn_save")}</button>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { ConfirmProvider } from "./contexts/ConfirmContext";
 import "./index.css";
 import "./i18n"; // If using i18n
 
@@ -43,6 +44,8 @@ if (theme === "CUSTOM") {
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <ConfirmProvider>
+      <App />
+    </ConfirmProvider>
   </React.StrictMode>
 );

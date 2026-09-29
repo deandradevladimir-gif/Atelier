@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { UserProfile, GameUIState, Friend, GameInstallState } from '../types/game';
@@ -22,23 +23,24 @@ interface SteamAchievement {
 }
 
 export const RANKS = [
-  { xp: 0, name: "Neófito" },
-  { xp: 500, name: "Principiante" },
-  { xp: 1000, name: "Aficionado" },
-  { xp: 2000, name: "Entusiasta" },
-  { xp: 3500, name: "Jugador Habitual" },
-  { xp: 5000, name: "Coleccionista" },
-  { xp: 7500, name: "Curador de la Bóveda" },
-  { xp: 10000, name: "Veterano" },
-  { xp: 15000, name: "Experto" },
-  { xp: 20000, name: "Perfeccionista" },
-  { xp: 30000, name: "Maestro" },
-  { xp: 50000, name: "Leyenda" },
-  { xp: 75000, name: "Mito" },
-  { xp: 100000, name: "Dios del Gaming" }
+  { xp: 0, name: "pv_rank_1" },
+  { xp: 500, name: "pv_rank_2" },
+  { xp: 1000, name: "pv_rank_3" },
+  { xp: 2000, name: "pv_rank_4" },
+  { xp: 3500, name: "pv_rank_5" },
+  { xp: 5000, name: "pv_rank_6" },
+  { xp: 7500, name: "pv_rank_7" },
+  { xp: 10000, name: "pv_rank_8" },
+  { xp: 15000, name: "pv_rank_9" },
+  { xp: 20000, name: "pv_rank_10" },
+  { xp: 30000, name: "pv_rank_11" },
+  { xp: 50000, name: "pv_rank_12" },
+  { xp: 75000, name: "pv_rank_13" },
+  { xp: 100000, name: "pv_rank_14" }
 ];
 
 export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friends = [], pendingRequests = [], onFriendsChange, onProfileChange, onPendingRequestsChange }) => {
+  const { t } = useTranslation();
   const [friendList, setFriendList] = useState<Friend[]>(friends);
   const [emailInput, setEmailInput] = useState('');
   const [showAddFriend, setShowAddFriend] = useState(false);
@@ -124,12 +126,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
   const sendFriendRequest = async () => {
     if (friendList.length >= 10) {
-      alert("Has alcanzado el límite máximo de 10 amigos.");
+      alert(t("pv_limit_10"));
       return;
     }
     if (!emailInput) return;
     if (emailInput === profile?.email) {
-      alert("No puedes enviarte una solicitud a ti mismo.");
+      alert(t("pv_no_self"));
       return;
     }
     if (isSendingRequest) return;
@@ -137,11 +139,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
     setIsSendingRequest(true);
     try {
       await invoke('send_friend_request', { email: emailInput });
-      alert("Solicitud enviada a " + emailInput);
+      alert(t("pv_req_sent") + emailInput);
       setShowAddFriend(false);
       setEmailInput('');
     } catch (e) {
-      alert("Error al enviar solicitud: " + e);
+      alert(t("pv_err_send") + e);
     } finally {
       setIsSendingRequest(false);
     }
@@ -172,7 +174,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
       
     } catch (e) {
       console.error(e);
-      alert("Error al aceptar amigo: " + e);
+      alert(t("pv_err_accept") + e);
     } finally {
       setProcessingRequest(null);
     }
@@ -246,9 +248,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
     showcaseGame = sortedMyGames[0];
   }
 
-  let profileSubtitle = "INICIADO. TUS PRIMEROS PASOS EN EL MUNDO DE G-VAULT.";
-  if (level > 15) profileSubtitle = "COLECCIONISTA DE G-VAULT. AMANTE DE LOS JUEGOS Y LA PRESERVACIÓN LOCAL.";
-  if (level > 30) profileSubtitle = "VETERANO. POSEES UNA COLECCIÓN ENVIDIABLE Y EXTENSAS HORAS DE JUEGO.";
+  let profileSubtitle = t("pv_desc1", {defaultValue: "INITIATE. YOUR FIRST STEPS IN THE WORLD OF G-VAULT."});
+  if (level > 15) profileSubtitle = t("pv_desc2", {defaultValue: "G-VAULT COLLECTOR. LOVER OF GAMES AND LOCAL PRESERVATION."});
+  if (level > 30) profileSubtitle = t("pv_desc3", {defaultValue: "VETERAN. YOU HAVE AN ENVIABLE COLLECTION AND EXTENSIVE PLAYTIME."});
 
   const showcaseAchievements = showcaseGame ? achievementsMap[showcaseGame.id] || [] : [];
   const showcaseTotalAch = showcaseAchievements.length;
@@ -302,7 +304,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
           <div className="mt-4 flex flex-col items-end gap-6 min-w-[220px]">
             <button onClick={() => setShowXPDetails(true)} className="flex items-center gap-4 cursor-pointer hover:scale-105 active:scale-95 transition-all group">
-              <span className="text-white text-[10px] font-black uppercase tracking-widest group-hover:text-gvault-accent transition-colors">Nivel</span>
+              <span className="text-white text-[10px] font-black uppercase tracking-widest group-hover:text-gvault-accent transition-colors">{t("pv_level")}</span>
               <div className="w-12 h-12 bg-gvault-accent flex items-center justify-center [clip-path:polygon(50%_0%,100%_38%,82%_100%,18%_100%,0%_38%)] shadow-[0_0_15px_var(--color-gvault-accent)] group-hover:shadow-[0_0_15px_var(--color-gvault-accent)] transition-all">
                 <span className="text-white font-black text-xl drop-shadow-md">{level}</span>
               </div>
@@ -310,7 +312,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
             <button onClick={() => setShowXPDetails(true)} className="bg-transparent border-[1.5px] border-gvault-ornate/60 px-5 py-3 flex items-center gap-4 w-full cursor-pointer hover:bg-gvault-ornate/10 hover:border-gvault-ornate active:scale-95 transition-all group">
               <svg className="w-5 h-5 text-gvault-ornate drop-shadow-md group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               <div className="text-right flex-1">
-                <p className="text-[10px] font-black text-white uppercase tracking-widest">{rankName}</p>
+                <p className="text-[10px] font-black text-white uppercase tracking-widest">{t(rankName)}</p>
                 <p className="text-[10px] text-gvault-ornate font-bold mt-0.5 tracking-widest">{totalXP} XP</p>
               </div>
             </button>
@@ -324,7 +326,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           
           {/* EXPOSITOR DE LOGROS */}
           <div>
-            <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">Expositor de Logros</h2>
+            <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">{t("pv_showcase_achievements")}</h2>
             <div className="bg-gvault-card border-[1.5px] border-gvault-ornate/40 p-6 shadow-xl relative overflow-hidden group min-h-[220px] flex items-center">
               <div className="absolute inset-0 bg-gradient-to-r from-blue-900/10 via-purple-900/5 to-transparent pointer-events-none" />
               
@@ -353,9 +355,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                     {showcaseAchievements.length > 0 ? (
                       <>
                         {showcaseUnlocked === showcaseTotalAch && showcaseTotalAch > 0 && (
-                          <span className="inline-block px-2.5 py-1 bg-gvault-accent text-white text-[9px] font-black uppercase tracking-widest mt-2 w-fit">Juego Perfecto</span>
+                          <span className="inline-block px-2.5 py-1 bg-gvault-accent text-white text-[9px] font-black uppercase tracking-widest mt-2 w-fit">{t("pv_perfect_game")}</span>
                         )}
-                        <p className="text-[10px] text-white font-bold uppercase tracking-widest mt-4">{showcaseUnlocked} / {showcaseTotalAch} Logros</p>
+                        <p className="text-[10px] text-white font-bold uppercase tracking-widest mt-4">{showcaseUnlocked} / {showcaseTotalAch} {t("pv_achs", {defaultValue: "Achievements"})}</p>
                         <div className="flex gap-2 mt-3 flex-wrap">
                           {showcaseAchievements.slice(0, 10).map((ach, i) => (
                             <Tooltip key={i} content={`${ach.name}${ach.description ? ': ' + ach.description : ''}`}>
@@ -365,19 +367,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                         </div>
                       </>
                     ) : (
-                      <p className="text-[10px] text-neutral-500 font-bold uppercase tracking-widest mt-4">No hay logros disponibles para este título.</p>
+                      <p className="text-[10px] text-neutral-500 font-bold uppercase tracking-widest mt-4">{t("pv_no_achs_title")}</p>
                     )}
                   </div>
                 </div>
               ) : (
-                <p className="text-slate-500 text-[11px] uppercase tracking-widest font-bold">No hay juegos en tu biblioteca para mostrar logros.</p>
+                <p className="text-slate-500 text-[11px] uppercase tracking-widest font-bold">{t("pv_no_games_achs")}</p>
               )}
             </div>
           </div>
 
           {/* PROGRESO Y ACTIVIDAD */}
           <div>
-            <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">Progreso de Trofeos y Actividad</h2>
+            <h2 className="text-sm font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-6">{t("pv_trophy_progress")}</h2>
             <div className="space-y-3">
               {sortedMyGames.filter(g => g.metadata?.steam_appid).slice(0, 3).map((game, i) => {
                 const gameAchievements = achievementsMap[game.id] || [];
@@ -396,14 +398,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                     <div className="flex-1 flex flex-col justify-center">
                       <div className="flex justify-between items-center mb-1">
                         <h4 className="text-white font-bold uppercase tracking-widest text-[11px]">{game.title}</h4>
-                        <span className="text-[9px] text-gvault-ornate font-bold tracking-widest uppercase">Último Uso: {game.metadata?.last_played ? new Date(game.metadata.last_played).toLocaleDateString() : 'N/A'}</span>
+                        <span className="text-[9px] text-gvault-ornate font-bold tracking-widest uppercase">{t("pv_last_played")}{game.metadata?.last_played ? new Date(game.metadata.last_played).toLocaleDateString() : t("pv_na")}</span>
                       </div>
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-3"><span className="text-gvault-ornate font-black">{((game.metadata?.playtime_seconds || 0) / 3600).toFixed(1)} H</span> Registradas</p>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-3"><span className="text-gvault-ornate font-black">{((game.metadata?.playtime_seconds || 0) / 3600).toFixed(1)} H</span> {t("pv_hours_recorded")}</p>
                       
                       {totalAch > 0 ? (
                         <div className="mt-2">
                           <div className="flex justify-between items-center mb-1">
-                            <span className="text-[9px] font-bold text-gvault-ornate tracking-widest uppercase">Progreso de Logros</span>
+                            <span className="text-[9px] font-bold text-gvault-ornate tracking-widest uppercase">{t("pv_progress_achievements")}</span>
                             <span className="text-[9px] font-black text-white">{unlocked} / {totalAch}</span>
                           </div>
                           <div className="w-full bg-[#1a1a1a] h-1.5 overflow-hidden">
@@ -412,7 +414,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                         </div>
                       ) : (
                         <div className="mt-2 pt-1 border-t border-gvault-ornate/20/50">
-                          <span className="text-[9px] font-bold text-neutral-600 tracking-widest uppercase">No hay logros disponibles</span>
+                          <span className="text-[9px] font-bold text-neutral-600 tracking-widest uppercase">{t("pv_no_achs_avail")}</span>
                         </div>
                       )}
                       
@@ -428,26 +430,26 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
         <div className="space-y-8">
           
           <div className="bg-gvault-card border-[1.5px] border-gvault-ornate/30 p-6 shadow-xl">
-            <h2 className="text-[12px] font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-4 pb-2 border-b-[1.5px] border-gvault-ornate/20">Estado</h2>
+            <h2 className="text-[12px] font-display font-black text-gvault-ornate uppercase tracking-[0.15em] mb-4 pb-2 border-b-[1.5px] border-gvault-ornate/20">{t("pv_status")}</h2>
             <div className="flex items-center gap-3 mb-6">
               <div className="w-2.5 h-2.5 bg-gvault-accent rounded-full shadow-[0_0_15px_var(--color-gvault-accent)]" />
-              <span className="text-[11px] font-black text-gvault-accent tracking-widest uppercase">En Línea</span>
+              <span className="text-[11px] font-black text-gvault-accent tracking-widest uppercase">{t("pv_online")}</span>
             </div>
             <div className="space-y-4">
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Propios</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t("pv_owned_games")}</span>
                 <span className="text-[12px] font-black text-gvault-ornate">{localGamesCount}</span>
               </div>
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Perfectos</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t("pv_perfect_games")}</span>
                 <span className="text-[12px] font-black text-gvault-ornate">{perfectGamesCount}</span>
               </div>
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos de Amigos</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t("pv_friend_games")}</span>
                 <span className="text-[12px] font-black text-gvault-ornate">{games.filter(g => g.friend_library_id).length}</span>
               </div>
               <div className="flex justify-between items-center border-b border-slate-800/50 pb-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Descargas</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t("pv_downloads")}</span>
                 <span className="text-[12px] font-black text-gvault-ornate">{myGames.filter(g => g.currentState === GameInstallState.DOWNLOADING).length}</span>
               </div>
             </div>
@@ -455,16 +457,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
           <div className="bg-gvault-card border-[1.5px] border-gvault-ornate/30 p-6 shadow-xl">
             <div className="flex justify-between items-center mb-6 pb-2 border-b border-gvault-ornate/30">
-              <h3 className="text-sm font-black font-display text-gvault-ornate tracking-widest uppercase">Amigos</h3>
+              <h3 className="text-sm font-black font-display text-gvault-ornate tracking-widest uppercase">{t("pv_friends")}</h3>
               <div className="flex gap-2">
-                <Tooltip content="Sincronizar Amigos">
+                <Tooltip content={t("pv_sync_friends", {defaultValue: "Sincronizar Amigos"})}>
                   <button 
                     className="w-7 h-7 flex items-center justify-center bg-gvault-card border border-gvault-ornate/20 hover:bg-[#111] text-gvault-ornate transition-all active:scale-90 active:bg-[#1a1a1a]"
                   >
                     <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
                   </button>
                 </Tooltip>
-                <Tooltip content="Lista de Bloqueados">
+                <Tooltip content={t("pv_blocked_list", {defaultValue: "Lista de Bloqueados"})}>
                   <button 
                     onClick={() => setShowBlocked(true)}
                     className="w-7 h-7 flex items-center justify-center bg-gvault-card border border-gvault-ornate/20 hover:bg-[#111] text-gvault-ornate transition-all active:scale-90 active:bg-[#1a1a1a]"
@@ -472,7 +474,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                     <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
                   </button>
                 </Tooltip>
-                <Tooltip content="Añadir Amigo">
+                <Tooltip content={t("pv_add_friend", {defaultValue: "Añadir Amigo"})}>
                   <button 
                     onClick={() => setShowAddFriend(!showAddFriend)}
                     className="w-7 h-7 flex items-center justify-center bg-gvault-card border border-gvault-ornate/20 hover:bg-[#111] text-gvault-ornate transition-all active:scale-90 active:bg-[#1a1a1a]"
@@ -487,7 +489,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
               <div className="mb-4 bg-gvault-card border border-slate-800 p-3">
                 <input 
                   type="email" 
-                  placeholder="Correo del amigo..." 
+                  placeholder={t("pv_friend_email_ph", {defaultValue: "Correo del amigo..."})} 
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   className="w-full bg-black border border-slate-700 p-2 text-[11px] text-white focus:outline-none focus:border-gvault-accent mb-2"
@@ -512,7 +514,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
             {pendingRequests.length > 0 && (
               <div className="mb-6 space-y-2">
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Solicitudes Pendientes</p>
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{t("pv_pending_reqs")}</p>
                 {pendingRequests.map(p => (
                   <div key={p.email} className="flex justify-between items-center bg-gvault-card border border-slate-800 p-2 group hover:border-gvault-ornate/50 transition-colors">
                     <div className="flex items-center gap-3 overflow-hidden cursor-pointer" onClick={() => setPreviewUser({name: p.name || p.email, email: p.email, picture: p.picture})}>
@@ -546,7 +548,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
             <div className="space-y-2">
               {friendList.length === 0 ? (
-                <p className="text-[11px] text-slate-500 italic">No tienes amigos añadidos.</p>
+                <p className="text-[11px] text-slate-500 italic">{t("pv_no_friends")}</p>
               ) : (
                 friendList.map((friend, i) => {
                   const colors = ['bg-[#b052d1]', '#9c34d9', 'bg-[#c13054]'];
@@ -570,14 +572,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                       <button 
                         onClick={() => setConfirmAction({ type: 'block', email: friend.email, name: friend.name })}
                         className="w-6 h-6 flex items-center justify-center bg-gvault-card text-slate-400 hover:text-white border border-gvault-ornate/20 hover:bg-gvault-accent/40 hover:border-gvault-accent/50 transition-all rounded"
-                        title="Bloquear"
+                        title={t("pv_block", {defaultValue: "Bloquear"})}
                       >
                         <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
                       </button>
                       <button 
                         onClick={() => setConfirmAction({ type: 'remove', email: friend.email, name: friend.name })}
                         className="w-6 h-6 flex items-center justify-center bg-gvault-accent/20 text-gvault-accent hover:bg-gvault-accent/80 hover:text-white border border-gvault-accent/50 transition-all rounded"
-                        title="Eliminar"
+                        title={t("pv_remove", {defaultValue: "Eliminar"})}
                       >
                         <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                       </button>
@@ -604,20 +606,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
           <div className="bg-gvault-dark border border-gvault-accent p-8 rounded max-w-sm w-full shadow-[0_0_50px_var(--color-gvault-accent)]">
             <h3 className="text-xl font-black font-display text-white mb-4 uppercase tracking-widest text-gvault-accent">
-              {confirmAction.type === 'reset_picture' ? '¿Borrar Foto?' : 'Confirmar Acción'}
+              {confirmAction.type === 'reset_picture' ? t("pv_confirm_title_reset") : t("pv_confirm_title_gen")}
             </h3>
             <p className="text-sm text-slate-300 mb-8">
-              {confirmAction.type === 'remove' && `¿Seguro que quieres eliminar a ${confirmAction.name} de tu lista de amigos?`}
-              {confirmAction.type === 'block' && `¿Seguro que quieres bloquear a ${confirmAction.name}? No podrá ver tu catálogo ni interactuar contigo.`}
-              {confirmAction.type === 'reset_picture' && `¿Seguro que quieres borrar tu foto personalizada? Se restaurará tu foto original de Google.`}
+              {confirmAction.type === 'remove' && t("pv_confirm_remove", { name: confirmAction.name })}
+              {confirmAction.type === 'block' && t("pv_confirm_block", { name: confirmAction.name })}
+              {confirmAction.type === 'reset_picture' && t("pv_confirm_reset_pic")}
             </p>
             <div className="flex justify-end gap-4">
               <button 
                 onClick={() => setConfirmAction(null)}
                 className="px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white transition-colors"
-              >
-                Cancelar
-              </button>
+              >{t("pv_btn_cancel")}</button>
               <button 
                 onClick={async () => {
                   if (isProcessing) return;
@@ -659,7 +659,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                ) : 'Confirmar'}
+                ) : t("pv_btn_confirm")}
               </button>
             </div>
           </div>
@@ -682,7 +682,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
             <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-3">
               {blockedUsers.length === 0 ? (
                 <div className="text-center py-8">
-                  <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">No hay usuarios bloqueados</p>
+                  <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t("pv_no_blocked")}</p>
                 </div>
               ) : (
                 blockedUsers.map(u => (
@@ -714,9 +714,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
           <div className="bg-gvault-dark border border-gvault-ornate/40 p-8 rounded shadow-2xl max-w-sm w-full flex flex-col">
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-xl font-black font-display text-white uppercase tracking-widest flex items-center gap-3">
-                <svg className="w-6 h-6 text-gvault-ornate" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                Rango y Nivel
-              </h3>
+                <svg className="w-6 h-6 text-gvault-ornate" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>{t("pv_rank_level")}</h3>
               <button onClick={() => setShowXPDetails(false)} className="text-neutral-500 hover:text-white transition-colors">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
@@ -724,28 +722,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
             <div className="space-y-4">
               <div className="bg-gvault-card border border-gvault-ornate/20 p-4 flex justify-between items-center">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Nivel Actual</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t("pv_current_level")}</span>
                 <span className="text-lg font-black text-gvault-accent">{level}</span>
               </div>
               <div className="bg-gvault-card border border-gvault-ornate/20 p-4 flex justify-between items-center">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Rango Global</span>
-                <span className="text-[12px] font-black text-gvault-ornate">{rankName}</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t("pv_global_rank")}</span>
+                <span className="text-[12px] font-black text-gvault-ornate">{t(rankName)}</span>
               </div>
               <div className="bg-gvault-card border border-gvault-ornate/20 p-4 flex justify-between items-center">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">XP Total</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t("pv_total_xp")}</span>
                 <span className="text-[12px] font-black text-white">{totalXP} XP</span>
               </div>
             </div>
 
             <div className="mt-6">
-              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3">Escalafón de Rangos</h4>
+              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3">{t("pv_rank_ladder")}</h4>
               <div className="flex flex-col gap-1 max-h-[160px] overflow-y-auto custom-scrollbar pr-2">
                 {RANKS.map((r, idx) => {
                   const isCurrent = r.name === rankName;
                   const isUnlocked = totalXP >= r.xp;
                   return (
                     <div key={idx} className={`flex justify-between items-center p-2 border ${isCurrent ? 'bg-gvault-accent/10 border-gvault-accent text-white' : isUnlocked ? 'bg-gvault-card border-gvault-ornate/20 text-slate-300' : 'bg-transparent border-transparent text-slate-600 opacity-50'}`}>
-                      <span className="text-[10px] font-bold uppercase tracking-widest">{r.name}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest">{t(r.name)}</span>
                       <span className="text-[10px] font-black">{r.xp} XP</span>
                     </div>
                   );
@@ -755,7 +753,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
             <div className="mt-4 pt-4 border-t border-gvault-ornate/20">
               <p className="text-[9px] text-slate-500 uppercase tracking-widest leading-relaxed">
-                Gana XP sumando horas de juego ({totalHours}h = {totalHours * 100} XP) y añadiendo juegos a tu colección ({localGamesCount} juegos = {localGamesCount * 500} XP).
+                {t("pv_xp_help_1")}{totalHours}{t("pv_xp_help_2")}{totalHours * 100}{t("pv_xp_help_3")}{localGamesCount}{t("pv_xp_help_4")}{localGamesCount * 500}{t("pv_xp_help_5")}
               </p>
             </div>
           </div>
@@ -805,20 +803,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                       <svg className="w-3 h-3 text-gvault-ornate" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                       Rango
                     </span>
-                    <span className="text-[11px] font-black text-white uppercase tracking-widest">{fRank}</span>
+                    <span className="text-[11px] font-black text-white uppercase tracking-widest">{t(fRank)}</span>
                   </div>
                   <div className="flex justify-between items-center border-b border-gvault-ornate/20 pb-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Juegos Compatibles</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t("pv_compatible_games")}</span>
                     <span className="text-[11px] font-black text-white uppercase tracking-widest">{fLocalGames}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Horas de Juego</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t("pv_playtime_hours")}</span>
                     <span className="text-[11px] font-black text-white uppercase tracking-widest">{fHours}h</span>
                   </div>
                 </div>
 
                 {!friendLibId && (
-                  <p className="text-[9px] text-slate-500 mt-4 leading-relaxed uppercase">Nota: Aún no se ha sincronizado la biblioteca de este usuario o no es tu amigo, por lo que su nivel y rango reales podrían no mostrarse completamente.</p>
+                  <p className="text-[9px] text-slate-500 mt-4 leading-relaxed uppercase">{t("pv_note_unsynced")}</p>
                 )}
               </div>
             </div>
@@ -835,7 +833,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
             
-            <h3 className="text-xl font-black font-display text-white uppercase tracking-widest">Foto de Perfil</h3>
+            <h3 className="text-xl font-black font-display text-white uppercase tracking-widest">{t("pv_profile_pic")}</h3>
             
             <div className="w-64 h-64 border-[3px] shadow-[0_0_30px_rgba(212,175,55,0.2)] overflow-hidden bg-black border-gvault-ornate [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
               <img src={profileImageSrc} alt={profile.name} className="w-full h-full object-cover" />
@@ -846,17 +844,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                 onClick={() => fileInputRef.current?.click()}
                 className="flex-1 py-3 bg-gvault-card border border-gvault-ornate/20 hover:border-gvault-ornate hover:bg-gvault-ornate/10 transition-colors text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2"
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Cambiar
-              </button>
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>{t("pv_btn_change")}</button>
               
               <button 
                 onClick={() => setConfirmAction({ type: 'reset_picture' })}
                 className="flex-1 py-3 bg-gvault-accent/10 border border-gvault-accent/50 hover:bg-gvault-accent hover:border-gvault-accent transition-colors text-gvault-accent hover:text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2"
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                Restablecer
-              </button>
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>{t("pv_btn_reset")}</button>
             </div>
           </div>
         </div>
@@ -866,7 +860,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
       {cropImage && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
           <div className="bg-gvault-dark border border-gvault-ornate/40 p-8 rounded shadow-2xl flex flex-col items-center gap-6 max-w-md w-full relative">
-            <h3 className="text-xl font-black font-display text-white uppercase tracking-widest">Ajustar Foto</h3>
+            <h3 className="text-xl font-black font-display text-white uppercase tracking-widest">{t("pv_adjust_pic")}</h3>
             
             <div className="w-64 h-64 border-[3px] shadow-[0_0_30px_rgba(212,175,55,0.2)] overflow-hidden bg-black border-gvault-ornate [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] relative flex items-center justify-center">
               <img 
@@ -885,16 +879,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
 
             <div className="w-full flex flex-col gap-4">
               <div>
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">Tamaño (Zoom)</label>
+                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">{t("pv_size_zoom")}</label>
                 <input type="range" min="1" max="3" step="0.1" value={cropZoom} onChange={e => setCropZoom(parseFloat(e.target.value))} className="w-full accent-gvault-accent" />
               </div>
               <div className="flex gap-4">
                 <div className="flex-1">
-                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">Ajuste H.</label>
+                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">{t("pv_adjust_h")}</label>
                   <input type="range" min="-50" max="50" step="1" value={cropPanX} onChange={e => setCropPanX(parseFloat(e.target.value))} className="w-full accent-gvault-accent" />
                 </div>
                 <div className="flex-1">
-                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">Ajuste V.</label>
+                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 block">{t("pv_adjust_v")}</label>
                   <input type="range" min="-50" max="50" step="1" value={cropPanY} onChange={e => setCropPanY(parseFloat(e.target.value))} className="w-full accent-gvault-accent" />
                 </div>
               </div>
@@ -904,9 +898,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
               <button 
                 onClick={() => setCropImage(null)}
                 className="flex-1 py-3 bg-transparent hover:bg-white/5 transition-colors text-slate-400 hover:text-white font-bold text-xs uppercase tracking-widest border border-slate-800"
-              >
-                Cancelar
-              </button>
+              >{t("pv_btn_cancel")}</button>
               <button 
                 onClick={() => {
                   const img = new Image();
@@ -954,9 +946,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
                   img.src = cropImage;
                 }}
                 className="flex-1 py-3 bg-gvault-button hover:bg-gvault-button/80 transition-colors text-black font-black text-xs uppercase tracking-widest"
-              >
-                Guardar Foto
-              </button>
+              >{t("pv_btn_save_pic")}</button>
             </div>
           </div>
         </div>

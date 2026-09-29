@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { confirm } from '@tauri-apps/plugin-dialog';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { GameUIState, TransferStats } from '../types/game';
+import { useTranslation } from 'react-i18next';
 
 interface ModsManagerModalProps {
   game: GameUIState;
@@ -16,6 +17,9 @@ interface ModInfo {
 }
 
 export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClose, onModsUpdated }) => {
+  const confirm = useConfirm();
+  const { t } = useTranslation();
+
   const [tab, setTab] = useState<'mods'|'gamepad'>('mods');
   const [availableMods, setAvailableMods] = useState<ModInfo[]>([]);
   const [enabledMods, setEnabledMods] = useState<string[]>(game.metadata.enabled_mods || []);
@@ -118,7 +122,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
   };
 
   const deleteLocalMod = async (modName: string) => {
-    const confirmed = await confirm(`¿Estás seguro de que quieres borrar el mod local "${modName}"?`, { title: "Borrar Mod", kind: "warning" });
+    const confirmed = await confirm({ title: "Borrar Mod", message: `¿Estás seguro de que quieres borrar el mod local "${modName}"?` });
     if (confirmed) {
       try {
         await invoke('delete_local_mod', { installDir: game._installedDir || '', gameId: game.id, modName });
@@ -130,7 +134,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
   };
 
   const deleteCloudMod = async (modName: string) => {
-    const confirmed = await confirm(`¿Estás seguro de que quieres borrar el mod "${modName}" de LA NUBE de forma permanente?`, { title: "Borrar Mod de la Nube", kind: "warning" });
+    const confirmed = await confirm({ title: "Borrar Mod de la Nube", message: `¿Estás seguro de que quieres borrar el mod "${modName}" de LA NUBE de forma permanente?` });
     if (confirmed) {
       try {
         setIsProcessing(true);
@@ -159,8 +163,8 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
         </div>
 
         <div className="flex border-b-[1px] border-gvault-ornate/30 px-6 pt-4 gap-4">
-          <button onClick={() => setTab('mods')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'mods' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MODS</button>
-          <button onClick={() => setTab('gamepad')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'gamepad' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>MANDOS</button>
+          <button onClick={() => setTab('mods')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'mods' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>{t("mod_tab_mods")}</button>
+          <button onClick={() => setTab('gamepad')} className={`px-10 py-3 text-[11px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === 'gamepad' ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-transparent text-gvault-ornate hover:bg-gvault-ornate/10'}`}>{t("mod_tab_controllers")}</button>
         </div>
 
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-8 bg-black/50">
@@ -172,13 +176,13 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
                 <div className="space-y-8">
                   <div className="border border-gvault-ornate/40 p-5 relative">
                     <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
-                    <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-5">EMPAQUETAR MODIFICACIONES LOCALES</h3>
+                    <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-5">{t("mod_pack_title")}</h3>
                     <div className="flex gap-4 items-center">
                       <input 
                         type="text" 
                         value={uploadModName} 
                         onChange={e => setUploadModName(e.target.value)} 
-                        placeholder="Nombre corto del Mod (ej: TexturasHI)" 
+                        placeholder={t("mod_name_placeholder")} 
                         className="flex-1 bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c]" 
                         disabled={isProcessing}
                       />
@@ -195,7 +199,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
 
                   <div className="border border-gvault-ornate/40 p-5 relative">
                     <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
-                    <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-5">MODS EN LA NUBE</h3>
+                    <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-5">{t("mod_cloud_title")}</h3>
                     <div className="space-y-3">
                       {availableMods.filter(m => !m.name.startsWith('Gamepad_')).length === 0 ? (
                         <p className="text-[#8e9bb0] text-[10px] uppercase font-bold tracking-wider">No hay mods guardados en la nube.</p>
@@ -360,7 +364,7 @@ export const ModsManagerModal: React.FC<ModsManagerModalProps> = ({ game, onClos
         </div>
         
         <div className="mt-auto pt-6 border-t-[2px] border-gvault-ornate/40 flex justify-end p-6 bg-black">
-          <button onClick={onClose} className="px-10 py-3 bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">CERRAR</button>
+          <button onClick={onClose} className="px-10 py-3 bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">{t("mod_close")}</button>
         </div>
       </div>
     </div>

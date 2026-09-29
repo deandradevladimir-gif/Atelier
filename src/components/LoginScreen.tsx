@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { AtelierLogo } from './AtelierLogo';
+import { FloatingLanguageSelector } from './FloatingLanguageSelector';
 
 interface UserProfile { name: string; email: string; picture: string; }
 interface LoginScreenProps { 
@@ -10,6 +12,7 @@ interface LoginScreenProps {
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onResetConfig }) => {
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string|null>(null);
 
@@ -21,11 +24,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
       if (profile) {
         onLoginSuccess(profile);
       } else {
-        const msg = "NO SE ENCONTRÓ NINGÚN PERFIL. Por favor usa el botón de abajo: 'Crear Perfil con Google'.";
+        const msg = t("login_err_no_profile");
         setError(msg);
       }
     } catch (e) { 
-      const errorMsg = String(e).trim() || "Error desconocido al intentar conectar. ¿Cerraste el navegador antes de tiempo?";
+      const errorMsg = String(e).trim() || t("login_err_connect");
       setError(errorMsg); 
     }
     finally { setIsLoading(false); }
@@ -39,7 +42,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
       await invoke('save_user_profile', { profile: googleProfile });
       onLoginSuccess(googleProfile);
     } catch (e) { 
-      const errorMsg = String(e).trim() || "Error desconocido al intentar crear el perfil.";
+      const errorMsg = String(e).trim() || t("login_err_create");
       setError(errorMsg); 
     }
     finally { setIsLoading(false); }
@@ -51,7 +54,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
       localStorage.removeItem("gvault_profile");
       if (onResetConfig) onResetConfig();
     } catch (e) {
-      alert("Error al borrar credenciales: " + e);
+      alert(t("login_err_reset") + " " + e);
     }
   };
 
@@ -66,7 +69,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
         
         {/* Subtitle */}
         <p className="text-neutral-400 mb-8 text-[13px] text-center">
-          Tu bóveda personal de juegos en la nube
+          {t('login_subtitle')}
         </p>
         
         {error && (
@@ -79,13 +82,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
           onClick={handleLogin} disabled={isLoading}
           className="w-full bg-[#111] border border-neutral-700 hover:border-gvault-accent hover:bg-[#1a1a1a] text-white font-bold py-3 px-6 rounded-lg transition-colors flex items-center justify-center gap-3 disabled:opacity-50 text-sm mb-6 shadow-md"
         >
-          {isLoading ? 'Conectando...' : 'Continuar con Google Drive'}
+          {isLoading ? t('login_btn_connecting') : t('login_btn_continue')}
         </button>
 
         {/* Divider */}
         <div className="flex items-center w-full mb-6">
           <div className="flex-1 h-px bg-neutral-800"></div>
-          <span className="px-4 text-[10px] text-neutral-500 uppercase tracking-widest">O si eres nuevo</span>
+          <span className="px-4 text-[10px] text-neutral-500 uppercase tracking-widest">{t('login_or_new')}</span>
           <div className="flex-1 h-px bg-neutral-800"></div>
         </div>
 
@@ -100,7 +103,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
           </svg>
-          Crear Perfil con Google
+          {t('login_btn_create')}
         </button>
 
         {/* Reset credentials */}
@@ -108,9 +111,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onRese
           onClick={handleReset} 
           className="mt-8 text-[11px] text-red-500/70 hover:text-red-400 transition-colors"
         >
-          Borrar credenciales
+          {t('login_btn_reset')}
         </button>
       </div>
+      <FloatingLanguageSelector />
     </div>
   );
 };

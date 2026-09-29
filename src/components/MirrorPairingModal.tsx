@@ -1,3 +1,4 @@
+import { useTranslation, Trans } from "react-i18next";
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { QRCodeSVG } from 'qrcode.react';
@@ -7,6 +8,7 @@ interface MirrorPairingModalProps {
 }
 
 const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
+  const { t } = useTranslation();
   const [pin, setPin] = useState("");
   const [isPairing, setIsPairing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +28,7 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
 
   const handlePair = async () => {
     if (pin.length !== 4) {
-      setError("El PIN debe tener exactamente 4 dígitos numéricos.");
+      setError(t("mirror_err_pin", {defaultValue: "El PIN debe tener exactamente 4 dígitos numéricos."}));
       return;
     }
     setIsPairing(true);
@@ -46,10 +48,8 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
       <div className="bg-gvault-card border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl relative flex flex-col">
         <div className="bg-black p-6 border-b border-white/5 relative">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-gvault-ornate via-gvault-accent to-transparent opacity-80" />
-          <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-gvault-ornate tracking-tight">
-            Vincular Android
-          </h2>
-          <p className="text-slate-400 text-[11px] mt-1">Conecta la app Atelier Mirror con tu PC</p>
+          <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-gvault-accent to-gvault-ornate tracking-tight">{t("mirror_title")}</h2>
+          <p className="text-slate-400 text-[11px] mt-1">{t("mirror_desc")}</p>
           <button 
             onClick={onClose}
             className="absolute top-6 right-6 text-slate-400 hover:text-white transition-colors"
@@ -68,36 +68,30 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">¡Dispositivo Vinculado!</h3>
-              <p className="text-slate-400">Ya puedes empezar a transmitir tus juegos a la TV o celular.</p>
+              <h3 className="text-xl font-bold text-white mb-2">{t("mirror_success_title")}</h3>
+              <p className="text-slate-400">{t("mirror_success_desc")}</p>
             </div>
           ) : (
             <>
               {masterKey && (
                 <div className="bg-[#050505] border border-gvault-accent/50 rounded-xl p-6 mb-4 flex flex-col items-center shadow-[0_0_15px_var(--color-gvault-accent)] relative overflow-hidden">
                   <div className="absolute top-0 w-full h-1 bg-gvault-accent" />
-                  <h3 className="text-gvault-accent font-black uppercase tracking-widest text-[10px] mb-2 text-center drop-shadow-md">
-                    Acceso Remoto (Fuera de Casa)
-                  </h3>
+                  <h3 className="text-gvault-accent font-black uppercase tracking-widest text-[10px] mb-2 text-center drop-shadow-md">{t("mirror_remote")}</h3>
                   <p className="text-slate-400 text-[10px] text-center mb-4 max-w-[280px]">
-                    Escanea este código desde la app <strong>Atelier Mirror</strong> para vincular permanentemente este PC a tu celular.
+                    <Trans i18nKey="mirror_scan">Escanea este código desde la app <strong>Atelier Mirror</strong> para vincular permanentemente este PC a tu celular.</Trans>
                   </p>
                   <div className="bg-white p-3 rounded shadow-lg mb-3 hover:scale-105 transition-transform">
                     <QRCodeSVG value={JSON.stringify({ vpn: masterKey, sec: masterKey, ip: "10.42.0.1" })} size={140} level="H" />
                   </div>
                   <div className="w-full bg-black/40 rounded-lg p-3 border border-white/5 flex justify-between items-center mt-2">
                     <div className="text-left">
-                      <p className="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">
-                        Código Manual
-                      </p>
+                      <p className="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">{t("mirror_manual")}</p>
                       <p className="font-mono font-bold text-white tracking-widest text-[11px]">
                         {masterKey.replace("ATELIER-", "")}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">
-                        IP Remota
-                      </p>
+                      <p className="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">{t("mirror_ip_remote")}</p>
                       <p className="font-mono font-bold text-green-400 tracking-widest text-[11px]">
                         10.42.0.1
                       </p>
@@ -107,16 +101,12 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
               )}
 
               <div className="bg-black/40 border border-white/5 rounded-xl p-4 mb-2">
-                <h3 className="text-slate-300 font-bold text-[10px] uppercase tracking-widest mb-2">
-                  Juego Local (En la misma casa)
-                </h3>
-                <p className="text-slate-400 text-[10px] mb-4">
-                  Abre Atelier Mirror en tu misma red WiFi y digita el PIN de 4 números que aparezca en la app.
-                </p>
+                <h3 className="text-slate-300 font-bold text-[10px] uppercase tracking-widest mb-2">{t("mirror_local")}</h3>
+                <p className="text-slate-400 text-[10px] mb-4">{t("mirror_local_desc")}</p>
                 <input
                   type="text"
                   maxLength={4}
-                  placeholder="Ej: 1234"
+                  placeholder={t("mirror_pin_placeholder")}
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ""))}
                   className="w-full bg-[#050505] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-mono text-center text-3xl tracking-[1em] placeholder:tracking-normal transition-colors"
@@ -125,9 +115,7 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
                   {localIp && (
                     <div className="p-3 bg-[#050505] rounded border border-white/5 flex items-center justify-between">
                       <div>
-                        <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1">
-                          Tu IP Local (En casa):
-                        </p>
+                        <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1">{t("mirror_ip_local")}</p>
                         <p className="font-mono text-gvault-accent font-bold tracking-wider text-[10px]">
                           {localIp}
                         </p>
@@ -154,9 +142,7 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
             <button 
               onClick={onClose}
               className="px-6 py-2 rounded-lg font-bold text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-            >
-              Cancelar
-            </button>
+            >{t("mirror_cancel")}</button>
             <button 
               onClick={handlePair}
               disabled={isPairing || pin.length !== 4}
@@ -168,10 +154,10 @@ const MirrorPairingModal: React.FC<MirrorPairingModalProps> = ({ onClose }) => {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  Conectando...
+                  {t("mirror_connecting")}
                 </>
               ) : (
-                "Vincular Dispositivo"
+                t("mirror_pair_btn")
               )}
             </button>
           </div>

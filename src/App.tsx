@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { load } from '@tauri-apps/plugin-store';
-import { confirm } from '@tauri-apps/plugin-dialog';
+import { useConfirm } from './contexts/ConfirmContext';
 
 // Components
 import GameDetailsPage from './components/GameDetailsPage';
@@ -30,6 +31,8 @@ import { LoginScreen } from './components/LoginScreen';
 import { GameState } from './types';
 
 const App: React.FC = () => {
+  const confirm = useConfirm();
+  const { t } = useTranslation();
   // --- STATE ---
   const [profile, setProfile] = useState<any>(null);
   const [games, setGames] = useState<any[]>([]);
@@ -452,7 +455,7 @@ const App: React.FC = () => {
     } else if (action === "edit") {
       setEditingGame(game);
     } else if (action === "delete") {
-      const confirmed = await confirm(`¿Estás seguro de que deseas desinstalar ${game.title} de tu disco local?\n\nEsto eliminará permanentemente todos los archivos del juego en este equipo.`, { title: "Desinstalar Juego", kind: "warning" });
+      const confirmed = await confirm({ title: t("alert_uninstall_title", {defaultValue: "Desinstalar Juego"}), message: `${t("alert_uninstall_desc", {defaultValue: "¿Estás seguro de que deseas desinstalar {{title}} de tu disco local?\n\nEsto eliminará permanentemente todos los archivos del juego en este equipo.", title: game.title})}` });
       if (!confirmed) return;
       setProcessingGames(prev => new Set(prev).add(game.id));
       try {
@@ -469,7 +472,7 @@ const App: React.FC = () => {
         });
       }
     } else if (action === "delete_cloud") {
-      const confirmed = await confirm(`¿Estás seguro de que deseas eliminar ${game.title} de la nube (Google Drive)?\n\nEsta acción es irreversible y afectará a todos los dispositivos vinculados.`, { title: "Eliminar de la Nube", kind: "warning" });
+      const confirmed = await confirm({ title: "Eliminar de la Nube", message: `¿Estás seguro de que deseas eliminar ${game.title} de la nube (Google Drive)?\n\nEsta acción es irreversible y afectará a todos los dispositivos vinculados.` });
       if (!confirmed) return;
       setProcessingGames(prev => new Set(prev).add(game.id));
       try {
@@ -505,7 +508,7 @@ const App: React.FC = () => {
   };
 
   const handleCancelTransfer = async (gameId: string) => {
-    const confirmed = await confirm("¿Estás seguro de que deseas cancelar y eliminar esta transferencia en curso?", { title: "Cancelar Transferencia", kind: "warning" });
+    const confirmed = await confirm({ title: "", message: "¿Estás seguro de que deseas cancelar y eliminar esta transferencia en curso?" });
     if (!confirmed) return;
     try {
       const t = transfers.get(gameId);
@@ -645,10 +648,10 @@ const App: React.FC = () => {
           
           <nav className="flex items-center bg-[#111] border border-white/5 rounded-md p-1 ml-4 shadow-inner">
             {[
-              { id: "library", label: "BIBLIOTECA" },
-              { id: "downloads", label: "GESTOR DE RED", badge: transfers.size > 0 ? transfers.size : null },
-              { id: "profile", label: "MI PERFIL", badge: pendingRequests.length > 0 ? pendingRequests.length : null },
-              { id: "multiplayer", label: "MULTIJUGADOR" }
+              { id: "library", label: t('library') },
+              { id: "downloads", label: t('network_manager'), badge: transfers.size > 0 ? transfers.size : null },
+              { id: "profile", label: t('my_profile'), badge: pendingRequests.length > 0 ? pendingRequests.length : null },
+              { id: "multiplayer", label: t('multiplayer') }
             ].map(tab => {
               const isActive = activeTab === tab.id && !selectedGame;
               return (
@@ -676,7 +679,7 @@ const App: React.FC = () => {
         <div className="flex items-center gap-6 h-full">
           <button 
             className="text-slate-400 hover:text-gvault-ornate transition-all duration-500 hover:scale-110 active:rotate-180 active:scale-90" 
-            title="Sincronizar Biblioteca"
+            title={t('sync_library')}
             onClick={() => fetchCatalogData(libraryDirs, friends)}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -687,7 +690,7 @@ const App: React.FC = () => {
           </button>
           
           <button onClick={() => setShowUploadModal(true)} className="px-5 h-[34px] text-[10px] font-bold uppercase tracking-[0.15em] text-gvault-ornate bg-black border-[1px] border-gvault-ornate hover:bg-gvault-ornate hover:text-black transition-colors [clip-path:polygon(8%_0,100%_0,92%_100%,0%_100%)] flex items-center gap-2">
-            <span className="text-[11px] leading-none">+</span> SUBIR JUEGO
+            <span className="text-[11px] leading-none">+</span> {t('upload_game')}
           </button>
           
           {/* Storage Bar + Administrar Button inside a pill */}
@@ -699,12 +702,12 @@ const App: React.FC = () => {
               </div>
             </div>
             <div className="px-5 h-full flex items-center text-[10px] font-bold tracking-[0.15em] text-gvault-ornate bg-[#0a0a0a] group-hover:bg-white/5 transition-colors">
-              ADMINISTRAR
+              {t('manage')}
             </div>
           </button>
           
           <div className="flex items-center gap-4 text-[12px] font-medium text-slate-400 pl-2">
-            <span>{games.filter(g => g.currentState === GameState.LOCAL).length} Instalados / {games.length} en Total ({games.filter(g => g.friend_library_id).length} de amigos)</span>
+            <span>{games.filter(g => g.currentState === GameState.LOCAL).length} {t("app_installed", {defaultValue: "Installed"})} / {games.length} {t("app_total", {defaultValue: "Total"})} ({games.filter(g => g.friend_library_id).length} {t("app_friends", {defaultValue: "from friends"})})</span>
             {currentProfile.picture ? (
               <img 
                 src={currentProfile.picture} 
@@ -767,7 +770,7 @@ const App: React.FC = () => {
                 onPause={handlePauseTransfer} 
                 onRetry={handleRetryTransfer} 
                 onClearHistory={async () => {
-                  const confirmed = await confirm("¿Estás seguro de que deseas vaciar todo el historial de transferencias?", { title: "Vaciar Historial", kind: "warning" });
+                  const confirmed = await confirm({ title: "", message: "¿Estás seguro de que deseas vaciar todo el historial de transferencias?" });
                   if (confirmed) {
                     setCompletedTransfers([]);
                   }
@@ -800,7 +803,7 @@ const App: React.FC = () => {
               onSelectGame={setSelectedGame}
               categoryTitle={
                 selectedCategory === "all" ? "Todos los Juegos" : 
-                selectedCategory === "installed" ? "Instalados" : 
+                selectedCategory === "installed" ? t("app_installed_menu", {defaultValue: "Installed"}) : 
                 selectedCategory === "recent" ? "Recientes" : 
                 selectedCategory === "unplayed" ? "Nunca Jugados" : 
                 selectedCategory.replace("genre_", "")
@@ -905,6 +908,14 @@ const App: React.FC = () => {
           games={games}
           libraryDirs={libraryDirs}
           onClose={() => setShowStorageManager(false)}
+          onDeleteGame={(game) => {
+            if (game.currentState === GameState.CLOUD) {
+              handleGameAction("delete_cloud", game);
+            } else {
+              handleGameAction("delete", game);
+            }
+            setShowStorageManager(false);
+          }}
         />
       )}
 

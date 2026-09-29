@@ -1,4 +1,5 @@
-import React from 'react';
+import React from "react";
+import { useTranslation } from "react-i18next";
 
 interface TransferStats {
   is_upload: boolean;
@@ -16,6 +17,7 @@ interface TransferMiniBarProps {
 }
 
 const TransferMiniBar: React.FC<TransferMiniBarProps> = ({ transfers }) => {
+  const { t } = useTranslation();
   if (transfers.size === 0) return null;
 
   const transfersList = Array.from(transfers.values());
@@ -34,7 +36,7 @@ const TransferMiniBar: React.FC<TransferMiniBarProps> = ({ transfers }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
           )}
-          {firstStats.is_upload ? "Subiendo" : "Descargando"}
+          {firstStats.is_upload ? t("dl_uploading") : t("dl_downloading")}
         </div>
         <div className="text-slate-300 font-medium truncate max-w-[200px]">
           {firstStats.game_id}
@@ -47,7 +49,7 @@ const TransferMiniBar: React.FC<TransferMiniBarProps> = ({ transfers }) => {
         </div>
       </div>
       <div className="text-slate-500 text-[10px]">
-        {transfersList.length} {transfersList.length === 1 ? (firstStats.is_upload ? "subida activa" : "descarga activa") : (firstStats.is_upload ? "subidas activas" : "descargas activas")}
+        {transfersList.length} {transfersList.length === 1 ? (firstStats.is_upload ? t("bb_upload_active") : t("bb_download_active")) : (firstStats.is_upload ? t("bb_uploads_active") : t("bb_downloads_active"))}
       </div>
     </div>
   );

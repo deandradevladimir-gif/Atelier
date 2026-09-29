@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useState, useEffect } from 'react';
 import Card from './Card';
 import { Game } from '../types';
@@ -12,6 +13,7 @@ interface GridProps {
 const ITEMS_PER_PAGE = 12;
 
 const Grid: React.FC<GridProps> = ({ games, friends, onGameAction, onSelectGame }) => {
+  const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
 
   // Reset page when games list changes
@@ -39,19 +41,15 @@ const Grid: React.FC<GridProps> = ({ games, friends, onGameAction, onSelectGame 
           onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
           disabled={currentPage === 1}
           className="px-6 py-2 bg-black border border-gvault-ornate/50 text-gvault-ornate font-black uppercase tracking-widest text-[11px] hover:bg-gvault-ornate hover:text-black transition-colors disabled:opacity-30 disabled:hover:bg-black disabled:hover:text-gvault-ornate [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
-        >
-          Anterior
-        </button>
+        >{t("nav_prev")}</button>
         <div className="text-gvault-ornate font-bold text-sm">
-          PÁGINA {currentPage} DE {totalPages}
+          {t("nav_page")} {currentPage} {t("nav_of")} {totalPages}
         </div>
         <button 
           onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
           disabled={currentPage === totalPages}
           className="px-6 py-2 bg-black border border-gvault-ornate/50 text-gvault-ornate font-black uppercase tracking-widest text-[11px] hover:bg-gvault-ornate hover:text-black transition-colors disabled:opacity-30 disabled:hover:bg-black disabled:hover:text-gvault-ornate [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
-        >
-          Siguiente
-        </button>
+        >{t("nav_next")}</button>
       </div>
     );
   };

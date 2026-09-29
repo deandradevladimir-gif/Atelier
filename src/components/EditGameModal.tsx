@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
-import { confirm } from '@tauri-apps/plugin-dialog';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { GameUIState } from '../types/game';
 
 interface EditGameModalProps {
@@ -13,6 +14,8 @@ interface EditGameModalProps {
 }
 
 export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, sgdbApiKey, onClose, onSuccess }) => {
+  const confirm = useConfirm();
+  const { t } = useTranslation();
   const [title, setTitle] = useState(game.title);
   const [developer, setDeveloper] = useState(game.developer);
   const [genres, setGenres] = useState<Set<string>>(new Set(game.metadata.genres || []));
@@ -105,10 +108,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
   };
 
   const syncCloudPrefix = async () => {
-    const confirmed = await confirm(
-      '¿Estás seguro de sobrescribir el Prefix de la nube con tu versión local? Esto actualizará la configuración de Wine (incluyendo Winetricks y Partidas Guardadas) para todos los que descarguen este juego en el futuro.',
-      { title: 'Confirmar Subida', kind: 'warning' }
-    );
+    const confirmed = await confirm({ title: "Confirmar Subida", message: '¿Estás seguro de sobrescribir el Prefix de la nube con tu versión local? Esto actualizará la configuración de Wine (incluyendo Winetricks y Partidas Guardadas) para todos los que descarguen este juego en el futuro.' });
     if (!confirmed) return;
     setIsSyncingPrefix(true);
     try {
@@ -125,10 +125,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
     try {
       const dir = await open({ directory: true, multiple: false, title: 'Selecciona la carpeta raíz del juego limpio instalado' });
       if (!dir) return;
-      const confirmed = await confirm(
-        '¿Estás seguro de que quieres comprimir esta carpeta y sobrescribir el archivo de juego base en la nube? Esto iniciará un proceso largo en segundo plano.',
-        { title: 'Confirmar Reempaquetado', kind: 'warning' }
-      );
+      const confirmed = await confirm({ title: "Confirmar Reempaquetado", message: '¿Estás seguro de que quieres comprimir esta carpeta y sobrescribir el archivo de juego base en la nube? Esto iniciará un proceso largo en segundo plano.' });
       if (!confirmed) return;
       invoke('repack_and_upload_base_game', { sourceDir: dir, gameId: game.id, installDir })
         .catch(e => console.error('Error en subida de juego base:', e));
@@ -177,7 +174,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
           {isSaving ? (
             <div className="flex flex-col items-center justify-center py-12">
               <div className="w-16 h-16 border-4 border-gvault-accent border-t-transparent rounded-full animate-spin mb-6" />
-              <p className="text-[12px] text-gvault-ornate uppercase tracking-widest font-black animate-pulse text-center">GUARDANDO EN GOOGLE DRIVE...</p>
+              <p className="text-[12px] text-gvault-ornate uppercase tracking-widest font-black animate-pulse text-center">{t('edit_saving')}</p>
             </div>
           ) : (
             <div className="space-y-8">
@@ -185,7 +182,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
               <div className="border border-gvault-ornate/40 p-5 relative space-y-4">
                 <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
                 <div className="flex justify-between items-center">
-                  <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px]">DATOS PRINCIPALES</h3>
+                  <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px]">{t('edit_main_data')}</h3>
                   <div className="flex gap-2">
                     <button onClick={searchSteamGridDB} className="px-3 py-1 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
                       SGDB
@@ -198,21 +195,21 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">TÍTULO DEL JUEGO *</label>
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">{t('edit_game_title')}</label>
                     <input
                       type="text" value={title} onChange={e => setTitle(e.target.value)}
                       className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
                     />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">DESARROLLADOR</label>
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">{t('edit_developer')}</label>
                     <input
                       type="text" value={developer} onChange={e => setDeveloper(e.target.value)}
                       className="w-full bg-transparent border-b-[1px] border-l-[2px] border-gvault-ornate/50 p-3 text-[12px] text-white outline-none placeholder:text-[#3d495c] font-mono"
                     />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">STEAM APPID</label>
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">{t('edit_steamid')}</label>
                     <input
                       type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)}
                       placeholder="Ej: 292030"
@@ -220,7 +217,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                     />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">EJECUTABLE PRINCIPAL</label>
+                    <label className="block text-[10px] font-bold text-[#8e9bb0] uppercase tracking-wider mb-2">{t('edit_exe')}</label>
                     <input
                       type="text" value={executablePath} onChange={e => setExecutablePath(e.target.value)}
                       placeholder="Ej: bin/Game.exe"
@@ -232,7 +229,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
               <div className="border border-gvault-ornate/40 p-5 relative">
                 <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
-                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">IMÁGENES Y ARTE</h3>
+                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">{t('edit_images')}</h3>
                 <div className="space-y-4">
                   {[
                     { label: 'BANNER (HERO)', value: banner, set: setBanner },
@@ -252,7 +249,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
               <div className="border border-gvault-ornate/40 p-5 relative">
                 <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
-                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">GÉNEROS</h3>
+                <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">{t('edit_genres')}</h3>
                 <div className="flex flex-wrap gap-3">
                   {GENRE_OPTIONS.map(g => (
                     <button
@@ -268,7 +265,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
               {availableAchievements.length > 0 && (
                 <div className="border border-gvault-ornate/40 p-5 relative">
                   <div className="absolute top-0 left-0 w-1 h-full bg-gvault-ornate/50" />
-                  <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">LOGROS ({unlockedAchievements.size}/{availableAchievements.length})</h3>
+                  <h3 className="font-black text-gvault-ornate uppercase tracking-widest text-[11px] mb-4">{t('edit_achievements')} ({unlockedAchievements.size}/{availableAchievements.length})</h3>
                   <div className="max-h-40 overflow-y-auto space-y-2 custom-scrollbar pr-2">
                     {availableAchievements.map((ach: any) => {
                       const isUnlocked = unlockedAchievements.has(ach.name);
@@ -296,7 +293,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
 
               <div className="border border-[#ff4b4b]/40 p-5 relative">
                 <div className="absolute top-0 left-0 w-1 h-full bg-[#ff4b4b]/50" />
-                <h3 className="font-black text-[#ff4b4b] uppercase tracking-widest text-[11px] mb-4">OPCIONES AVANZADAS</h3>
+                <h3 className="font-black text-[#ff4b4b] uppercase tracking-widest text-[11px] mb-4">{t('edit_advanced')}</h3>
                 <div className="space-y-4">
                   <label className="flex items-center gap-4 p-4 border-[1px] border-gvault-ornate/30 bg-[#050505] cursor-pointer hover:border-gvault-ornate transition-colors">
                     <input type="checkbox" checked={useGoldberg} onChange={e => setUseGoldberg(e.target.checked)} className="peer sr-only" />
@@ -304,8 +301,8 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                       {useGoldberg && <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
                     </div>
                     <div>
-                      <div className="font-black tracking-widest text-white uppercase text-[11px]">USAR GOLDBERG EMULATOR</div>
-                      <div className="text-[9px] text-[#8e9bb0] uppercase font-bold tracking-wider">Habilita multijugador local Steam (LAN)</div>
+                      <div className="font-black tracking-widest text-white uppercase text-[11px]">{t('edit_goldberg')}</div>
+                      <div className="text-[9px] text-[#8e9bb0] uppercase font-bold tracking-wider">{t('edit_goldberg_desc')}</div>
                     </div>
                   </label>
 
@@ -314,7 +311,7 @@ export const EditGameModal: React.FC<EditGameModalProps> = ({ game, installDir, 
                       onClick={syncCloudPrefix} disabled={isSyncingPrefix}
                       className="px-4 py-3 bg-[#111] border-[1px] border-gvault-ornate/50 hover:bg-gvault-ornate hover:text-black text-gvault-ornate font-black text-[9px] uppercase tracking-widest transition-all [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] disabled:opacity-50"
                     >
-                      {isSyncingPrefix ? 'SUBIENDO...' : 'SUBIR PREFIX DE WINE'}
+                      {isSyncingPrefix ? t('edit_uploading') : t('edit_upload_prefix')}
                     </button>
                     <button
                       onClick={repackAndUploadBaseGame}

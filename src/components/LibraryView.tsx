@@ -1,7 +1,30 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Game, GameState } from '../types';
 import Grid from './Grid';
 import RecentGamesCarousel from './RecentGamesCarousel';
+
+const genreMap: Record<string, string> = {
+  "ACCIÓN": "genre_action",
+  "ANIME": "genre_anime",
+  "AVENTURA": "genre_adventure",
+  "DEPORTES": "genre_sports",
+  "HORROR": "genre_horror",
+  "INDIE": "genre_indie",
+  "LUCHA": "genre_fighting",
+  "PLATAFORMAS": "genre_platformer",
+  "RPG": "genre_rpg",
+  "SIMULACIÓN": "genre_simulation",
+  "TERROR": "genre_terror",
+  "ESTRATEGIA": "genre_strategy",
+  "CARRERAS": "genre_racing",
+  "MULTIJUGADOR": "genre_multiplayer",
+  "SHOOTER": "genre_shooter",
+  "PUZZLE": "genre_puzzle",
+  "CASUAL": "genre_casual",
+  "MÚSICA": "genre_music"
+};
+
 
 interface LibraryViewProps {
   games: Game[];
@@ -43,6 +66,7 @@ const getPlatformDetails = (platform: string) => {
 
 
 const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction, onSelectGame, categoryTitle }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   
@@ -61,7 +85,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
   
   const [selectedStates, setSelectedStates] = useState<string[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
-  const [sortOrder] = useState("ORDENAR POR NOVEDAD");
+  const [sortOrder] = useState(t("sort_newest"));
 
   // Apply global filters (Search, State, Genre) first
   let globalFilteredGames = games.filter(g => {
@@ -73,12 +97,12 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
       const isOwned = !g.friend_library_id;
       const isFriend = !!g.friend_library_id;
       
-      const matchInstalled = selectedStates.includes("Instalado localmente") && isInstalled;
-      const matchCloud = selectedStates.includes("En la nube") && isCloud;
-      const matchOwned = selectedStates.includes("Juegos propios") && isOwned;
-      const matchFriend = selectedStates.includes("Juegos de amigos") && isFriend;
-      const matchPlayed = selectedStates.includes("Jugado") && !!g.metadata?.last_played;
-      const matchUnplayed = selectedStates.includes("Sin jugar") && !g.metadata?.last_played;
+      const matchInstalled = selectedStates.includes(t("filter_installed")) && isInstalled;
+      const matchCloud = selectedStates.includes(t("filter_cloud")) && isCloud;
+      const matchOwned = selectedStates.includes(t("filter_owned")) && isOwned;
+      const matchFriend = selectedStates.includes(t("filter_friends")) && isFriend;
+      const matchPlayed = selectedStates.includes(t("filter_played")) && !!g.metadata?.last_played;
+      const matchUnplayed = selectedStates.includes(t("filter_unplayed")) && !g.metadata?.last_played;
       
       if (!matchInstalled && !matchCloud && !matchOwned && !matchFriend && !matchPlayed && !matchUnplayed) return false;
     }
@@ -136,7 +160,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
           <div className="absolute inset-0 [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)] bg-gvault-ornate/40 p-[1px]">
             <input 
               type="text" 
-              placeholder="BUSCAR JUEGO..." 
+              placeholder={t("search_placeholder")} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-full bg-[#050505] text-[#58647a] placeholder-[#58647a] px-8 focus:outline-none font-display font-medium uppercase tracking-[0.15em] text-[12px] [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)]"
@@ -151,24 +175,24 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
             className={`h-full px-6 flex items-center gap-2 bg-[#050505] hover:bg-[#111] text-gvault-ornate transition-colors border border-gvault-ornate/20 shadow-md [clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)] ${showFilters ? 'bg-[#111] border-gvault-ornate/50' : ''}`}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-            <span className="text-[12px] font-black uppercase tracking-widest">Filtros</span>
+            <span className="text-[12px] font-black uppercase tracking-widest">{t("filters_btn")}</span>
           </button>
 
           {showFilters && (
             <div className="absolute top-[calc(100%+8px)] right-0 w-[700px] bg-[#050505] shadow-[0_10px_40px_rgba(0,0,0,0.8)] border border-gvault-ornate/30 z-50 p-8 flex gap-10 [clip-path:polygon(0_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%)]">
               {/* Col 1 */}
               <div className="flex-1 flex flex-col gap-6">
-                <h2 className="text-xl font-bold text-white mb-2 font-display uppercase tracking-widest">Filtros de la biblioteca</h2>
+                <h2 className="text-xl font-bold text-white mb-2 font-display uppercase tracking-widest">{t("filters_title")}</h2>
                 
                 <div>
-                  <h3 className="text-gvault-ornate text-[11px] font-black tracking-widest uppercase mb-3">Estado del juego</h3>
+                  <h3 className="text-gvault-ornate text-[11px] font-black tracking-widest uppercase mb-3">{t("filter_state")}</h3>
                   <div className="flex flex-col gap-2">
-                    {["Instalado localmente", "Jugado", "Sin jugar", "En la nube", "Juegos propios", "Juegos de amigos"].map(opt => (
+                    {[t('filter_installed'), t('filter_played'), t('filter_unplayed'), t('filter_cloud'), t('filter_owned'), t('filter_friends')].map(opt => (
                       <label key={opt} className="flex items-center gap-3 cursor-pointer group">
                         <div className={`w-4 h-4 rounded-sm flex items-center justify-center transition-colors border ${selectedStates.includes(opt) ? 'bg-gvault-accent border-gvault-accent' : 'bg-[#111] border-white/10 group-hover:border-gvault-ornate/50 group-hover:bg-[#1a1a1a]'}`}>
                           {selectedStates.includes(opt) && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                         </div>
-                        <span className={`text-[12px] font-bold tracking-wide uppercase ${selectedStates.includes(opt) ? 'text-white' : 'text-slate-400 group-hover:text-gvault-ornate'}`}>{opt}</span>
+                        <span className={`text-[12px] font-bold tracking-wide uppercase ${selectedStates.includes(opt) ? 'text-white' : 'text-slate-400 group-hover:text-gvault-ornate'}`}>{genreMap[opt.toUpperCase()] ? t(genreMap[opt.toUpperCase()], {defaultValue: opt}) : opt}</span>
                         <input type="checkbox" className="hidden" checked={selectedStates.includes(opt)} onChange={() => {
                           setSelectedStates(prev => prev.includes(opt) ? prev.filter(p => p !== opt) : [...prev, opt]);
                         }} />
@@ -181,14 +205,14 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
               {/* Col 2 */}
               <div className="flex-1 flex flex-col gap-6 mt-[42px]">
                 <div>
-                  <h3 className="text-gvault-ornate text-[11px] font-black tracking-widest uppercase mb-3">Género</h3>
+                  <h3 className="text-gvault-ornate text-[11px] font-black tracking-widest uppercase mb-3">{t("filter_genre")}</h3>
                   <div className="flex flex-col gap-2 max-h-[280px] overflow-y-auto custom-scrollbar pr-2">
                     {allGenres.map(opt => (
                       <label key={opt} className="flex items-center gap-3 cursor-pointer group">
                         <div className={`w-4 h-4 rounded-sm flex items-center justify-center transition-colors border ${selectedGenres.includes(opt) ? 'bg-gvault-accent border-gvault-accent' : 'bg-[#111] border-white/10 group-hover:border-gvault-ornate/50 group-hover:bg-[#1a1a1a]'}`}>
                           {selectedGenres.includes(opt) && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                         </div>
-                        <span className={`text-[12px] font-bold tracking-wide uppercase ${selectedGenres.includes(opt) ? 'text-white' : 'text-slate-400 group-hover:text-gvault-ornate'}`}>{opt}</span>
+                        <span className={`text-[12px] font-bold tracking-wide uppercase ${selectedGenres.includes(opt) ? 'text-white' : 'text-slate-400 group-hover:text-gvault-ornate'}`}>{genreMap[opt.toUpperCase()] ? t(genreMap[opt.toUpperCase()], {defaultValue: opt}) : opt}</span>
                         <input type="checkbox" className="hidden" checked={selectedGenres.includes(opt)} onChange={() => {
                           setSelectedGenres(prev => prev.includes(opt) ? prev.filter(p => p !== opt) : [...prev, opt]);
                         }} />
@@ -211,7 +235,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
                 onClick={() => setSelectedPlatform(null)} 
                 className="text-gvault-ornate hover:text-black flex items-center gap-2 bg-black hover:bg-gvault-ornate px-6 py-3 border border-gvault-ornate/50 uppercase text-[10px] font-black tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] shadow-md"
               >
-                <span>←</span> VOLVER
+                <span>←</span> {t("nav_back")}
               </button>
             )}
             <h2 className="text-3xl font-bold text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">
@@ -227,11 +251,11 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
               <svg className="w-20 h-20 mb-4 opacity-50 text-gvault-ornate" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
               </svg>
-              <h3 className="text-xl font-bold text-white tracking-widest uppercase mb-2">No se encontraron juegos</h3>
+              <h3 className="text-xl font-bold text-white tracking-widest uppercase mb-2">{t("no_games_title")}</h3>
               <p className="max-w-md opacity-70">
                 {searchQuery || selectedStates.length > 0 || selectedGenres.length > 0
-                  ? "No hay juegos que coincidan con los filtros de búsqueda."
-                  : "Tu biblioteca y la de tus amigos están vacías. ¡Sube un juego para empezar!"}
+                  ? t("no_games_search")
+                  : t("no_games_empty")}
               </p>
             </div>
           ) : (
@@ -275,7 +299,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
                           {p}
                         </h3>
                         <div className="text-gvault-ornate text-[10px] font-black uppercase tracking-[0.15em]">
-                          {globalFilteredGames.filter(g => (g.platform || 'PC WINDOWS') === p).length} JUEGOS
+                          {globalFilteredGames.filter(g => (g.platform || 'PC WINDOWS') === p).length} {t("games_count")}
                         </div>
                       </div>
 

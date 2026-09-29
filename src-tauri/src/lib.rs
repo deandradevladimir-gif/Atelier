@@ -5142,10 +5142,9 @@ pub fn run() {
                     }
                 }
             });
-
-            let biblioteca_i = MenuItemBuilder::with_id("biblioteca", "Biblioteca").build(app)?;
-            let config_i = MenuItemBuilder::with_id("config", "Configuraciones").build(app)?;
-            let quit_i = MenuItemBuilder::with_id("quit", "Salir de Atelier").build(app)?;
+            let biblioteca_i = MenuItemBuilder::with_id("biblioteca", "Library").build(app)?;
+            let config_i = MenuItemBuilder::with_id("config", "Settings").build(app)?;
+            let quit_i = MenuItemBuilder::with_id("quit", "Quit Atelier").build(app)?;
             let separator1 = PredefinedMenuItem::separator(app)?;
 
             let menu = MenuBuilder::new(app)
@@ -5179,6 +5178,8 @@ pub fn run() {
                                     .output();
                             }
                         }
+                        let _ = Command::new("pkill").args(["-f", "sunshine"]).output();
+                        let _ = Command::new("pkill").args(["-f", "moonlight"]).output();
                         app.exit(0);
                     }
                     "biblioteca" => {

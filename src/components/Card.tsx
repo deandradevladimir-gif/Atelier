@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React from 'react';
 import { Tooltip } from './Tooltip';
 
@@ -25,6 +26,7 @@ interface CardProps {
 }
 
 const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, ownerName }) => {
+  const { t } = useTranslation();
   const isCloud = game.currentState === GameState.CLOUD;
   const isQueued = game.currentState === GameState.QUEUED;
   const isLocal = game.currentState === GameState.LOCAL;
@@ -52,7 +54,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-100" />
         
         {!isShared && (
-          <Tooltip content="Editar metadata">
+          <Tooltip content={t("card_tt_edit")}>
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -67,7 +69,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
 
         {ownerPhoto && (
           <div className="absolute top-3 left-3 z-20">
-            <Tooltip content={`Juego de ${ownerName || "un amigo"}`}>
+            <Tooltip content={`${t("card_tt_friend_game")} ${ownerName || t("card_tt_friend_generic")}`}>
               <img
                 src={ownerPhoto}
                 alt={ownerName}
@@ -102,7 +104,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                   <path d="M15 13h.01" />
                   <path d="M18 13h.01" />
                 </svg>{" "}
-                {Math.round(game.metadata.playtime_seconds / 3600)} HRS
+                {Math.round(game.metadata.playtime_seconds / 3600)} {t("card_hrs")}
               </span>
             ) : null
           ) : game.metadata.playtime_seconds ? (
@@ -111,7 +113,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>{" "}
-              {Math.round(game.metadata.playtime_seconds / 3600)} HRS
+              {Math.round(game.metadata.playtime_seconds / 3600)} {t("card_hrs")}
             </span>
           ) : (
             <span className="flex items-center">
@@ -130,10 +132,10 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                 onClick={(e) => { e.stopPropagation(); onAction("download", game); }}
                 className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-white text-black hover:bg-gvault-accent hover:text-white [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center"
               >
-                Instalar ({game.metadata?.compressed_size_gb || "?"}GB)
+                {t("card_install")} ({game.metadata?.compressed_size_gb || "?"}GB)
               </button>
               {!isShared && (
-                <Tooltip content="Borrar de la nube">
+                <Tooltip content={t("card_tt_del_cloud")}>
                   <button
                     onClick={(e) => { e.stopPropagation(); onAction("delete_cloud", game); }}
                     className="w-16 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
@@ -160,7 +162,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                 <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
                 <span className="relative z-10">Descargando... {game.downloadProgress || 0}%</span>
               </button>
-              <Tooltip content="Cancelar Descarga">
+              <Tooltip content={t("card_tt_cancel_dl")}>
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("cancel_transfer", game); }}
                   className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
@@ -179,7 +181,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                 <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
                 <span className="relative z-10">Subiendo... {game.downloadProgress || 0}%</span>
               </button>
-              <Tooltip content="Cancelar Subida">
+              <Tooltip content={t("card_tt_cancel_up")}>
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("cancel_transfer", game); }}
                   className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
@@ -207,11 +209,9 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <button
                 onClick={(e) => { e.stopPropagation(); onAction("play", game); }}
                 className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all duration-300 bg-gvault-button hover:bg-white text-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center"
-              >
-                Jugar
-              </button>
+              >{t("card_play")}</button>
 
-              <Tooltip content="Borrar del disco">
+              <Tooltip content={t("card_delete")}>
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("delete", game); }}
                   className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
@@ -236,10 +236,8 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <button
                 onClick={(e) => { e.stopPropagation(); onAction("play", game); }}
                 className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-[0_0_15px_var(--color-gvault-accent)] transition-all duration-300 bg-gvault-button hover:bg-white text-white hover:text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center"
-              >
-                Jugar
-              </button>
-              <Tooltip content="Configurar">
+              >{t("card_play")}</button>
+              <Tooltip content={t("card_config")}>
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("config", game); }}
                   className="w-16 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-white text-gvault-ornate hover:text-black [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"
@@ -259,7 +257,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-gvault-accent text-white [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center opacity-70 animate-pulse">
                 Jugando...
               </button>
-              <Tooltip content="Forzar Cierre">
+              <Tooltip content={t("card_tt_force_close")}>
                 <button
                   onClick={(e) => { e.stopPropagation(); onAction("stop", game); }}
                   className="w-12 flex-shrink-0 text-[11px] font-black shadow-lg transition-all duration-300 bg-black border border-gvault-ornate/50 hover:bg-gvault-accent text-gvault-ornate hover:text-white [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center justify-center"

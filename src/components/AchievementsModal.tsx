@@ -1,4 +1,5 @@
-import React from 'react';
+import React from "react";
+import { useTranslation } from "react-i18next";
 import { GameUIState } from '../types/game';
 
 interface SteamAchievement {
@@ -14,6 +15,7 @@ interface AchievementsModalProps {
 }
 
 export const AchievementsModal: React.FC<AchievementsModalProps> = ({ game, achievements, onClose }) => {
+  const { t } = useTranslation();
   const unlockedNames = game.metadata?.unlocked_achievements || [];
   
   // Since we might not have exact ID matching if we scrape HTML, we match by name.
@@ -67,8 +69,8 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({ game, achi
           />
           
           <div className="flex-1">
-            <h2 className="text-2xl font-black font-display uppercase tracking-widest text-white">{game.title} - Progreso de Logros</h2>
-            <p className="text-sm text-gvault-ornate mt-2 font-bold tracking-widest">{unlockedCount} de {total} ({progressPct}%)</p>
+            <h2 className="text-2xl font-black font-display uppercase tracking-widest text-white">{game.title}{t("ach_progress_title")}</h2>
+            <p className="text-sm text-gvault-ornate mt-2 font-bold tracking-widest">{unlockedCount}{t("ach_of")}{total} ({progressPct}%)</p>
           </div>
         </div>
 
@@ -79,7 +81,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({ game, achi
             <div>
               <div className="flex items-center gap-2 mb-4 text-white">
                 <svg className="w-5 h-5 text-gvault-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <h3 className="text-lg font-bold uppercase tracking-widest">Logros Desbloqueados</h3>
+                <h3 className="text-lg font-bold uppercase tracking-widest">{t("ach_unlocked")}</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {finalUnlocked.map((ach, i) => (
@@ -99,7 +101,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({ game, achi
             <div>
               <div className="flex items-center gap-2 mb-4 text-neutral-500">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-                <h3 className="text-lg font-bold uppercase tracking-widest">Logros Bloqueados</h3>
+                <h3 className="text-lg font-bold uppercase tracking-widest">{t("ach_locked")}</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {finalLocked.map((ach, i) => (
@@ -119,7 +121,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({ game, achi
 
           {total === 0 && (
             <div className="text-center text-neutral-500 py-12">
-              <p className="font-bold uppercase tracking-widest">No se encontraron logros de Steam para este juego.</p>
+              <p className="font-bold uppercase tracking-widest">{t("ach_empty")}</p>
             </div>
           )}
 

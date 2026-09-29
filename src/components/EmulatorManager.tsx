@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { EmulatorConfigModal } from './EmulatorConfigModal';
 
 interface EmulatorProfile {
@@ -14,6 +16,8 @@ interface EmulatorProfile {
 }
 
 export const EmulatorManager: React.FC<{ sgdbApiKey: string }> = ({ sgdbApiKey }) => {
+  const confirm = useConfirm();
+  const { t } = useTranslation();
   const [emulators, setEmulators] = useState<EmulatorProfile[]>([]);
   const [showConfig, setShowConfig] = useState(false);
   const [editingProfile, setEditingProfile] = useState<EmulatorProfile | null>(null);
@@ -47,7 +51,7 @@ export const EmulatorManager: React.FC<{ sgdbApiKey: string }> = ({ sgdbApiKey }
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm("¿Seguro que deseas eliminar este emulador?")) {
+    if (await confirm({ title: "Confirmar Acción", message: "¿Seguro que deseas eliminar este emulador?" })) {
       await invoke('delete_emulator_profile', { id });
       fetchEmulators();
     }
@@ -102,28 +106,21 @@ export const EmulatorManager: React.FC<{ sgdbApiKey: string }> = ({ sgdbApiKey }
     <div className="p-8 max-w-[1600px] mx-auto w-full">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h2 className="text-3xl font-black text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">
-            Emuladores
-          </h2>
-          <p className="text-slate-400 text-xs font-bold tracking-widest uppercase mt-2">
-            Gestiona y configura tus emuladores independientemente de los juegos.
-          </p>
+          <h2 className="text-3xl font-black text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">{t("emulators")}</h2>
+          <p className="text-slate-400 text-xs font-bold tracking-widest uppercase mt-2">{t("emu_manager_desc")}</p>
         </div>
         <button 
           onClick={() => { setEditingProfile(null); setShowConfig(true); }}
           className="bg-gvault-button hover:bg-gvault-button/80 text-white px-6 py-3 font-black uppercase tracking-widest transition-colors flex items-center gap-2 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-[0_0_15px_var(--color-gvault-accent)]"
         >
-          <span className="text-[18px]">+</span> Añadir Emulador
-        </button>
+          {t("emu_add_btn")}</button>
       </div>
 
       {emulators.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-[50vh] text-slate-500 font-mono border-2 border-dashed border-gvault-ornate/20">
           <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" className="mb-4 opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M6 12h4"></path><path d="M8 10v4"></path><line x1="15" y1="13" x2="15.01" y2="13"></line><line x1="18" y1="11" x2="18.01" y2="11"></line></svg>
-          <p className="font-black uppercase tracking-widest text-sm">No tienes emuladores configurados.</p>
-          <p className="text-[10px] mt-2 max-w-md text-center leading-relaxed">
-            Añade tus propios emuladores locales para usarlos cuando descargues juegos retro desde la bóveda de la nube.
-          </p>
+          <p className="font-black uppercase tracking-widest text-sm">{t("emu_manager_empty")}</p>
+          <p className="text-[10px] mt-2 max-w-md text-center leading-relaxed">{t("emu_manager_empty_desc")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
@@ -173,7 +170,7 @@ export const EmulatorManager: React.FC<{ sgdbApiKey: string }> = ({ sgdbApiKey }
                     className="flex-[3] bg-gvault-button hover:bg-gvault-button/80 text-white text-[10px] font-black uppercase tracking-widest py-3 px-2 transition-colors flex items-center justify-center gap-1 whitespace-nowrap [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] shadow-lg"
                   >
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> 
-                      <span>Configurar</span>
+                      <span>{t("emu_config_btn")}</span>
                     </button>
                   <button 
                     onClick={() => { setEditingProfile(emu); setShowConfig(true); }}

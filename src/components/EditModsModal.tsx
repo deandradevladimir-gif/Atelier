@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
@@ -9,6 +10,7 @@ interface EditModsModalProps {
 }
 
 const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpdated }) => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState("mods");
   const [cloudMods, setCloudMods] = useState<any[]>([]);
   const [enabledMods, setEnabledMods] = useState<string[]>(game.metadata?.enabled_mods || []);
@@ -77,13 +79,13 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
     if (modNameInput.trim()) {
       try {
         setIsProcessing(true);
-        setProcessStatus("Iniciando...");
+        setProcessStatus(t("em_stat_starting"));
         await invoke("pack_and_upload_mod", { installDir: game._installedDir || "", gameId: game.id, modName: modNameInput.trim() });
         setModNameInput("");
         await fetchMods();
       } catch (err) {
         console.error("Error packing mod:", err);
-        alert(`Error al empaquetar mod: ${err}`);
+        alert(`${t("em_err_pack")}${err}`);
       } finally {
         setIsProcessing(false);
       }
@@ -94,13 +96,13 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
     if (gamepadName.trim()) {
       try {
         setIsProcessing(true);
-        setProcessStatus("Iniciando herramienta...");
+        setProcessStatus(t("em_stat_starting_tool"));
         await invoke("create_gamepad_config", { installDir: game._installedDir || "", gameId: game.id, mode: gamepadMode, configName: gamepadName.trim().replace(/\s+/g, "_") });
         setGamepadName("");
         await fetchMods();
       } catch (err) {
         console.error("Error creating gamepad:", err);
-        alert(`Error al crear configuración: ${err}`);
+        alert(`${t("em_err_create")}${err}`);
       } finally {
         setIsProcessing(false);
       }
@@ -110,12 +112,12 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
   const downloadMod = async (modName: string) => {
     try {
       setDownloadingMod(modName);
-      setDownloadStatus("Iniciando descarga...");
+      setDownloadStatus(t("em_stat_starting_dl"));
       await invoke("download_mod", { installDir: game._installedDir || "", gameId: game.id, modName: modName });
       await fetchMods();
     } catch (err) {
       console.error("Error downloading mod:", err);
-      alert(`Error al descargar mod: ${err}`);
+      alert(`${t("em_err_dl")}${err}`);
     } finally {
       setDownloadingMod(null);
       setDownloadStatus("");
@@ -137,9 +139,7 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
           />
           <span className="font-display font-black text-lg tracking-widest uppercase">{displayName}</span>
           {!mod.is_local && (
-            <span className="text-[9px] bg-red-900/50 text-red-300 px-2 py-1 rounded font-bold tracking-widest uppercase border border-red-900">
-              NO DESCARGADO
-            </span>
+            <span className="text-[9px] bg-red-900/50 text-red-300 px-2 py-1 rounded font-bold tracking-widest uppercase border border-red-900">{t("em_lbl_notdl")}</span>
           )}
         </label>
         {!mod.is_local && (
@@ -148,7 +148,7 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
             disabled={downloadingMod !== null}
             className="bg-gvault-card border border-gvault-ornate/50 text-[10px] text-gvault-ornate hover:text-white hover:border-white px-4 py-2 font-black uppercase tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] disabled:opacity-50 min-w-[120px]"
           >
-            {downloadingMod === mod.name ? downloadStatus : "DESCARGAR"}
+            {downloadingMod === mod.name ? downloadStatus : t("em_btn_dl")}
           </button>
         )}
       </div>
@@ -164,9 +164,7 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSJ0cmFuc3BhcmVudCIvPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDIpIi8+Cjwvc3ZnPg==')] opacity-30 pointer-events-none" />
         
         <div className="flex justify-between items-center mb-6 border-b-2 border-gvault-ornate/50 pb-4 relative z-10">
-          <h2 className="text-3xl font-display font-black uppercase tracking-widest text-white drop-shadow-[0_2px_5px_rgba(197,160,89,0.5)]">
-            Gestor de Extras
-          </h2>
+          <h2 className="text-3xl font-display font-black uppercase tracking-widest text-white drop-shadow-[0_2px_5px_rgba(197,160,89,0.5)]">{t("em_title")}</h2>
           <button onClick={onClose} className="text-gvault-ornate hover:text-white transition-colors text-2xl font-black px-2">
             ×
           </button>
@@ -176,15 +174,11 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
           <button
             onClick={() => setTab("mods")}
             className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === "mods" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`}
-          >
-            Mods
-          </button>
+          >{t("em_tab_mods")}</button>
           <button
             onClick={() => setTab("mandos")}
             className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] ${tab === "mandos" ? "bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]" : "bg-black border-[2px] border-gvault-ornate/50 text-gvault-ornate hover:text-white"}`}
-          >
-            Mandos
-          </button>
+          >{t("em_tab_gamepads")}</button>
         </div>
 
         <div className="space-y-8 overflow-y-auto custom-scrollbar pr-4 flex-1 relative z-10">
@@ -195,7 +189,7 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
                 <div className="flex gap-4 mt-4">
                   <input
                     type="text"
-                    placeholder="Nombre corto del Mod (ej: TexturasHD)"
+                    placeholder={t("em_mod_placeholder")}
                     value={modNameInput}
                     onChange={(e) => setModNameInput(e.target.value)}
                     className="flex-1 bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-display tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"
@@ -205,7 +199,7 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
                     disabled={isProcessing || !modNameInput.trim()}
                     className="bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-accent hover:text-white hover:border-transparent px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] shadow-md disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap min-w-[150px]"
                   >
-                    {isProcessing && modNameInput.trim() ? processStatus : "SUBIR MOD"}
+                    {isProcessing && modNameInput.trim() ? processStatus : t("em_btn_upload")}
                   </button>
                 </div>
               </div>
@@ -239,13 +233,13 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
                       onChange={(e) => setGamepadMode(e.target.value)}
                       className="bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-display tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]"
                     >
-                      <option value="wine">Nativo (Forzar Lutris/joy.cpl)</option>
-                      <option value="x360ce">x360ce (Mandos Genéricos)</option>
-                      <option value="antimicrox">AntiMicroX (Mapeo a Teclado)</option>
+                      <option value="wine">{t("em_gp_native")}</option>
+                      <option value="x360ce">{t("em_gp_x360")}</option>
+                      <option value="antimicrox">{t("em_gp_amx")}</option>
                     </select>
                     <input
                       type="text"
-                      placeholder="Nombre (ej: Mando PS4)"
+                      placeholder={t("em_gp_placeholder")}
                       value={gamepadName}
                       onChange={(e) => setGamepadName(e.target.value)}
                       className="flex-1 bg-black border-[2px] border-gvault-ornate/50 px-4 py-3 text-white focus:outline-none focus:border-gvault-accent font-display tracking-widest [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] placeholder-slate-600"
@@ -256,7 +250,7 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
                     disabled={isProcessing || !gamepadName.trim()}
                     className="w-full bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-accent hover:text-white hover:border-transparent px-8 py-4 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isProcessing && gamepadName.trim() ? processStatus : "INICIAR CONFIGURACIÓN Y GUARDAR"}
+                    {isProcessing && gamepadName.trim() ? processStatus : t("em_btn_create_gp")}
                   </button>
                 </div>
               </div>
@@ -284,9 +278,7 @@ const EditModsModal: React.FC<EditModsModalProps> = ({ game, onClose, onModsUpda
             onClick={onClose}
             disabled={isProcessing}
             className="bg-black border-[2px] border-gvault-ornate text-gvault-ornate hover:bg-gvault-ornate hover:text-black px-10 py-4 text-[10px] font-black uppercase tracking-widest transition-all [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] shadow-[0_0_15px_rgba(197,160,89,0.2)] hover:shadow-[0_0_25px_rgba(197,160,89,0.5)] disabled:opacity-50"
-          >
-            CERRAR
-          </button>
+          >{t("em_btn_close")}</button>
         </div>
       </div>
     </div>

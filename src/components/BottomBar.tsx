@@ -1,4 +1,5 @@
-import React from 'react';
+import React from "react";
+import { useTranslation } from "react-i18next";
 import { TransferStats } from '../types/game';
 
 interface BottomBarProps {
@@ -6,6 +7,7 @@ interface BottomBarProps {
 }
 
 export const BottomBar: React.FC<BottomBarProps> = ({ transfers }) => {
+  const { t } = useTranslation();
   if (transfers.size === 0) return null;
 
   // Just show the first active transfer for simplicity, or aggregate them
@@ -25,7 +27,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({ transfers }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
           )}
-          {currentTransfer.is_upload ? 'Subiendo' : 'Descargando'}
+          {currentTransfer.is_upload ? t("dl_uploading") : t("dl_downloading")}
         </div>
         <div className="text-slate-300 font-medium truncate max-w-[200px]">
           {currentTransfer.game_id}
@@ -43,8 +45,8 @@ export const BottomBar: React.FC<BottomBarProps> = ({ transfers }) => {
       
       <div className="text-slate-500 text-[10px]">
         {activeTransfers.length} {activeTransfers.length === 1 
-          ? (currentTransfer.is_upload ? 'subida activa' : 'descarga activa') 
-          : (currentTransfer.is_upload ? 'subidas activas' : 'descargas activas')}
+          ? (currentTransfer.is_upload ? t("bb_upload_active") : t("bb_download_active")) 
+          : (currentTransfer.is_upload ? t("bb_uploads_active") : t("bb_downloads_active"))}
       </div>
     </div>
   );

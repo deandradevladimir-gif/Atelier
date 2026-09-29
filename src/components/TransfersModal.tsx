@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SpeedChart } from './SpeedChart';
+import { useTranslation } from 'react-i18next';
 
 interface TransferStats {
   text: string;
@@ -50,6 +51,8 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
   onRetry,
   onClearHistory
 }) => {
+  const { t } = useTranslation();
+
   const [confirmClear, setConfirmClear] = useState(false);
 
   if (transfers.size === 0 && queue.length === 0 && completedTransfers.length === 0) {
@@ -60,8 +63,8 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
           <line x1="12" y1="8" x2="12" y2="12" />
           <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
-        <p className="text-xl font-semibold">No hay transferencias activas</p>
-        <p className="text-[11px] mt-2">Tus descargas y subidas en curso aparecerán aquí.</p>
+        <p className="text-xl font-semibold">{t("prof_no_transfers")}</p>
+        <p className="text-[11px] mt-2">{t("prof_transfers_desc")}</p>
       </div>
     );
   }
@@ -80,7 +83,7 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
               </div>
               <div className="text-right flex items-center justify-end gap-4 relative z-20 pointer-events-auto">
                 <div className="text-3xl font-black text-gvault-accent font-mono">
-                  {stats.speed_mbps > 0 ? stats.speed_mbps.toFixed(1) : "0.0"} <span className="text-lg text-slate-400">MB/s</span>
+                  {stats.speed_mbps > 0 ? stats.speed_mbps.toFixed(1) : "0.0"} <span className="text-lg text-slate-400">{t("prof_mbps")}</span>
                 </div>
                 <button 
                   title={isPaused ? "Reanudar descarga" : "Pausar descarga"}
@@ -99,7 +102,7 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
                   )}
                 </button>
                 <button 
-                  title="Detener descarga"
+                  title={t("prof_tooltip_stop")}
                   onClick={() => onCancel(id)}
                   className="w-10 h-10 rounded-full bg-red-900/50 hover:bg-red-600 text-red-200 hover:text-white flex items-center justify-center transition-colors"
                 >
@@ -138,13 +141,13 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
       {/* Queued Transfers */}
       {queue.filter(q => !transfers.has(q.id)).map((item, i) => {
         const gameName = games.find(g => g.id === item.id || g.lutris_slug === item.id)?.title || item.id;
-        const text = item.type === "download" ? "Esperando para descargar..." : "Esperando para subir...";
+        const text = item.type === "download" ? t("prof_wait_dl") : t("prof_wait_up");
         
         return (
           <div key={`${item.id}-${i}`} className="bg-black border-2 border-gvault-ornate/50 p-6 shadow-[0_10px_30px_rgba(0,0,0,0.8)] [clip-path:polygon(0_0,100%_0,98%_100%,0%_100%)] opacity-50 relative overflow-hidden">
             <div className="absolute inset-0 bg-black/40 z-10 flex items-center justify-center pointer-events-none">
               <span className="text-xl font-black tracking-widest text-gvault-ornate drop-shadow-[0_0_10px_rgba(197,160,89,0.8)] bg-black border border-gvault-ornate px-4 py-1.5 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]">
-                EN COLA (Posición {i + 1})
+                EN COLA ({t("prof_pos")} {i + 1})
               </span>
             </div>
             <div className="flex justify-between items-end mb-4">
@@ -154,7 +157,7 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
               </div>
               <div className="text-right flex items-center justify-end gap-4">
                 <button 
-                  title="Cancelar"
+                  title={t("prof_tooltip_cancel")}
                   onClick={() => onCancel(item.id)}
                   className="w-10 h-10 bg-gvault-dark border border-gvault-ornate/50 hover:bg-gvault-accent hover:border-transparent text-gvault-ornate hover:text-white flex items-center justify-center transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] relative z-20 pointer-events-auto"
                 >
@@ -186,10 +189,10 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
               </div>
               <div className="text-right flex items-center justify-end gap-4">
                 <div className="text-3xl font-black text-slate-500 font-mono">
-                  0.0 <span className="text-lg text-slate-600">MB/s</span>
+                  0.0 <span className="text-lg text-slate-600">{t("prof_mbps")}</span>
                 </div>
                 <button 
-                  title="Reanudar descarga"
+                  title={t("prof_tooltip_resume")}
                   onClick={() => onPause(id, false)}
                   className="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors shadow-lg shadow-black/50"
                 >
@@ -198,7 +201,7 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
                   </svg>
                 </button>
                 <button 
-                  title="Detener descarga"
+                  title={t("prof_tooltip_stop")}
                   onClick={() => onCancel(id)}
                   className="w-10 h-10 rounded-full bg-red-900/50 hover:bg-red-600 text-red-200 hover:text-white flex items-center justify-center transition-colors"
                 >
@@ -235,30 +238,26 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
       {completedTransfers.length > 0 && (
         <div className="mt-8">
           <div className="flex items-center justify-between mb-4 px-2">
-            <h3 className="text-xl font-bold text-slate-400">Historial de Transferencias</h3>
+            <h3 className="text-xl font-bold text-slate-400">{t("prof_history")}</h3>
             {onClearHistory && (
               confirmClear ? (
                 <div className="flex items-center gap-4 bg-slate-900 px-4 py-2 rounded border border-red-900 shadow-md">
-                  <span className="text-red-400 font-bold text-[11px]">¿Borrar el historial?</span>
+                  <span className="text-red-400 font-bold text-[11px]">{t("prof_del_hist")}</span>
                   <button 
                     onClick={() => { onClearHistory(); setConfirmClear(false); }}
                     className="px-3 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-bold transition-colors"
-                  >
-                    SÍ
-                  </button>
+                  >{t("prof_yes")}</button>
                   <button 
                     onClick={() => setConfirmClear(false)}
                     className="px-3 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded text-[10px] font-bold transition-colors"
-                  >
-                    NO
-                  </button>
+                  >{t("prof_no")}</button>
                 </div>
               ) : (
                 <button 
                   onClick={() => setConfirmClear(true)}
                   className="px-4 py-2 bg-red-900/40 hover:bg-red-700 text-red-300 hover:text-white rounded text-[10px] font-bold tracking-widest uppercase transition-all shadow-[0_0_10px_rgba(220,38,38,0.2)]"
                 >
-                  Borrar Historial
+                  {t("prof_clear_hist")}
                 </button>
               )
             )}
@@ -287,17 +286,17 @@ const TransfersModal: React.FC<TransfersModalProps> = ({
                     <div>
                       <h4 className="font-bold text-slate-200">{gameName}</h4>
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">
-                        {item.type === "download" ? "Descarga" : "Subida"} • {item.date.toLocaleTimeString()}
+                        {item.type === "download" ? t("prof_dl") : t("prof_up")} • {item.date.toLocaleTimeString()}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
                     <div className={`font-mono text-[11px] font-bold ${item.success ? "text-green-500" : "text-red-500"}`}>
-                      {item.success ? "COMPLETADO" : "CANCELADO/ERROR"}
+                      {item.success ? t("prof_done") : t("prof_err")}
                     </div>
                     {!item.success && item.payload && onRetry && (
                       <button 
-                        title="Reintentar transferencia"
+                        title={t("prof_tooltip_retry")}
                         onClick={() => onRetry(item.payload || {}, item.type, item.id)}
                         className="p-2 rounded-full bg-blue-900/30 hover:bg-blue-600 text-blue-400 hover:text-white transition-colors"
                       >

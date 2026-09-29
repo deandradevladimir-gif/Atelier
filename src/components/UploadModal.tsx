@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 
@@ -35,6 +36,7 @@ interface UploadModalProps {
 export const UploadModal: React.FC<UploadModalProps> = ({
   installDir, tempUploadDir, sgdbApiKey, onClose, onStartUpload
 }) => {
+  const { t } = useTranslation();
   const [category, setCategory] = useState<'pc' | 'emulator'>('pc');
   const [heroicGames, setHeroicGames] = useState<any[]>([]);
   const [localEmulators, setLocalEmulators] = useState<any[]>([]);
@@ -195,12 +197,12 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         {/* Header */}
         <div className="flex justify-between items-center px-8 pt-8 pb-6 border-b-2 border-gvault-ornate/50">
           <h2 className="text-3xl font-display font-black uppercase tracking-widest text-white drop-shadow-[0_2px_5px_rgba(197,160,89,0.5)]">
-            Subir Nuevo Juego a Drive
+            {t('upload_title')}
           </h2>
           <div className="relative">
             <button onClick={() => showHeroic ? setShowHeroic(false) : fetchHeroicGames()}
               className="bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-accent hover:text-white hover:border-transparent px-5 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)] flex items-center gap-2">
-              {showHeroic ? 'Cancelar' : 'Importar desde Heroic'}
+              {showHeroic ? t('upload_cancel') : t('upload_import_heroic')}
             </button>
             {showHeroic && (
               <div className="absolute right-0 top-full mt-2 w-64 bg-black border-[2px] border-gvault-ornate shadow-[0_10px_30px_rgba(0,0,0,0.8)] z-50 overflow-hidden [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)]">
@@ -209,7 +211,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 </div>
                 <div className="max-h-60 overflow-y-auto custom-scrollbar">
                   {heroicGames.length === 0
-                    ? <div className="p-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">No se encontraron juegos sideloaded en Heroic.</div>
+                    ? <div className="p-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t("upload_no_heroic")}</div>
                     : heroicGames.map((g, i) => (
                       <button key={i} onClick={() => selectHeroicGame(g)}
                         className="w-full text-left px-4 py-3 hover:bg-gvault-accent hover:text-white text-slate-300 text-[10px] font-bold uppercase tracking-widest border-b border-gvault-ornate/10 transition-colors flex items-center gap-3">
@@ -229,7 +231,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           {(['pc', 'emulator'] as const).map(cat => (
             <button key={cat} onClick={() => setCategory(cat)}
               className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all duration-300 border-[2px] border-gvault-ornate/50 [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] ${category === cat ? 'bg-gvault-accent text-white shadow-[0_0_15px_var(--color-gvault-accent)]' : 'bg-black/60 text-gvault-ornate hover:bg-white/10'}`}>
-              {cat === 'pc' ? 'Juego de PC' : 'Emulador / Consola'}
+              {cat === 'pc' ? t('upload_tab_pc') : t('upload_tab_emu')}
             </button>
           ))}
         </div>
@@ -237,17 +239,17 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         <div className="space-y-6 overflow-y-auto custom-scrollbar px-8 py-6 flex-1">
           {/* Info principal: 2 columnas */}
           <div className="grid grid-cols-2 gap-4">
-            {field('Título del Juego *', title, v => { setTitle(v); setSlug(v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')); }, 'Ej: Hades')}
-            {field('Desarrollador', developer, setDeveloper, 'Ej: Supergiant Games')}
+            {field(t('upload_game_title'), title, v => { setTitle(v); setSlug(v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')); }, 'Ej: Hades')}
+            {field(t('upload_developer'), developer, setDeveloper, 'Ej: Supergiant Games')}
             
             <div className="col-span-1">
-              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Identificador Único (Slug) *</label>
+              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_slug')}</label>
               <input type="text" value={slug} onChange={e => setSlug(e.target.value)} placeholder="ej: hades"
                 className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" />
             </div>
             
             <div className="col-span-1">
-              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Steam App ID (Tráiler)</label>
+              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_steamid')}</label>
               <input type="text" value={steamAppId} onChange={e => setSteamAppId(e.target.value)} placeholder="Ej: 1145360"
                 className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate" />
             </div>
@@ -255,14 +257,14 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
           <div className="flex justify-end -mt-4">
             <button onClick={autocomplete} className="text-[10px] font-black text-gvault-accent uppercase tracking-widest hover:text-white transition-colors">
-              Autocompletar imágenes desde IGDB / Steam
+              {t('upload_autocomplete')}
             </button>
           </div>
 
           {/* Platform (emulator) */}
           {category === 'emulator' && (
             <div>
-              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Emulador Requerido (ID) *</label>
+              <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_emu_id')}</label>
               <input 
                 type="text" 
                 value={platform} 
@@ -287,21 +289,21 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-1">
               <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">
-                {category === 'emulator' ? 'ROM / Carpeta del Juego *' : 'Carpeta del Juego *'}
+                {category === 'emulator' ? t('upload_rom_folder') : t('upload_game_folder')}
               </label>
               <div className="flex gap-2">
-                <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{gameFolder || 'No seleccionado'}</div>
-                <button onClick={selectGameFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Carpeta</button>
-                {category === 'emulator' && <button onClick={selectRomFile} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Archivo</button>}
+                <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{gameFolder || t('upload_unselected')}</div>
+                <button onClick={selectGameFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">{t('upload_btn_folder')}</button>
+                {category === 'emulator' && <button onClick={selectRomFile} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">{t('upload_btn_file')}</button>}
               </div>
             </div>
 
             {category === 'pc' && (
               <div className="col-span-1">
-                <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Carpeta del Prefix Wine *</label>
+                <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_prefix_folder')}</label>
                 <div className="flex gap-2">
-                  <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{prefixFolder || 'No seleccionado'}</div>
-                  <button onClick={selectPrefixFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Seleccionar</button>
+                  <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{prefixFolder || t('upload_unselected')}</div>
+                  <button onClick={selectPrefixFolder} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">{t('upload_btn_select')}</button>
                 </div>
               </div>
             )}
@@ -309,10 +311,10 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             {category === 'pc' && (
               <>
                 <div className="col-span-1">
-                  {field('Ruta del Ejecutable (Main) *', exePath, setExePath, 'Ej: bin/Game.exe')}
+                  {field(t('upload_exe_path'), exePath, setExePath, 'Ej: bin/Game.exe')}
                 </div>
                 <div className="col-span-1">
-                  <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Runner de Lutris *</label>
+                  <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_runner')}</label>
                   <select value={runner} onChange={e => setRunner(e.target.value)}
                     style={{ colorScheme: 'dark' }}
                     className="w-full bg-black/60 border border-gvault-ornate/30 text-slate-200 px-4 py-3 font-mono text-[11px] focus:outline-none focus:border-gvault-ornate cursor-pointer">
@@ -322,7 +324,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 </div>
                 <div className="col-span-2 flex items-center gap-3 p-3 bg-black/60 border border-gvault-ornate/30">
                   <input type="checkbox" id="packrunner" checked={packRunner} onChange={e => setPackRunner(e.target.checked)} className="w-4 h-4 accent-gvault-accent" />
-                  <label htmlFor="packrunner" className="text-[10px] font-bold text-slate-300 uppercase tracking-widest cursor-pointer">Empaquetar runner de Wine junto al juego</label>
+                  <label htmlFor="packrunner" className="text-[10px] font-bold text-slate-300 uppercase tracking-widest cursor-pointer">{t('upload_pack_runner')}</label>
                 </div>
               </>
             )}
@@ -330,7 +332,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
           {/* Image URLs (Opcionales / Colapsables o pequeños) */}
           <div className="space-y-3 pt-4 border-t border-gvault-ornate/10">
-            <h3 className="text-[10px] font-black text-gvault-ornate uppercase tracking-widest opacity-50">Imágenes</h3>
+            <h3 className="text-[10px] font-black text-gvault-ornate uppercase tracking-widest opacity-50">{t('upload_images')}</h3>
             <div className="grid grid-cols-3 gap-2 opacity-50 focus-within:opacity-100 transition-opacity">
               {field('Banner', banner, setBanner, 'URL...')}
               {field('Cover', cover, setCover, 'URL...')}
@@ -340,22 +342,20 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
           {/* Temp dir */}
           <div className="pt-4 border-t border-gvault-ornate/10">
-            <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">Carpeta Temporal de Compresión</label>
+            <label className="block text-[10px] font-black text-gvault-ornate uppercase tracking-widest mb-2">{t('upload_temp_dir')}</label>
             <div className="flex gap-2">
               <div className="flex-1 font-mono text-[11px] text-slate-400 bg-black/60 border border-gvault-ornate/30 px-3 py-3 truncate">{tempDir || 'Por defecto'}</div>
-              <button onClick={selectTempDir} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">Cambiar</button>
+              <button onClick={selectTempDir} className="px-3 py-3 bg-gvault-dark border border-gvault-ornate/50 text-gvault-ornate hover:text-white text-[10px] font-black uppercase tracking-widest">{t('upload_btn_change')}</button>
             </div>
           </div>
         </div>
 
         {/* Footer */}
         <div className="px-8 pb-8 pt-4 flex gap-4">
-          <button onClick={onClose} className="flex-1 py-4 bg-transparent border-transparent text-gvault-ornate hover:text-white text-[11px] font-black uppercase tracking-widest transition-colors">
-            Cancelar
-          </button>
+          <button onClick={onClose} className="flex-1 py-4 bg-transparent border-transparent text-gvault-ornate hover:text-white text-[11px] font-black uppercase tracking-widest transition-colors">{t("upload_cancel")}</button>
           <button onClick={handleSubmit} disabled={isUploading}
             className="flex-2 flex-grow-[2] py-4 bg-gvault-button hover:bg-gvault-button/80 text-white font-black uppercase tracking-widest text-[11px] transition-colors [clip-path:polygon(2%_0,100%_0,98%_100%,0%_100%)] shadow-[0_0_15px_var(--color-gvault-accent)] disabled:opacity-50">
-            {isUploading ? 'Procesando...' : 'Comprimir y Subir'}
+            {isUploading ? t('upload_processing') : t('upload_submit')}
           </button>
         </div>
       </div>

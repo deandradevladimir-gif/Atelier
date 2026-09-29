@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { ModsManagerModal } from './ModsManagerModal';
 
@@ -26,6 +27,7 @@ interface GameDetailsPageProps {
 }
 
 const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onAction, onUpdateGame, ownerPhoto, ownerName, isProcessing }) => {
+  const { t } = useTranslation();
   const [steamData, setSteamData] = useState<any>(null);
   const [currentMedia, setCurrentMedia] = useState<any>(null);
   const [failedMedia, setFailedMedia] = useState<Set<string>>(new Set());
@@ -104,10 +106,10 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
         gameId: game.id,
         lutrisSlug: game.lutris_slug
       });
-      alert("¡Configuración de Lutris (YAML) subida exitosamente a la nube!");
+      alert(t("alert_lutris_success", {defaultValue: "¡Configuración de Lutris (YAML) subida exitosamente a la nube!"}));
     } catch (e) {
       console.error(e);
-      alert(`Error al subir la configuración de Lutris: ${e}`);
+      alert(t("alert_lutris_error", {defaultValue: "Error al subir la configuración de Lutris: {{e}}", e}));
     }
   };
 
@@ -322,7 +324,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
 
             <div className="bg-black/60 p-6 border-[1px] border-gvault-ornate/40 shadow-xl relative">
               <div className="absolute top-0 left-0 w-2 h-full bg-gvault-ornate/50" />
-              <p className="text-slate-300 text-[11px] leading-relaxed mb-6 font-medium" dangerouslySetInnerHTML={{ __html: steamData?.short_description || "Juego en tu bóveda." }} />
+              <p className="text-slate-300 text-[11px] leading-relaxed mb-6 font-medium" dangerouslySetInnerHTML={{ __html: steamData?.short_description || "{t('game_in_vault')}" }} />
               {steamFetchError && (
                 <div className="bg-red-500/20 text-red-300 text-xs p-2 rounded mb-6 border border-red-500/50">
                   ⚠️ Steam Sync Error: {steamFetchError}
@@ -332,17 +334,17 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
               <div className="space-y-3 text-[10px]">
                 {steamData?.release_date?.date && (
                   <div className="flex">
-                    <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">Lanzamiento:</span>
+                    <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">{t('release_date')}</span>
                     <span className="text-white font-semibold">{steamData.release_date.date}</span>
                   </div>
                 )}
                 <div className="flex">
-                  <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">Desarrollador:</span>
+                  <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">{t('developer')}</span>
                   <span className="text-white font-semibold">{steamData?.developers?.join(", ") || game.developer}</span>
                 </div>
                 {steamData?.publishers && (
                   <div className="flex">
-                    <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">Editor:</span>
+                    <span className="w-32 text-gvault-ornate font-bold uppercase tracking-wider">{t('publisher')}</span>
                     <span className="text-white font-semibold">{steamData.publishers.join(", ")}</span>
                   </div>
                 )}
@@ -360,12 +362,12 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
             <div className="bg-black p-6 border-[2px] border-gvault-ornate flex flex-col gap-6 shadow-[0_0_30px_rgba(197,160,89,0.15)] relative">
               <div className="flex items-center justify-between text-[11px]">
                 <div>
-                  <div className="text-gvault-ornate uppercase tracking-widest text-[10px] font-black mb-1">Tiempo de juego</div>
+                  <div className="text-gvault-ornate uppercase tracking-widest text-[10px] font-black mb-1">{t('playtime')}</div>
                   <div className="text-3xl font-display font-black text-white">{formatPlaytime(game.metadata?.playtime_seconds || 0)}</div>
                 </div>
                 {game.metadata?.last_played && (
                   <div className="text-right">
-                    <div className="text-gvault-ornate uppercase tracking-widest text-[10px] font-black mb-1">Última sesión</div>
+                    <div className="text-gvault-ornate uppercase tracking-widest text-[10px] font-black mb-1">{t('last_played')}</div>
                     <div className="text-lg font-bold text-slate-300">{new Date(game.metadata.last_played).toLocaleDateString()}</div>
                   </div>
                 )}
@@ -389,7 +391,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
                   )}
-                  {isProcessing ? "PROCESANDO..." : isRunning ? "DETENER" : isSyncing ? "PROCESANDO..." : isLocalOrMounted ? "JUGAR" : isDownloading ? "DESCARGANDO..." : isQueued ? "EN COLA" : "INSTALAR"}
+                  {isProcessing ? t('processing') : isRunning ? t('stop') : isSyncing ? t('processing') : isLocalOrMounted ? t('play') : isDownloading ? t('downloading') : isQueued ? t('queued') : t('install')}
                 </span>
               </button>
 
@@ -454,7 +456,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                           }}
                           className={`flex-1 py-2 border-[1px] text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${isManuallyMounted ? "bg-gvault-accent text-white border-gvault-accent hover:bg-black hover:text-gvault-accent" : "bg-black border-gvault-ornate/50 text-gvault-ornate hover:bg-gvault-ornate hover:text-black"}`}
                         >
-                          {isManuallyMounted ? "DESMONTAR" : "MONTAR DISCO"}
+                          {isManuallyMounted ? t('unmount_disk') : t('mount_disk')}
                         </button>
                         <button
                           onClick={() => onAction("delete", game)}
