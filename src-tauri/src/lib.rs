@@ -5038,7 +5038,7 @@ Hidden=false\n\
 NoDisplay=false\n\
 X-GNOME-Autostart-enabled=true\n\
 Name=Atelier\n\
-Comment=Preserving Art, Narratives, Visions And Stories.\n\
+Comment=Curating Art, Narratives, Visions, AND Stories.\n\
 Icon=atelier", exe_path);
         std::fs::write(&desktop_file, content).map_err(|e| e.to_string())?;
     } else {
