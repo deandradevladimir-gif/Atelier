@@ -1575,6 +1575,30 @@ fn get_emulator_info(platform: &str) -> Option<EmulatorInfo> {
             executable: "duckstation.AppImage".to_string(),
             download_url: "https://github.com/stenzek/duckstation/releases/latest/download/DuckStation-x64.AppImage".to_string(),
         }),
+        "GameCube" => Some(EmulatorInfo {
+            github_repo: None,
+            name: "Dolphin".to_string(),
+            executable: "dolphin.AppImage".to_string(),
+            download_url: "https://github.com/dolphin-emu/dolphin/releases/latest/download/dolphin.AppImage".to_string(),
+        }),
+        "N64" => Some(EmulatorInfo {
+            github_repo: Some("Rosalie241/RMG".to_string()),
+            name: "RMG".to_string(),
+            executable: "rmg.AppImage".to_string(),
+            download_url: "https://github.com/Rosalie241/RMG/releases/latest/download/RMG-Portable-Linux64.AppImage".to_string(),
+        }),
+        "PS Vita" => Some(EmulatorInfo {
+            github_repo: Some("Vita3K/Vita3K".to_string()),
+            name: "Vita3K".to_string(),
+            executable: "vita3k.AppImage".to_string(),
+            download_url: "https://github.com/Vita3K/Vita3K/releases/download/continuous/Vita3K-x86_64.AppImage".to_string(),
+        }),
+        "PSP" => Some(EmulatorInfo {
+            github_repo: Some("hrydgard/ppsspp".to_string()),
+            name: "PPSSPP".to_string(),
+            executable: "ppsspp.AppImage".to_string(),
+            download_url: "https://github.com/hrydgard/ppsspp/releases/latest/download/PPSSPP-x86_64.AppImage".to_string(),
+        }),
         "Wii" => Some(EmulatorInfo {
             github_repo: None,
             name: "Dolphin".to_string(),
@@ -1614,6 +1638,10 @@ fn get_system_emulator(platform: &str) -> Option<String> {
         "PS2" => vec!["pcsx2-qt", "pcsx2", "PCSX2"],
         "PS3" => vec!["rpcs3"],
         "PS1" => vec!["duckstation-qt", "duckstation", "duckstation-nogui"],
+        "GameCube" => vec!["dolphin-emu"],
+        "N64" => vec!["RMG", "rmg", "m64p"],
+        "PS Vita" => vec!["vita3k", "Vita3K"],
+        "PSP" => vec!["ppsspp-qt", "ppsspp", "PPSSPP"],
         "Wii" => vec!["dolphin-emu"],
         "Wii U" => vec!["cemu"],
         "3DS" => vec!["citra-qt", "citra"],
@@ -1653,6 +1681,8 @@ async fn ensure_emulator_installed(app: &tauri::AppHandle, platform: &str, sgdb_
         "PS4" => "\"%ROM%\"",
         "PS2" => "-fullscreen -batch \"%ROM%\"",
         "PS1" => "-batch -fullscreen \"%ROM%\"",
+        "PS Vita" | "PSP" | "GameCube" => "-f "%ROM%"",
+        "N64" => "--play "%ROM%"",
         "Wii" | "Wii U" => "-e \"%ROM%\"",
         _ => "-fullscreen \"%ROM%\""
     };
