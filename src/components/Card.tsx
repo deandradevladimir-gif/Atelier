@@ -120,7 +120,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
               <svg className="w-3 h-3 text-gvault-accent mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>{" "}
-              {game.metadata.date_added ? new Date(game.metadata.date_added).toLocaleDateString() : "NUEVO"}
+              {game.metadata.date_added ? new Date(game.metadata.date_added).toLocaleDateString() : t("card_state_new")}
             </span>
           )}
         </div>
@@ -152,7 +152,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
 
           {isQueued && (
             <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-slate-800 text-slate-500 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait">
-              En Cola...
+              {t("card_state_queued")}
             </button>
           )}
 
@@ -160,7 +160,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
             <>
               <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-white text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait relative overflow-hidden">
                 <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
-                <span className="relative z-10">Descargando... {game.downloadProgress || 0}%</span>
+                <span className="relative z-10">{t("card_state_dl")} {game.downloadProgress || 0}%</span>
               </button>
               <Tooltip content={t("card_tt_cancel_dl")}>
                 <button
@@ -179,7 +179,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
             <>
               <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-white text-black [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait relative overflow-hidden">
                 <div className="absolute inset-0 bg-gvault-accent/20" style={{ width: `${game.downloadProgress || 0}%` }} />
-                <span className="relative z-10">Subiendo... {game.downloadProgress || 0}%</span>
+                <span className="relative z-10">{t("card_state_ul")} {game.downloadProgress || 0}%</span>
               </button>
               <Tooltip content={t("card_tt_cancel_up")}>
                 <button
@@ -200,7 +200,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              PROCESANDO...
+              {t("card_state_sync")}
             </button>
           )}
 
@@ -227,7 +227,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
 
           {isMounting && (
             <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-slate-800 text-slate-500 [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] cursor-wait">
-              Preparando...
+              {t("card_state_prep")}
             </button>
           )}
 
@@ -255,7 +255,7 @@ const Card: React.FC<CardProps> = ({ game, onAction, onSelect, ownerPhoto, owner
           {isRunning && (
             <>
               <button disabled className="flex-1 text-[11px] font-black uppercase tracking-widest shadow-lg transition-all duration-300 bg-gvault-accent text-white [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] flex items-center justify-center opacity-70 animate-pulse">
-                Jugando...
+                {t("card_state_play")}
               </button>
               <Tooltip content={t("card_tt_force_close")}>
                 <button

@@ -230,7 +230,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
         {ownerPhoto && (
           <div className="flex items-center gap-4 bg-gvault-card px-6 py-2 border-[1px] border-gvault-ornate shadow-[0_0_15px_rgba(197,160,89,0.2)] [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]">
             <span className="text-[11px] font-bold tracking-widest text-gvault-ornate uppercase">
-              Bóveda de {ownerName}
+              {t('vault_of', {name: ownerName})}
             </span>
             <img src={ownerPhoto} alt="" className="w-10 h-10 border border-gvault-ornate object-cover" />
           </div>
@@ -405,7 +405,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                             onClick={() => onAction("config", game)}
                             className="flex-1 py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-gvault-ornate hover:bg-black transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
                           >
-                            AJUSTES
+                            {t('btn_settings')}
                           </button>
                         )}
                         {game.category !== "emulator" && (
@@ -413,14 +413,14 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                             onClick={() => setShowExtras(true)}
                             className="flex-1 py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-gvault-ornate hover:bg-black transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
                           >
-                            EXTRAS
+                            {t('btn_extras')}
                           </button>
                         )}
                         <button
                           onClick={() => onAction("edit", game)}
                           className="flex-1 py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-white hover:bg-black transition-colors [clip-path:polygon(10%_0,100%_0,90%_100%,0%_100%)]"
                         >
-                          EDITAR
+                          {t('btn_edit')}
                         </button>
                       </div>
                       <div className="flex justify-between gap-2">
@@ -430,7 +430,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                             className="flex-1 py-2 bg-black border-[1px] border-gvault-ornate/50 text-[9px] font-black uppercase tracking-widest text-gvault-ornate hover:bg-gvault-ornate hover:text-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
                             title="Subir YAML de Lutris actualizado a G-Vault"
                           >
-                            SYNC LUTRIS
+                            {t('btn_sync_lutris')}
                           </button>
                         )}
                         <button
@@ -463,7 +463,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                           disabled={isRunning}
                           className={`flex-1 py-2 border-[1px] border-red-900 text-[10px] font-black uppercase tracking-widest transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)] ${isRunning ? "bg-black text-red-900 cursor-not-allowed" : "bg-black text-red-500 hover:bg-red-600 hover:text-white"}`}
                         >
-                          DESINSTALAR
+                          {t('btn_uninstall')}
                         </button>
                       </div>
                     </div>
@@ -472,7 +472,7 @@ const GameDetailsPage: React.FC<GameDetailsPageProps> = ({ game, onBack, onActio
                       onClick={() => onAction("edit", game)}
                       className="w-full py-2 bg-gvault-card border border-gvault-ornate/50 text-[10px] font-bold uppercase tracking-widest text-slate-300 hover:text-white hover:bg-black transition-colors [clip-path:polygon(5%_0,100%_0,95%_100%,0%_100%)]"
                     >
-                      EDITAR INFO
+                      {t('btn_edit_info')}
                     </button>
                   )}
                 </div>
