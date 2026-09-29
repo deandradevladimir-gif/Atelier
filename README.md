@@ -1,7 +1,7 @@
 <div align="center">
   <img src="src-tauri/icons/128x128@2x.png" alt="Atelier Logo" width="150"/>
   <h1>Atelier</h1>
-  <p><strong>Curating Art, Narratives, Visions, AND Stories.</strong></p>
+  <p><strong>Curating Art, Narratives, Visions, And Stories.</strong></p>
   <p><i>The ultimate decentralized, DRM-free local game preservation and P2P remote-play vault for Linux.</i></p>
 </div>
 
