@@ -1681,8 +1681,8 @@ async fn ensure_emulator_installed(app: &tauri::AppHandle, platform: &str, sgdb_
         "PS4" => "\"%ROM%\"",
         "PS2" => "-fullscreen -batch \"%ROM%\"",
         "PS1" => "-batch -fullscreen \"%ROM%\"",
-        "PS Vita" | "PSP" | "GameCube" => "-f "%ROM%"",
-        "N64" => "--play "%ROM%"",
+        "PS Vita" | "PSP" | "GameCube" => "-f \"%ROM%\"",
+        "N64" => "--play \"%ROM%\"",
         "Wii" | "Wii U" => "-e \"%ROM%\"",
         _ => "-fullscreen \"%ROM%\""
     };
@@ -1844,6 +1844,69 @@ fn delete_emulator_profile(id: String) -> Result<(), String> {
     Ok(())
 }
 
+fn get_emulator_save_dirs(emu_name: &str) -> Vec<String> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    match emu_name.to_lowercase().as_str() {
+        name if name.contains("rpcs3") => vec![format!("{}/.config/rpcs3/dev_hdd0/home/00000001/savedata", home)],
+        name if name.contains("duckstation") => vec![format!("{}/.local/share/duckstation/memcards", home)],
+        name if name.contains("pcsx2") => vec![format!("{}/.config/PCSX2/memcards", home), format!("{}/.local/share/PCSX2/memcards", home)],
+        name if name.contains("dolphin") => vec![format!("{}/.local/share/dolphin-emu/GC", home), format!("{}/.local/share/dolphin-emu/Wii/title", home)],
+        name if name.contains("cemu") => vec![format!("{}/.local/share/Cemu/mlc01/usr/save", home)],
+        name if name.contains("citra") => vec![format!("{}/.local/share/citra-emu/sdmc", home)],
+        name if name.contains("rmg") => vec![format!("{}/.local/share/RMG/Save", home)],
+        name if name.contains("vita3k") => vec![format!("{}/.local/share/Vita3K/Vita3K/ux0/user/00/savedata", home)],
+        name if name.contains("ppsspp") => vec![format!("{}/.config/ppsspp/PSP/SAVEDATA", home)],
+        name if name.contains("shadps4") => vec![format!("{}/.config/shadps4/user/savedata", home)],
+        name if name.contains("eden") || name.contains("suyu") || name.contains("yuzu") || name.contains("ryujinx") => vec![
+            format!("{}/.local/share/yuzu/nand/user/save", home),
+            format!("{}/.local/share/suyu/nand/user/save", home),
+            format!("{}/.config/Ryujinx/bis/user/save", home),
+            format!("{}/.local/share/eden/nand/user/save", home)
+        ],
+        _ => vec![]
+    }
+}
+
+fn sync_emu_saves(install_dir: &str, emu_path: &str, rom_path: &str, to_global: bool) {
+    let emu_name = std::path::Path::new(emu_path).file_name().unwrap_or_default().to_string_lossy().to_string();
+    let save_dirs = get_emulator_save_dirs(&emu_name);
+    let emu_saves_dir = format!("{}/archives/emu_saves", install_dir);
+    let _ = std::fs::create_dir_all(&emu_saves_dir);
+
+    for dir in save_dirs {
+        if !dir.is_empty() {
+            let dir_name = std::path::Path::new(&dir).file_name().unwrap_or_default().to_string_lossy().to_string();
+            let local_backup = format!("{}/{}", emu_saves_dir, dir_name);
+            
+            if to_global {
+                if std::path::Path::new(&local_backup).exists() {
+                    let _ = std::fs::create_dir_all(&dir);
+                    let _ = std::process::Command::new("cp").args(["-r", &format!("{}/.", local_backup), &dir]).output();
+                }
+            } else {
+                if std::path::Path::new(&dir).exists() {
+                    let _ = std::fs::create_dir_all(&local_backup);
+                    let _ = std::process::Command::new("cp").args(["-r", &format!("{}/.", dir), &local_backup]).output();
+                }
+            }
+        }
+    }
+
+    let rom_dir = std::path::Path::new(rom_path).parent().unwrap_or_else(|| std::path::Path::new("")).to_string_lossy().to_string();
+    if !rom_dir.is_empty() {
+        let extensions = ["sav", "srm", "rtc", "mci"];
+        if to_global {
+            for ext in extensions.iter() {
+                let _ = std::process::Command::new("sh").arg("-c").arg(format!("cp {}/*.{} {}/ 2>/dev/null", emu_saves_dir, ext, rom_dir)).output();
+            }
+        } else {
+            for ext in extensions.iter() {
+                let _ = std::process::Command::new("sh").arg("-c").arg(format!("cp {}/*.{} {}/ 2>/dev/null", rom_dir, ext, emu_saves_dir)).output();
+            }
+        }
+    }
+}
+
 #[tauri::command]
 async fn run_emulator_game(
     app: AppHandle,
@@ -1982,6 +2045,7 @@ async fn run_emulator_game(
 
     // Download save before launch
     let _ = download_save(install_dir.clone(), game_id.clone()).await;
+    sync_emu_saves(&install_dir, &emu_path, &rom_path, true);
 
     let mut child = cmd.spawn().map_err(|e| format!("Error iniciando emulador: {}", e))?;
     let child_pid = child.id();
@@ -1998,6 +2062,11 @@ async fn run_emulator_game(
     
     std::thread::spawn(move || {
         let _ = child.wait();
+        let install_dir_sync = install_dir_clone.clone();
+        let emu_path_sync = emu_path.clone();
+        let rom_path_sync = rom_path.clone();
+        sync_emu_saves(&install_dir_sync, &emu_path_sync, &rom_path_sync, false);
+
         if let Ok(mut map) = get_pids().lock() {
             map.remove(&game_id_clone);
         }
