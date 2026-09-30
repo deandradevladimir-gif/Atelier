@@ -72,6 +72,13 @@ pub struct ApiCredentials {
     pub client_secret: String,
 }
 
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+pub struct NextcloudCredentials {
+    pub url: String,
+    pub user: String,
+    pub pass: String,
+}
+
 pub fn get_app_dir() -> String {
     let home = std::env::var("HOME").unwrap_or_default();
     format!("{}/.config/ludus", home)
@@ -124,11 +131,18 @@ fn check_api_credentials() -> bool {
 
 #[tauri::command]
 fn save_api_credentials(client_id: String, client_secret: String) -> Result<(), String> {
-    if let Ok(entry_id) = keyring::Entry::new("ludus", "client_id") {
-        entry_id.set_password(&client_id).map_err(|e| e.to_string())?;
+    if client_id != "ignore" {
+        if let Ok(entry_id) = keyring::Entry::new("ludus", "client_id") {
+            entry_id.set_password(&client_id).map_err(|e| e.to_string())?;
+        }
     }
-    if let Ok(entry_secret) = keyring::Entry::new("ludus", "client_secret") {
-        entry_secret.set_password(&client_secret).map_err(|e| e.to_string())?;
+    if client_secret != "ignore" {
+        if let Ok(entry_secret) = keyring::Entry::new("ludus", "client_secret") {
+            entry_secret.set_password(&client_secret).map_err(|e| e.to_string())?;
+        }
+    }
+    if let Ok(entry_prov) = keyring::Entry::new("ludus", "cloud_provider") {
+        let _ = entry_prov.set_password("google");
     }
     Ok(())
 }
@@ -141,6 +155,31 @@ fn load_api_credentials() -> Result<ApiCredentials, String> {
     let client_secret = entry_secret.get_password().map_err(|e| format!("Error leyendo clave (secret): {}", e))?;
 
     Ok(ApiCredentials { client_id, client_secret })
+}
+
+#[tauri::command]
+fn save_nextcloud_credentials(url: String, user: String, pass: String) -> Result<(), String> {
+    if let Ok(e) = keyring::Entry::new("ludus", "nc_url") { let _ = e.set_password(&url); }
+    if let Ok(e) = keyring::Entry::new("ludus", "nc_user") { let _ = e.set_password(&user); }
+    if let Ok(e) = keyring::Entry::new("ludus", "nc_pass") { let _ = e.set_password(&pass); }
+    if let Ok(e) = keyring::Entry::new("ludus", "cloud_provider") { let _ = e.set_password("nextcloud"); }
+    Ok(())
+}
+
+fn load_nextcloud_credentials() -> Result<NextcloudCredentials, String> {
+    let url = keyring::Entry::new("ludus", "nc_url").map_err(|e| e.to_string())?.get_password().map_err(|e| e.to_string())?;
+    let user = keyring::Entry::new("ludus", "nc_user").map_err(|e| e.to_string())?.get_password().map_err(|e| e.to_string())?;
+    let pass = keyring::Entry::new("ludus", "nc_pass").map_err(|e| e.to_string())?.get_password().map_err(|e| e.to_string())?;
+    Ok(NextcloudCredentials { url, user, pass })
+}
+
+#[tauri::command]
+fn get_current_provider() -> String {
+    if let Ok(entry) = keyring::Entry::new("ludus", "cloud_provider") {
+        entry.get_password().unwrap_or_else(|_| "google".to_string())
+    } else {
+        "google".to_string()
+    }
 }
 
 static JSON_LOG_SUPPORTED: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(-1);
@@ -312,32 +351,15 @@ fn verify_password(password: String, hash: String) -> bool {
 
 #[tauri::command]
 async fn fetch_user_profile() -> Result<Option<UserProfile>, String> {
-    if let Ok(Some(gvault_id)) = crate::social::get_folder_id("G-Vault").await {
-        if let Ok(token) = crate::social::get_rclone_access_token().await {
-            let client = reqwest::Client::new();
-            
-            let query = format!("'{}' in parents and name = 'user_profile.json' and trashed = false", gvault_id);
-            let q_encoded = urlencoding::encode(&query);
-            let url = format!("https://www.googleapis.com/drive/v3/files?q={}&fields=files(id)", q_encoded);
-            
-            if let Ok(res) = client.get(&url).bearer_auth(&token).send().await {
-                if let Ok(search_json) = res.json::<serde_json::Value>().await {
-                    if let Some(files) = search_json.get("files").and_then(|f| f.as_array()) {
-                        if let Some(first) = files.first() {
-                            if let Some(file_id) = first.get("id").and_then(|v| v.as_str()) {
-                                let file_url = format!("https://www.googleapis.com/drive/v3/files/{}?alt=media", file_id);
-                                if let Ok(content_res) = client.get(&file_url).bearer_auth(&token).send().await {
-                                    if content_res.status().is_success() {
-                                        if let Ok(text) = content_res.text().await {
-                                            if let Ok(profile) = serde_json::from_str::<UserProfile>(&text) {
-                                                return Ok(Some(profile));
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+    let rclone_bin = crate::social::get_rclone_bin();
+    let remote = crate::get_remote_name();
+    let path = format!("{}:G-Vault/user_profile.json", remote);
+
+    if let Ok(output) = std::process::Command::new(&rclone_bin).args(["cat", &path]).output() {
+        if output.status.success() {
+            if let Ok(text) = String::from_utf8(output.stdout) {
+                if let Ok(profile) = serde_json::from_str::<UserProfile>(&text) {
+                    return Ok(Some(profile));
                 }
             }
         }
@@ -347,16 +369,31 @@ async fn fetch_user_profile() -> Result<Option<UserProfile>, String> {
 
 #[tauri::command]
 async fn save_user_profile(profile: UserProfile) -> Result<(), String> {
-    // Ensure G-Vault folder exists explicitly so it gets a folder ID for social features
-    let folder_id = crate::social::ensure_folder("G-Vault").await?;
-
-    // NUNCA subir el hash de la contraseña a la nube
     let mut cloud_profile = profile.clone();
-    cloud_profile.password_hash = None;
+    cloud_profile.password_hash = None; // NUNCA subir el hash a la nube
     
     let json = serde_json::to_string(&cloud_profile).map_err(|e| e.to_string())?;
 
-    crate::social::upload_json_to_folder(&folder_id, "user_profile.json", &json).await?;
+    let rclone_bin = crate::social::get_rclone_bin();
+    let remote = crate::get_remote_name();
+    let dest_path = format!("{}:G-Vault/user_profile.json", remote);
+    
+    let mut child = std::process::Command::new(&rclone_bin)
+        .args(["rcat", &dest_path])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+        
+    if let Some(mut stdin) = child.stdin.take() {
+        use std::io::Write;
+        stdin.write_all(json.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    
+    let status = child.wait().map_err(|e| e.to_string())?;
+    if !status.success() {
+        return Err("Error subiendo el perfil con rclone".to_string());
+    }
 
     Ok(())
 }
@@ -2340,31 +2377,49 @@ async fn run_lutris_game(
 }
 
 #[tauri::command]
-async fn authenticate_drive() -> Result<(), String> {
-    let creds = load_api_credentials()?;
+async fn authenticate_cloud() -> Result<(), String> {
+    let provider = get_current_provider();
     let rclone_bin = crate::social::get_rclone_bin();
     let _ = Command::new(&rclone_bin)
         .args(["config", "delete", &get_remote_name()])
         .output();
         
-    let mut child = Command::new(&rclone_bin)
-        .args([
-            "config", "create", &get_remote_name(), "drive",
-            "config_is_local", "true",
-            "client_id", &creds.client_id,
-            "client_secret", &creds.client_secret
-        ])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                format!("Error crítico: La herramienta 'rclone' no está instalada en tu sistema. Debes instalarla para usar G-Vault.")
-            } else {
-                e.to_string()
-            }
-        })?;
+    let mut child = if provider == "nextcloud" {
+        let creds = load_nextcloud_credentials()?;
+        Command::new(&rclone_bin)
+            .args([
+                "config", "create", &get_remote_name(), "webdav",
+                "url", &creds.url,
+                "vendor", "nextcloud",
+                "user", &creds.user,
+                "pass", &creds.pass
+            ])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| e.to_string())?
+    } else {
+        let creds = load_api_credentials()?;
+        Command::new(&rclone_bin)
+            .args([
+                "config", "create", &get_remote_name(), "drive",
+                "config_is_local", "true",
+                "client_id", &creds.client_id,
+                "client_secret", &creds.client_secret
+            ])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| {
+                if e.kind() == std::io::ErrorKind::NotFound {
+                    format!("Error crítico: La herramienta 'rclone' no está instalada.")
+                } else {
+                    e.to_string()
+                }
+            })?
+    };
 
     if let Some(mut stdin) = child.stdin.take() {
         use std::io::Write;
@@ -2469,59 +2524,24 @@ async fn fetch_catalog(friend_library_ids: Option<Vec<String>>) -> Result<String
         })
     };
 
-    if let Ok(token) = social::get_rclone_access_token().await {
-        let client = reqwest::Client::new();
-        
-        // 1. Fetch own catalog with differential sync
-        if let Ok(Some(gvault_id)) = social::get_folder_id("G-Vault").await {
-            let q = format!("'{}' in parents and name = 'catalogo.json' and trashed = false", gvault_id);
-            let q_encoded = urlencoding::encode(&q);
-            let url = format!("https://www.googleapis.com/drive/v3/files?q={}&fields=files(id,modifiedTime)", q_encoded);
-            
-            if let Ok(res) = client.get(&url).bearer_auth(&token).send().await {
-                if let Ok(search_json) = res.json::<serde_json::Value>().await {
-                    if let Some(files) = search_json.get("files").and_then(|f| f.as_array()) {
-                        if let Some(first) = files.first() {
-                            if let (Some(file_id), Some(modified_time)) = (
-                                first.get("id").and_then(|v| v.as_str()),
-                                first.get("modifiedTime").and_then(|v| v.as_str()),
-                            ) {
-                                let mut should_download = true;
-                                if let Ok(cache_content) = std::fs::read_to_string(&cache_path) {
-                                    if let Ok(cached_json) = serde_json::from_str::<serde_json::Value>(&cache_content) {
-                                        if let Some(cached_modified) = cached_json.get("_remote_modified_time").and_then(|v| v.as_str()) {
-                                            if cached_modified == modified_time {
-                                                should_download = false;
-                                                catalog = cached_json;
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if should_download {
-                                    let download_url = format!("https://www.googleapis.com/drive/v3/files/{}?alt=media", file_id);
-                                    if let Ok(cat_res) = client.get(&download_url).bearer_auth(&token).send().await {
-                                        if cat_res.status().is_success() {
-                                            if let Ok(content) = cat_res.text().await {
-                                                if let Ok(mut parsed) = serde_json::from_str::<serde_json::Value>(&content) {
-                                                    if let Some(obj) = parsed.as_object_mut() {
-                                                        obj.insert("_remote_modified_time".to_string(), serde_json::json!(modified_time));
-                                                    }
-                                                    catalog = parsed.clone();
-                                                    let _ = std::fs::write(&cache_path, serde_json::to_string(&parsed).unwrap_or(content));
-                                                } else {
-                                                    catalog = serde_json::from_str(&content).unwrap_or(catalog);
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+    // 1. Fetch own catalog using rclone directly (Agnostic to cloud provider)
+    let rclone_bin = crate::social::get_rclone_bin();
+    let remote = crate::get_remote_name();
+    let path = format!("{}:G-Vault/catalogo.json", remote);
+    
+    if let Ok(output) = std::process::Command::new(&rclone_bin).args(["cat", &path]).output() {
+        if output.status.success() {
+            if let Ok(text) = String::from_utf8(output.stdout) {
+                if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&text) {
+                    catalog = parsed.clone();
+                    let _ = std::fs::write(&cache_path, &text);
                 }
             }
         }
+    }
+
+    if let Ok(token) = social::get_rclone_access_token().await {
+        let client = reqwest::Client::new();
         
         // 2. Fetch friends' catalogs with concurrency limit (Rate-Limiting) and differential sync
         let semaphore = std::sync::Arc::new(tokio::sync::Semaphore::new(3));
@@ -5372,7 +5392,7 @@ pub fn run() {
             save_emulator_profile,
             open_url,
             delete_emulator_profile,
-            authenticate_drive,
+            authenticate_cloud,
             fetch_catalog,
             search_steam_game,
             search_steamgriddb,
@@ -5400,6 +5420,8 @@ pub fn run() {
             fetch_heroic_sideloaded_games,
             check_api_credentials,
             save_api_credentials,
+            save_nextcloud_credentials,
+            get_current_provider,
             clear_catalog_cache,
             delete_google_credentials,
             download_easytier,
@@ -5421,6 +5443,7 @@ pub fn run() {
             get_master_key,
             social::get_social_profile,
             social::send_friend_request,
+            social::generate_friend_code,
             social::get_pending_requests,
             social::get_accepted_friends,
             social::accept_friend,

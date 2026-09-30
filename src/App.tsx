@@ -215,7 +215,7 @@ const App: React.FC = () => {
         }
         setFriends(friendList);
 
-        if (dirs.length > 0) {
+        if (dirs.length > 0 && localStorage.getItem("gvault_force_setup") !== "true") {
           setIsConfiguring(false);
           await fetchCatalogData(dirs, friendList);
         }
@@ -604,6 +604,7 @@ const App: React.FC = () => {
   // --- RENDER ---
   if (isConfiguring) {
     return <SetupScreen onSetupComplete={async () => {
+      localStorage.removeItem("gvault_force_setup");
       setIsConfiguring(false);
       const dirs = (await store?.get('libraryDirs') as string[]) || [];
       fetchCatalogData(dirs, friends);

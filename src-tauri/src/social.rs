@@ -283,6 +283,10 @@ pub async fn upload_json_to_folder(folder_id: &str, filename: &str, json_content
 
 #[tauri::command]
 pub async fn send_friend_request(email: String) -> Result<(), String> {
+    if crate::get_current_provider() != "google" {
+        return Err("El envío automático por correo solo está disponible para Google Drive. En el futuro, usa la opción 'Añadir por Friend Code'.".to_string());
+    }
+
     // 1. Ensure G-Vault-Social exists
     let social_id = ensure_folder("G-Vault-Social").await?;
 
@@ -296,6 +300,25 @@ pub async fn send_friend_request(email: String) -> Result<(), String> {
     share_folder(&social_id, &email, "reader").await?;
 
     Ok(())
+}
+
+#[tauri::command]
+pub async fn generate_friend_code() -> Result<String, String> {
+    let rclone_bin = get_rclone_bin();
+    let remote_name = crate::get_remote_name();
+    let path = format!("{}:G-Vault", remote_name);
+    
+    let output = Command::new(&rclone_bin)
+        .args(["link", &path])
+        .output()
+        .map_err(|e| e.to_string())?;
+        
+    if output.status.success() {
+        let url = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        Ok(format!("LUDUS-CODE::{}", url))
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).to_string())
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug)]
