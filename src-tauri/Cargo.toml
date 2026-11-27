@@ -2,7 +2,9 @@
 name = "atelier"
 version = "1.1.0"
 description = "Curating Art, Narratives, Visions, And Stories."
-authors = ["you"]
+authors = ["Vladimir De Andrade"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/deandradevladimir-gif/Atelier"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
