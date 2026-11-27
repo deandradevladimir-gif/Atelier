@@ -4707,6 +4707,41 @@ fn get_local_ip() -> Result<String, String> {
     Ok(ip)
 }
 
+/// Copia la salida de un proceso a un archivo de log con tamaño acotado.
+/// Al superar `max_bytes` el log actual pasa a `<path>.old` y se empieza uno nuevo,
+/// así el total nunca supera ~2 × `max_bytes` (Sunshine puede repetir el mismo
+/// aviso miles de veces por segundo y llenar /tmp, que vive en RAM).
+/// Se lee por bytes y no por líneas UTF-8: si el hilo dejara de leer, el pipe
+/// se llenaría y el proceso hijo quedaría bloqueado al escribir.
+fn pipe_to_capped_log<R: std::io::Read + Send + 'static>(source: R, path: &'static str, max_bytes: u64) {
+    thread::spawn(move || {
+        use std::io::Write;
+        let old_path = format!("{}.old", path);
+        let mut reader = BufReader::new(source);
+        let mut out = File::create(path).ok();
+        let mut written: u64 = 0;
+        let mut line = Vec::new();
+        loop {
+            line.clear();
+            match reader.read_until(b'\n', &mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    if written >= max_bytes {
+                        let _ = std::fs::rename(path, &old_path);
+                        out = File::create(path).ok();
+                        written = 0;
+                    }
+                    if let Some(file) = out.as_mut() {
+                        if file.write_all(&line).is_ok() {
+                            written += n as u64;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
 #[tauri::command]
 fn start_sunshine(app: tauri::AppHandle, display: Option<String>) -> Result<(), String> {
     // Guardar el sink de audio actual
@@ -4750,14 +4785,21 @@ fn start_sunshine(app: tauri::AppHandle, display: Option<String>) -> Result<(), 
         let _ = std::fs::write(&conf_path, format!("output_name = {}", d));
     }
     
-    let mut child = Command::new("flatpak")
+    let stdout_log = File::create("/tmp/sunshine_out.log")
+        .map_err(|e| format!("No se pudo crear el log de Sunshine: {}", e))?;
 
+    let mut child = Command::new("flatpak")
         .env("WAYLAND_DISPLAY", "wayland-0")
         .args(["run", "dev.lizardbyte.app.Sunshine"])
-        .stdout(std::fs::File::create("/tmp/sunshine_out.log").unwrap())
-        .stderr(std::fs::File::create("/tmp/sunshine_err.log").unwrap())
+        .stdout(stdout_log)
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("Failed to start Sunshine Flatpak: {}", e))?;
+
+    // stderr acotado a 5 MB (+5 MB en .old): antes crecía sin límite y llegó a ocupar varios GB.
+    if let Some(stderr) = child.stderr.take() {
+        pipe_to_capped_log(stderr, "/tmp/sunshine_err.log", 5 * 1024 * 1024);
+    }
 
     use tauri::Emitter; // Necesario para emit_all
 
