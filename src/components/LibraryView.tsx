@@ -41,26 +41,38 @@ const getPlatformDetails = (platform: string) => {
   if (p.includes('advance') || p.includes('gba')) return {
     iconComponent: <GBAIcon className="h-full w-full opacity-90 group-hover:opacity-100 transition-opacity duration-500 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain" />,
     color: 'rgba(128,0,255,0.4)', invert: false,
-    customText: null, customClass: null
+    customText: null, customClass: null,
+    displayName: "Game Boy Advance"
   };
   if (p.includes('switch') || p.includes('nintendo')) return {
     iconComponent: <SwitchIcon className="h-full w-full opacity-90 group-hover:opacity-100 transition-opacity duration-500 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain brightness-0 invert" />,
-    color: 'rgba(229,26,34,0.4)', invert: true, customText: null, customClass: null
+    color: 'rgba(229,26,34,0.4)', invert: true, customText: null, customClass: null,
+    displayName: "Nintendo Switch"
   };
-  if (p.includes('windows') || p.includes('pc')) return {
-    iconComponent: <WindowsIcon className="h-full w-full opacity-90 group-hover:opacity-100 transition-opacity duration-500 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain" />,
-    color: 'rgba(0,150,255,0.4)', invert: false, customText: null, customClass: null
+  if (p.includes('ps2') || p.includes('pcsx2')) return {
+    iconComponent: <PS2Icon className="h-full w-full opacity-90 group-hover:opacity-100 transition-opacity duration-500 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain" />,
+    color: 'rgba(0,100,255,0.4)', invert: false, 
+    customText: null, customClass: null,
+    displayName: "PlayStation 2"
   };
   if (p.includes('ps1') || p === 'playstation') return {
     iconComponent: <PS1Icon className="h-full w-full opacity-90 group-hover:opacity-100 transition-opacity duration-500 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain" />,
-    color: 'rgba(255,200,0,0.4)', invert: false, customText: null, customClass: null
+    color: 'rgba(255,200,0,0.4)', invert: false, customText: null, customClass: null,
+    displayName: "PlayStation 1"
   };
-  if (p.includes('ps2')) return {
-    iconComponent: <PS2Icon className="h-full w-full opacity-90 group-hover:opacity-100 transition-opacity duration-500 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain" />,
-    color: 'rgba(0,100,255,0.4)', invert: false, 
-    customText: null, customClass: null
+  if (p.includes('windows') || p === 'pc' || (p.includes('pc') && !p.includes('pcsx2'))) return {
+    iconComponent: <WindowsIcon className="h-full w-full opacity-90 group-hover:opacity-100 transition-opacity duration-500 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain" />,
+    color: 'rgba(0,150,255,0.4)', invert: false, customText: null, customClass: null,
+    displayName: "PC Windows"
   };
-  return { iconComponent: null, color: 'rgba(212,175,55,0.4)', invert: false, customText: platform.substring(0, 3), customClass: "text-gvault-ornate" };
+  return { 
+    iconComponent: null, 
+    color: 'rgba(212,175,55,0.4)', 
+    invert: false, 
+    customText: platform.substring(0, 3).toUpperCase(), 
+    customClass: "text-gvault-ornate",
+    displayName: platform.toUpperCase()
+  };
 };
 
 
@@ -239,7 +251,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
               </button>
             )}
             <h2 className="text-3xl font-bold text-white font-display uppercase tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">
-              {selectedPlatform || categoryTitle}
+              {selectedPlatform ? (getPlatformDetails(selectedPlatform).displayName || selectedPlatform) : categoryTitle}
             </h2>
           </div>
           <Grid games={displayGames} friends={friends} onGameAction={onGameAction} onSelectGame={onSelectGame} />
@@ -296,7 +308,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ games, friends, onGameAction,
                       {/* Text Bottom */}
                       <div className="flex flex-col items-center gap-3 z-10 mt-auto px-4">
                         <h3 className="text-[17px] font-display font-bold uppercase text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)] text-center tracking-[0.1em] leading-tight">
-                          {p}
+                          {details.displayName || p}
                         </h3>
                         <div className="text-gvault-ornate text-[10px] font-black uppercase tracking-[0.15em]">
                           {globalFilteredGames.filter(g => (g.platform || 'PC WINDOWS') === p).length} {t("games_count")}

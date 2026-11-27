@@ -152,9 +152,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, games, friend
   const acceptRequest = async (email: string) => {
     setProcessingRequest(email);
     try {
-      await invoke('accept_friend', { friendEmail: email, friendLibraryId: "" });
-      
       const req = pendingRequests.find(p => p.email === email);
+      const remoteSocialId = req ? req.remote_social_id : "";
+      await invoke('accept_friend', { friendEmail: email, friendLibraryId: "", remoteSocialId });
+      
       if (onPendingRequestsChange) {
         onPendingRequestsChange(pendingRequests.filter(p => p.email !== email));
       }

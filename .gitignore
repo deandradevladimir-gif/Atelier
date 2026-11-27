@@ -6,3 +6,9 @@ pkg/
 *.deb
 temp_build/
 scratch/
+
+# Artefactos de empaquetado (se publican en GitHub Releases)
+src/data.tar.gz
+*.rpm
+*.AppImage
+easytier.zip

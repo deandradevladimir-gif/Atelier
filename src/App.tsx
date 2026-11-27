@@ -440,13 +440,18 @@ const App: React.FC = () => {
         friendLibraryId: game.friend_library_id || null
       }).then(() => {
         console.log("Download finished successfully");
+        fetchCatalogData(libraryDirs, friends);
       }).catch(e => {
         if (cancelledTransfersRef.current.has(game.id)) {
           console.log("Download cancelled by user:", game.id);
           cancelledTransfersRef.current.delete(game.id);
         } else {
           console.error("Error starting download:", e);
-          alert("Error al iniciar la descarga: " + e);
+          const errStr = String(e);
+          alert("Error al iniciar la descarga:\n" + errStr);
+          if (errStr.includes("disco o directorio") || errStr.includes("Permiso denegado") || errStr.includes("no existe")) {
+            setShowSettings(true);
+          }
           setCompletedTransfers(prev => [{ id: game.id, type: "download", date: new Date(), success: false, payload: true }, ...prev]);
         }
       });

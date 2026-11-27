@@ -376,12 +376,20 @@ async fn save_user_profile(profile: UserProfile) -> Result<(), String> {
 
     let rclone_bin = crate::social::get_rclone_bin();
     let remote = crate::get_remote_name();
+    
+    // Ensure directory exists for WebDAV (Nextcloud doesn't auto-create with rcat)
+    let dir_path = format!("{}:G-Vault", remote);
+    let _ = std::process::Command::new(&rclone_bin)
+        .args(["mkdir", &dir_path])
+        .output();
+
     let dest_path = format!("{}:G-Vault/user_profile.json", remote);
     
     let mut child = std::process::Command::new(&rclone_bin)
         .args(["rcat", &dest_path])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
         
@@ -390,9 +398,14 @@ async fn save_user_profile(profile: UserProfile) -> Result<(), String> {
         stdin.write_all(json.as_bytes()).map_err(|e| e.to_string())?;
     }
     
-    let status = child.wait().map_err(|e| e.to_string())?;
-    if !status.success() {
-        return Err("Error subiendo el perfil con rclone".to_string());
+    let output = child.wait_with_output().map_err(|e| e.to_string())?;
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr);
+        if err.contains("401") || err.contains("incorrect") {
+            return Err("Nextcloud rechazó el usuario o la contraseña. Si entras a Nextcloud con Google o tienes 2FA, usa una 'Contraseña de aplicación' (Ajustes > Seguridad).".to_string());
+        }
+        let last = err.lines().last().unwrap_or("").to_string();
+        return Err(format!("Error subiendo el perfil con rclone: {}", last));
     }
 
     Ok(())
@@ -469,8 +482,22 @@ async fn download_game(
 ) -> Result<(), String> {
     tokio::task::spawn_blocking(move || -> Result<(), String> {
         let rclone_path = crate::social::get_rclone_bin();
-        let sqfs_dest = format!("{}/sqfs/{}.sqfs", install_dir, game_id);
-        std::fs::create_dir_all(format!("{}/sqfs", install_dir)).map_err(|e| e.to_string())?;
+        let target_path = std::path::Path::new(&install_dir);
+        if !target_path.exists() {
+            return Err(format!(
+                "El disco o directorio de instalación no existe o no está montado:\n'{}'\n\nConecta tu disco o cambia el directorio en Ajustes > Almacenamiento.",
+                install_dir
+            ));
+        }
+
+        let sqfs_dir = format!("{}/sqfs", install_dir);
+        if let Err(e) = std::fs::create_dir_all(&sqfs_dir) {
+            return Err(format!(
+                "No se pudo crear la carpeta de descargas en:\n'{}'\n(Error: {}).\n\nVerifica que el disco esté montado con permisos de escritura o elige otro directorio en Ajustes.",
+                sqfs_dir, e
+            ));
+        }
+        let sqfs_dest = format!("{}/{}.sqfs", sqfs_dir, game_id);
 
         // Sustituir el prefijo estático GoogleDrive por nuestro remote real
         let real_cloud_prefix = if let Some(ref cp) = cloud_prefix {
@@ -510,11 +537,13 @@ async fn download_game(
                 "--drive-chunk-size".to_string(),
                 "128M".to_string(),
                 "--multi-thread-streams".to_string(),
-                "16".to_string(),
+                "4".to_string(),
                 "--multi-thread-cutoff".to_string(),
                 "64M".to_string(),
                 "--ignore-checksum".to_string(),
                 "--stats=1s".to_string(),
+                "--timeout=2m".to_string(),
+                "--contimeout=2m".to_string(),
                 "-v".to_string(),
             ];
             if rclone_supports_json_log() {
@@ -543,10 +572,11 @@ async fn download_game(
                 .map_err(|e| e.to_string())?;
 
             let child_pid = child.id();
+            let mut progress_handle = None;
             if let Ok(mut map) = get_pids().lock() {
                 map.insert(game_id.clone(), child_pid);
                 if let Some(stderr) = child.stderr.take() {
-                    spawn_rclone_progress_thread(
+                    progress_handle = Some(spawn_rclone_progress_thread(
                         app.clone(),
                         stderr,
                         game_id.clone(),
@@ -554,7 +584,7 @@ async fn download_game(
                         false,
                         base_prog,
                         max_prog,
-                    );
+                    ));
                 }
             }
 
@@ -563,9 +593,15 @@ async fn download_game(
                 map.remove(&game_id.clone());
             }
 
+            if let Some(handle) = progress_handle {
+                let _ = handle.join();
+            }
+
             if status.success() {
                 if action == "copyto" {
-                    let _ = std::fs::rename(&target_local, local);
+                    if let Err(e) = std::fs::rename(&target_local, local) {
+                        return Err(format!("Error al finalizar archivo descargado: {}", e));
+                    }
                 }
                 Ok(())
             } else {
@@ -587,13 +623,16 @@ async fn download_game(
             },
         );
 
-        // 1. Download SQFS (90% of the progress bar)
+        let has_prefix = !real_cloud_prefix.is_empty();
+        let (game_max_prog, chunk_max_prog) = if has_prefix {
+            (90.0, 85.0)
+        } else {
+            (100.0, 95.0)
+        };
+
+        // 1. Download SQFS
         if let Some(chunks_url) = cloud_sqfs_chunks {
-            let real_chunks = if friend_library_id.is_some() {
-                chunks_url.replace("GoogleDrive:", "gvault:")
-            } else {
-                chunks_url.replace("GoogleDrive:", "gvault:")
-            };
+            let real_chunks = chunks_url.replace("GoogleDrive:", "gvault:");
             let chunks_dir = format!("{}/sqfs/chunks_{}", install_dir, game_id);
             std::fs::create_dir_all(&chunks_dir).map_err(|e| e.to_string())?;
 
@@ -602,7 +641,7 @@ async fn download_game(
                 &chunks_dir,
                 "sync",
                 0.0,
-                85.0,
+                chunk_max_prog,
                 "Descargando juego...",
             )?;
 
@@ -611,7 +650,7 @@ async fn download_game(
                 TransferStats {
                     game_id: game_id.clone(),
                     text: "Ensamblando fragmentos del juego...".to_string(),
-                    progress: 85.0,
+                    progress: chunk_max_prog,
                     speed_mbps: 0.0,
                     eta_seconds: 0.0,
                     transferred_bytes: 0.0,
@@ -661,12 +700,13 @@ async fn download_game(
                 &sqfs_dest,
                 "copyto",
                 0.0,
-                90.0,
+                game_max_prog,
                 "Descargando juego...",
             )?;
         }
-        // 2. Download Prefix (10% of the progress bar)
-        if !real_cloud_prefix.is_empty() {
+
+        // 2. Download Prefix (solo si tiene prefix)
+        if has_prefix {
             run_download(
                 &real_cloud_prefix,
                 &prefix_dest,
@@ -675,12 +715,51 @@ async fn download_game(
                 100.0,
                 "Descargando prefix...",
             )?;
-        } else {
+
+            if let Some(cloud_lutris_url) = cloud_lutris {
+                let real_cloud_lutris = cloud_lutris_url.replace("GoogleDrive:", "gvault:");
+                let lutris_dest = format!("{}/archives/{}.yml", install_dir, game_id);
+                let _ = run_download(
+                    &real_cloud_lutris,
+                    &lutris_dest,
+                    "copyto",
+                    100.0,
+                    100.0,
+                    "Descargando configuración...",
+                );
+            }
+
+            if let Some(cloud_runner_url) = cloud_runner {
+                if !cloud_runner_url.is_empty() {
+                    let real_cloud_runner = cloud_runner_url.replace("GoogleDrive:", "gvault:");
+                    let runner_dest = format!("{}/archives/{}_runner.tar.gz", install_dir, game_id);
+                    let _ = run_download(
+                        &real_cloud_runner,
+                        &runner_dest,
+                        "copyto",
+                        100.0,
+                        100.0,
+                        "Descargando Runner personalizado...",
+                    );
+
+                    // Extract it
+                    let lutris_wine_dir = format!(
+                        "{}/.local/share/lutris/runners/wine",
+                        std::env::var("HOME").unwrap_or_default()
+                    );
+                    let _ = std::fs::create_dir_all(&lutris_wine_dir);
+                    let _ = Command::new("tar")
+                        .current_dir(&lutris_wine_dir)
+                        .args(["-xzf", &runner_dest])
+                        .output();
+                }
+            }
+
             let _ = app.emit(
                 "transfer_progress",
                 TransferStats {
                     game_id: game_id.clone(),
-                    text: "Descarga completa.".to_string(),
+                    text: "Configurando prefix de Wine...".to_string(),
                     progress: 100.0,
                     speed_mbps: 0.0,
                     eta_seconds: 0.0,
@@ -689,72 +768,19 @@ async fn download_game(
                     is_upload: false,
                 },
             );
+
+            // Extraer y configurar automáticamente el juego si es de PC
+            tokio::runtime::Handle::current().block_on(async {
+                let _ = configure_lutris(
+                    install_dir,
+                    game_id.clone(),
+                    game_id.clone(),
+                    game_id.clone(),
+                    "wine".to_string(),
+                    "".to_string()
+                ).await;
+            });
         }
-
-        if let Some(cloud_lutris_url) = cloud_lutris {
-            let real_cloud_lutris = cloud_lutris_url.replace("GoogleDrive:", "gvault:");
-            let lutris_dest = format!("{}/archives/{}.yml", install_dir, game_id);
-            let _ = run_download(
-                &real_cloud_lutris,
-                &lutris_dest,
-                "copyto",
-                100.0,
-                100.0,
-                "Descargando configuración...",
-            );
-        }
-
-        if let Some(cloud_runner_url) = cloud_runner {
-            if !cloud_runner_url.is_empty() {
-                let real_cloud_runner = cloud_runner_url.replace("GoogleDrive:", "gvault:");
-                let runner_dest = format!("{}/archives/{}_runner.tar.gz", install_dir, game_id);
-                let _ = run_download(
-                    &real_cloud_runner,
-                    &runner_dest,
-                    "copyto",
-                    100.0,
-                    100.0,
-                    "Descargando Runner personalizado...",
-                );
-
-                // Extract it
-                let lutris_wine_dir = format!(
-                    "{}/.local/share/lutris/runners/wine",
-                    std::env::var("HOME").unwrap_or_default()
-                );
-                let _ = std::fs::create_dir_all(&lutris_wine_dir);
-                let _ = Command::new("tar")
-                    .current_dir(&lutris_wine_dir)
-                    .args(["-xzf", &runner_dest])
-                    .output();
-            }
-        }
-
-        let _ = app.emit(
-            "transfer_progress",
-            TransferStats {
-                game_id: game_id.clone(),
-                text: "Configurando prefix de Wine...".to_string(),
-                progress: 100.0,
-                speed_mbps: 0.0,
-                eta_seconds: 0.0,
-                transferred_bytes: 1.0,
-                total_bytes: 1.0,
-                is_upload: false,
-            },
-        );
-
-        // Extraer y configurar automáticamente el juego si es de PC
-        tokio::runtime::Handle::current().block_on(async {
-            let _ = configure_lutris(
-                install_dir,
-                game_id.clone(),
-                game_id.clone(),
-                game_id.clone(),
-                "wine".to_string(),
-                "".to_string()
-            ).await;
-        });
 
         let _ = app.emit(
             "transfer_progress",
@@ -2386,13 +2412,25 @@ async fn authenticate_cloud() -> Result<(), String> {
         
     let mut child = if provider == "nextcloud" {
         let creds = load_nextcloud_credentials()?;
+        // Al copiar/pegar suelen colarse espacios (sobre todo en contraseñas de aplicación).
+        let raw_url = creds.url.trim();
+        let user = creds.user.trim().to_string();
+        let pass = creds.pass.trim().to_string();
+        // Nextcloud redirige http->https y rclone descarta las credenciales en el redirect.
+        let url = if raw_url.starts_with("http://") {
+            raw_url.replacen("http://", "https://", 1)
+        } else if !raw_url.starts_with("https://") {
+            format!("https://{}", raw_url)
+        } else {
+            raw_url.to_string()
+        };
         Command::new(&rclone_bin)
             .args([
                 "config", "create", &get_remote_name(), "webdav",
-                "url", &creds.url,
-                "vendor", "nextcloud",
-                "user", &creds.user,
-                "pass", &creds.pass
+                "url", &url,
+                "vendor", "other",
+                "user", &user,
+                "pass", &pass
             ])
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::null())
@@ -2437,7 +2475,8 @@ async fn authenticate_cloud() -> Result<(), String> {
 
 async fn download_own_catalog() -> Result<serde_json::Value, String> {
     let config_dir = get_app_dir();
-    let cache_path = format!("{}/catalog_cache.json", config_dir);
+    let provider = crate::get_current_provider();
+    let cache_path = format!("{}/catalog_cache_{}.json", config_dir, provider);
     
     // Prefer local cache to avoid Google Drive read-after-write stale cache issues
     if let Ok(content) = std::fs::read_to_string(&cache_path) {
@@ -2446,39 +2485,21 @@ async fn download_own_catalog() -> Result<serde_json::Value, String> {
         }
     }
 
-    if let Ok(token) = social::get_rclone_access_token().await {
-        let client = reqwest::Client::new();
-        if let Ok(Some(gvault_id)) = social::get_folder_id("G-Vault").await {
-            let q = format!("'{}' in parents and name = 'catalogo.json' and trashed = false", gvault_id);
-            let q_encoded = urlencoding::encode(&q);
-            let url = format!("https://www.googleapis.com/drive/v3/files?q={}&fields=files(id)", q_encoded);
-            
-            if let Ok(res) = client.get(&url).bearer_auth(&token).send().await {
-                if let Ok(search_json) = res.json::<serde_json::Value>().await {
-                    if let Some(files) = search_json.get("files").and_then(|f| f.as_array()) {
-                        if let Some(first) = files.first() {
-                            if let Some(file_id) = first.get("id").and_then(|v| v.as_str()) {
-                                let download_url = format!("https://www.googleapis.com/drive/v3/files/{}?alt=media", file_id);
-                                if let Ok(cat_res) = client.get(&download_url).bearer_auth(&token).send().await {
-                                    if cat_res.status().is_success() {
-                                        if let Ok(content) = cat_res.text().await {
-                                            let parsed: serde_json::Value = serde_json::from_str(&content).unwrap_or(serde_json::json!({
-                                                "version": "1.1",
-                                                "games": []
-                                            }));
-                                            let _ = std::fs::write(&cache_path, serde_json::to_string(&parsed).unwrap_or_default());
-                                            return Ok(parsed);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+    let rclone_bin = crate::social::get_rclone_bin();
+    let remote = crate::get_remote_name();
+    let dest_path = format!("{}:G-Vault/catalogo.json", remote);
+
+    if let Ok(output) = std::process::Command::new(&rclone_bin).args(["cat", &dest_path]).output() {
+        if output.status.success() {
+            if let Ok(content) = String::from_utf8(output.stdout) {
+                if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&content) {
+                    let _ = std::fs::write(&cache_path, &content);
+                    return Ok(parsed);
                 }
             }
         }
     }
-    
+
     Ok(serde_json::json!({
         "version": "1.1",
         "games": []
@@ -2487,17 +2508,33 @@ async fn download_own_catalog() -> Result<serde_json::Value, String> {
 
 async fn upload_own_catalog(catalog: &serde_json::Value) -> Result<(), String> {
     let config_dir = get_app_dir();
-    let cache_path = format!("{}/catalog_cache.json", config_dir);
-    let _ = std::fs::write(&cache_path, serde_json::to_string(catalog).unwrap_or_default());
+    let provider = crate::get_current_provider();
+    let cache_path = format!("{}/catalog_cache_{}.json", config_dir, provider);
+    let json_str = catalog.to_string();
+    let _ = std::fs::write(&cache_path, &json_str);
 
-    match social::get_folder_id("G-Vault").await {
-        Ok(Some(gvault_id)) => {
-            social::upload_json_to_folder(&gvault_id, "catalogo.json", &catalog.to_string()).await?;
-            Ok(())
-        },
-        Ok(None) => Err("G-Vault folder not found".to_string()),
-        Err(e) => Err(e)
+    let rclone_bin = crate::social::get_rclone_bin();
+    let remote = crate::get_remote_name();
+    let dest_path = format!("{}:G-Vault/catalogo.json", remote);
+
+    let mut child = std::process::Command::new(&rclone_bin)
+        .args(["rcat", &dest_path])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        use std::io::Write;
+        let _ = stdin.write_all(json_str.as_bytes());
     }
+
+    let status = child.wait().map_err(|e| e.to_string())?;
+    if !status.success() {
+        return Err("Error subiendo el catalogo con rclone".to_string());
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -2508,7 +2545,8 @@ async fn fetch_catalog(friend_library_ids: Option<Vec<String>>) -> Result<String
             .collect::<Vec<_>>()
     });
     let config_dir = get_app_dir();
-    let cache_path = format!("{}/catalog_cache.json", config_dir);
+    let provider = crate::get_current_provider();
+    let cache_path = format!("{}/catalog_cache_{}.json", config_dir, provider);
     
     let mut catalog = if let Ok(cached) = std::fs::read_to_string(&cache_path) {
         serde_json::from_str::<serde_json::Value>(&cached).unwrap_or_else(|_| serde_json::json!({
@@ -3074,7 +3112,11 @@ async fn upload_new_game(
 // 3. Subir archivos a Drive
     emit("Iniciando subida a Google Drive...", 50.0);
     let folder_id = crate::social::ensure_folder("G-Vault").await.unwrap_or_default();
-    let cloud_base = format!("{}:Games/{}", get_remote_name(), slug);
+    let cloud_base = if crate::get_current_provider() == "Nextcloud" {
+        format!("{}:G-Vault/Games/{}", get_remote_name(), slug)
+    } else {
+        format!("{}:Games/{}", get_remote_name(), slug)
+    };
     let rclone_path = crate::social::get_rclone_bin();
 
     let run_rclone_upload = |local_file: &str,
@@ -3232,14 +3274,14 @@ async fn upload_new_game(
         },
         "cloud_paths": if is_emulator {
             serde_json::json!({
-                "sqfs_file": format!("GoogleDrive:G-Vault/Games/{}/{}", slug, final_game_remote_name)
+                "sqfs_file": format!("{}:G-Vault/Games/{}/{}", get_remote_name(), slug, final_game_remote_name)
             })
         } else {
             serde_json::json!({
-                "sqfs_file": format!("GoogleDrive:G-Vault/Games/{}/game.sqfs", slug),
-                "prefix_file": format!("GoogleDrive:G-Vault/Games/{}/prefix.tar.gz", slug),
-                "lutris_config": format!("GoogleDrive:G-Vault/Games/{}/lutris.yml", slug),
-                "runner_file": if std::path::Path::new(&runner_path).exists() { format!("GoogleDrive:G-Vault/Games/{}/runner.tar.gz", slug) } else { "".to_string() }
+                "sqfs_file": format!("{}:G-Vault/Games/{}/game.sqfs", get_remote_name(), slug),
+                "prefix_file": format!("{}:G-Vault/Games/{}/prefix.tar.gz", get_remote_name(), slug),
+                "lutris_config": format!("{}:G-Vault/Games/{}/lutris.yml", get_remote_name(), slug),
+                "runner_file": if std::path::Path::new(&runner_path).exists() { format!("{}:G-Vault/Games/{}/runner.tar.gz", get_remote_name(), slug) } else { "".to_string() }
             })
         },
         "category": category,
@@ -3331,7 +3373,7 @@ async fn edit_game_metadata(
                         cloud.insert(
                             "goldberg_file".to_string(),
                             serde_json::json!(format!(
-                                "GoogleDrive:G-Vault/Games/{}/goldberg.tar.gz",
+                                "{}:G-Vault/Games/{}/goldberg.tar.gz", get_remote_name(),
                                 game_id
                             )),
                         );
@@ -3568,7 +3610,8 @@ async fn fetch_heroic_sideloaded_games() -> Result<String, String> {
 #[tauri::command]
 async fn clear_catalog_cache() -> Result<(), String> {
     // El caché se guarda en get_app_dir(), no en HOME directamente
-    let cache_path = format!("{}/catalog_cache.json", get_app_dir());
+    let provider = crate::get_current_provider();
+    let cache_path = format!("{}/catalog_cache_{}.json", get_app_dir(), provider);
     let _ = std::fs::remove_file(&cache_path);
     Ok(())
 }
@@ -4913,7 +4956,11 @@ fn stop_moonlight() -> Result<(), String> {
 #[tauri::command]
 async fn delete_cloud_game(game_id: String) -> Result<(), String> {
     let folder_id = crate::social::ensure_folder("G-Vault").await.unwrap_or_default();
-    let cloud_base = format!("{}:Games/{}", get_remote_name(), game_id);
+    let cloud_base = if crate::get_current_provider() == "Nextcloud" {
+        format!("{}:G-Vault/Games/{}", get_remote_name(), game_id)
+    } else {
+        format!("{}:Games/{}", get_remote_name(), game_id)
+    };
     let rclone_path = crate::social::get_rclone_bin();
     
     // Purge the remote folder (ignoring errors in case it doesn't exist completely)

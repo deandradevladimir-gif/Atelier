@@ -408,7 +408,7 @@ pub async fn get_pending_requests() -> Result<Vec<PendingRequest>, String> {
 }
 
 #[tauri::command]
-pub async fn accept_friend(friend_email: String, _friend_library_id: String) -> Result<(), String> {
+pub async fn accept_friend(friend_email: String, _friend_library_id: String, remote_social_id: String) -> Result<(), String> {
     // 1. Compartir nuestra biblioteca principal con ellos
     let my_library_id = ensure_folder("G-Vault").await?;
     share_folder(&my_library_id, &friend_email, "reader").await?;
@@ -418,6 +418,15 @@ pub async fn accept_friend(friend_email: String, _friend_library_id: String) -> 
     let profile = get_my_profile().await?;
     let profile_json = serde_json::to_string_pretty(&profile).map_err(|e| e.to_string())?;
     upload_json_to_folder(&my_library_id, "profile.json", &profile_json).await?;
+
+    // 3. Eliminar la solicitud pendiente (G-Vault-Social) de nuestro 'Shared with me'
+    if !remote_social_id.is_empty() {
+        if let Ok(token) = get_rclone_access_token().await {
+            let client = reqwest::Client::new();
+            let url = format!("https://www.googleapis.com/drive/v3/files/{}", remote_social_id);
+            let _ = client.delete(&url).bearer_auth(&token).send().await;
+        }
+    }
 
     Ok(())
 }
