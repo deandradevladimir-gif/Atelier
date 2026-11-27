@@ -21,6 +21,21 @@
 
 No central servers and no accounts with a third party: the storage is yours, and credentials are kept in the system keyring.
 
+## Screenshots
+
+![Library: recent games carousel and platforms](docs/screenshots/library.webp)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/profile.webp" alt="Player profile" /><br/><sub><b>Profile</b>: level, achievements, play time and friends</sub></td>
+    <td width="50%"><img src="docs/screenshots/multiplayer.webp" alt="Online multiplayer" /><br/><sub><b>Multiplayer</b>: host or join a private P2P network</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings.webp" alt="Settings" /><br/><sub><b>Settings</b>: themes, storage, network and integrations</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
 ## Features
 
 | Area | What it does |
