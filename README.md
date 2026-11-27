@@ -77,12 +77,21 @@ The frontend never touches the system directly: every action goes through typed 
 - [x] Cloud saves with conflict resolution
 - [x] P2P network and remote play
 - [x] Theme editor and translations (EN / ES / PT)
+- [x] Prebuilt `.deb` / `.rpm` packages in GitHub Releases
 - [ ] 🚧 Nextcloud (WebDAV) as an alternative cloud provider — experimental
 - [ ] Split the Rust core into modules and add unit tests
 - [ ] Continuous integration (build, `clippy`, type checking)
-- [ ] Prebuilt packages in GitHub Releases
 
 ## Getting started
+
+### Download
+
+Get the latest `.deb` or `.rpm` from [Releases](https://github.com/deandradevladimir-gif/Atelier/releases/latest):
+
+```bash
+sudo apt install ./Atelier_*_amd64.deb      # Debian / Ubuntu
+sudo dnf install ./Atelier-*.x86_64.rpm     # Fedora / openSUSE
+```
 
 ### Requirements
 
