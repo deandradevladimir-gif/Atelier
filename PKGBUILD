@@ -1,5 +1,5 @@
 pkgname=atelier-bin
-pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc="Atelier - Gestor de juegos en la nube"
 options=("!strip")
